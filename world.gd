@@ -485,7 +485,15 @@ func pickups(dt: float) -> void:
 		var q: float = (o.p as Vector2).distance_to(me.p)
 		if o.land and me.hp > 0:
 			if it_:
-				if q < 0.95 and o.t > 0.8 and take(o.it):
+				if o.get("want", false): # you asked for it: it comes to your hand
+					o.fly = true; o["ft"] = o.get("ft", 0.0) + dt; o.p = (o.p as Vector2).move_toward(me.p, dt * (7.0 + 30.0 * minf(1.0, o.ft * 2.2))); o["z"] = 22.0 * minf(1.0, o.ft * 6.0); q = (o.p as Vector2).distance_to(me.p)
+					if q < 0.4:
+						if take(o.it):
+							if o.it.r >= 2: sparks(me.p, 7 if o.it.r < 4 else 1, 12 + o.it.r * 8, 3.0, 40); fx(15, 7, me.p, 100, 50, 0.6, 0, 1.0, 0)
+							loot.remove_at(i)
+						else: o["want"] = false; o.fly = false; o["ft"] = 0.0; o["z"] = 0.0; o.a = o.p; o.q = o.p
+					continue
+				var au := opt("pa"); if q < 0.95 and o.t > 0.8 and (robot or au == 3 or (au == 2 and o.up) or (au >= 1 and int(o.it.r) >= 3)) and take(o.it):
 					if o.it.r >= 2: sparks(me.p, 7 if o.it.r < 4 else 1, 12 + o.it.r * 8, 3.0, 40); fx(15, 7, me.p, 100, 50, 0.6, 0, 1.0, 0)
 					loot.remove_at(i); continue
 			elif o.fly or q < 3.4: # coins and runes come running
@@ -662,7 +670,7 @@ func think(m: Mob, dt: float, grid: Dictionary) -> void:
 		if m.ft > dur * 0.5 and not m.fired:
 			m.fired = true
 			match d.st:
-				"m": melee(m, tid, d.r + 0.65, 1.0)
+				"m": melee(m, tid, d.r + 0.35, 1.0)
 				"h": tele(m.p + (tp - m.p).limit_length(1.6), 1.7, 0.28, m.dm, 0); add_shake(1.0)
 				"a": var v := (tp - m.p).normalized(); fire(m.p + v * 0.4, v * 8.5, m.dm, 0, "arrow")
 				"c":

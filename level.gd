@@ -16,8 +16,13 @@ var start := Vector2.ZERO; var hub := Vector2.ZERO; var boss_at := Vector2.ZERO;
 var R := RandomNumberGenerator.new(); var N := FastNoiseLite.new(); var N2 := FastNoiseLite.new()
 var paths: Array = []; var walls := PackedByteArray(); var rooms: Array = []; var bounty := Vector2.ZERO
 func at(x: int, y: int) -> int: return 1 if x < 0 or y < 0 or x >= W or y >= H else solid[y * W + x]
+func wet(p: Vector2) -> bool: # the shore you can see, not the tile it sits in
+	if kind != "over": return false
+	var q := p - Vector2(0.5, 0.5); var x := int(floorf(q.x)); var y := int(floorf(q.y)); if x < 0 or y < 0 or x >= W - 1 or y >= H - 1: return false
+	if at(x, y) != 2 and at(x + 1, y) != 2 and at(x, y + 1) != 2 and at(x + 1, y + 1) != 2: return false
+	var f := q - Vector2(x, y); return lerpf(lerpf(img.get_pixel(x, y).a, img.get_pixel(x + 1, y).a, f.x), lerpf(img.get_pixel(x, y + 1).a, img.get_pixel(x + 1, y + 1).a, f.x), f.y) > 0.58
 func tclear(p: Vector2, r: float) -> bool:
-	return at(int(floor(p.x - r)), int(floor(p.y - r))) == 0 and at(int(floor(p.x + r)), int(floor(p.y - r))) == 0 and at(int(floor(p.x - r)), int(floor(p.y + r))) == 0 and at(int(floor(p.x + r)), int(floor(p.y + r))) == 0
+	return at(int(floor(p.x - r)), int(floor(p.y - r))) != 1 and at(int(floor(p.x + r)), int(floor(p.y - r))) != 1 and at(int(floor(p.x - r)), int(floor(p.y + r))) != 1 and at(int(floor(p.x + r)), int(floor(p.y + r))) != 1 and not wet(p)
 func clear(p: Vector2, r: float) -> bool:
 	if not tclear(p, r): return false
 	for c in cir.get(int(p.y) * W + int(p.x), []): if Vector2(p.x - c.x, p.y - c.y).length() < c.z + r: return false
@@ -84,10 +89,13 @@ func overworld(i: int, t := 0) -> Level:
 			if bog and n2 < -0.40: solid[y * W + x] = 2
 			var u := R.randf(); var jx := x + R.randf_range(0.2, 0.8); var jy := y + R.randf_range(0.2, 0.8)
 			if wood:
-				solid[y * W + x] = 1
-				if (x + y * 2) % 3 != 0 or edge < 4:
-					if u < 0.46: prop(jx, jy, tr[R.randi() % tr.size()], 1)
-					elif u < 0.58: prop(jx, jy, rk[R.randi() % rk.size()], 1)
+				if edge < 9: solid[y * W + x] = 1 # only the end of the world is a wall; a wood is just trees
+				if edge < 11: # and it looks like one: nothing but trunks and stone
+					if u < 0.66: prop(jx, jy, tr[R.randi() % tr.size()], 1)
+					elif u < 0.95: prop(jx, jy, rk[R.randi() % rk.size()], 1)
+				elif (x + y * 2) % 3 != 0:
+					if u < 0.34: prop(jx, jy, tr[R.randi() % tr.size()], 1)
+					elif u < 0.41: prop(jx, jy, rk[R.randi() % rk.size()], 1)
 			elif not bog and dh > 13:
 				if dp > 1.9 and u < 0.010: prop(jx, jy, tr[R.randi() % tr.size()], 1)
 				elif dp > 1.6 and u < 0.019: prop(jx, jy, rk[R.randi() % rk.size()], 1)

@@ -5,7 +5,7 @@ const ECOL := [Color("c4ccd6"), Color("d02a1e"), Color("ff7a24"), Color("7cc8ff"
 const RAR := ["Worn", "Magic", "Rare", "Legendary", "Relic"]
 const RCOL := [Color("b8b0a4"), Color("6f86ff"), Color("f0dc50"), Color("d08a3c"), Color("e8503c")]
 const CLS := {
-	"warrior": {"n": "Warrior", "w": ["s", "a"], "hp": 120, "hpl": 17, "arm": 14, "spd": 4.15, "d": "Plate, horn and fury. Wades into the pack and leaves it in pieces."},
+	"warrior": {"n": "Warrior", "w": ["s", "a"], "hp": 138, "hpl": 19, "arm": 18, "spd": 4.15, "d": "Plate, horn and fury. Wades into the pack and leaves it in pieces."},
 	"sorcerer": {"n": "Sorcerer", "w": ["t", "n"], "hp": 78, "hpl": 10, "arm": 4, "spd": 4.1, "d": "Burns, freezes and unmakes whole fields of the dead."},
 	"rogue": {"n": "Rogue", "w": ["d", "c"], "hp": 104, "hpl": 14, "arm": 10, "spd": 4.6, "d": "A shadow with too many knives. Fast, venomous, gone."},
 	"archer": {"n": "Archer", "w": ["b", "x"], "hp": 86, "hpl": 11, "arm": 7, "spd": 4.35, "d": "Fills the sky with arrows and the moor with wolves."}}
@@ -160,7 +160,7 @@ const TASKS := [
 const NEEDT := 5
 const DROPN := {2: "Pelt", 5: "Silk", 4: "Heart"}
 static func hp_at(l: int) -> float: return (11.0 * pow(1.162, l - 1) + 4.2 * l) * (lerpf(1.6, 2.1, clampf((l - 1) / 9.0, 0.0, 1.0)) if l < 10 else lerpf(2.1, 1.45, clampf((l - 10) / 26.0, 0.0, 1.0)))
-static func dm_at(l: int) -> float: return 6.4 * pow(1.112, l - 1) + 1.7 * l
+static func dm_at(l: int) -> float: return (6.4 * pow(1.112, l - 1) + 1.7 * l) * lerpf(0.70, 1.0, clampf((l - 1) / 15.0, 0.0, 1.0))
 static func wd_at(l: int) -> float: return 6.2 * pow(1.118, l - 1) + 1.1 * l
 static func xp_at(l: int) -> float: return 7.0 * pow(1.115, l - 1) + 3.0 * l
 static func need(l: int) -> int: return int(xp_at(l) * (4.0 + 9.0 * pow(l, 1.52)))

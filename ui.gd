@@ -176,12 +176,17 @@ func world_text() -> void:
 	names.sort_custom(func(a, b): return (int(a.it.get("r", 2)) if a.it.size() else 2) > (int(b.it.get("r", 2)) if b.it.size() else 2))
 	for o in names.slice(0, 22): # the names on the ground are half the fun
 		var it_: bool = o.it.size() > 0; var r := int(o.it.r) if it_ else 2; var z := [9.5, 10.5, 12.0, 14.5, 16.5][r] as float; var nm: String = o.it.n if it_ else P.CNAME[o.c]; var col: Color = D.RCOL[r] if it_ else D.ECOL[P.CEL[o.c]].lightened(0.2)
+		if it_ and (o.get("want", false) or (r == 0 and not o.up and (o.p as Vector2).distance_to(w.me.p) > 5.0)): continue
 		var s: Vector2 = World.iso(o.p) - w.camf + Vector2(0, -26 - (22 if r > 2 else 0)); if s.x < -60 or s.y < 0 or s.x > V.x + 60 or s.y > V.y: continue
 		var ww := fb.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, int(z * u)).x / u + (46.0 if o.up else 0.0); var b := Rect2(s.x - ww / 2 - 5, s.y - z, ww + 10, z + 5)
 		for k in 14:
 			var hit := false
 			for q in used: if (q as Rect2).intersects(b): hit = true; b.position.y = q.position.y - b.size.y - 1; break
 			if not hit: break
+		if it_:
+			for q in taps.size(): # a quick tap on the name and it is yours
+				if b.grow(8).has_point(taps[q]) and not hot2.any(func(h): return (h as Rect2).has_point(taps[q])): taps.remove_at(q); o["want"] = true; w.sfx("tick", -6); break
+			if int(w.H.found) < 3 and used.size() == 1: tx(Vector2(b.get_center().x, b.end.y + 14), "Tap to pick up", 13, Color("ffe8b0"), 1, fs)
 		used.append(b); box(b, Color(0.02, 0.015, 0.01, 0.80)); if r >= 3: draw_rect(R4(b), Color(col.r, col.g, col.b, 0.55 + 0.35 * sin(t * 4.0)), false, u)
 		tx(Vector2(b.position.x + 5, b.end.y - 5), nm, z, col)
 		if o.up: # better than what you wear, and by how much
@@ -681,9 +686,10 @@ func choice(y: float, x: float, title_: String, key: String, names: Array, cols:
 		var q := Rect2(x + i * cw, y + 8, cw - 6, 42); var on: bool = int(P.d.opt.get(key, 0)) == i; nine("btng" if on else "btn", q, 9, Color.WHITE if on else Color(0.7, 0.7, 0.7)); tx(q.get_center() + Vector2(0, 5), names[i], 13, cols[i] if cols.size() else (INK if on else DIM), 1, fs, cw - 20); if tap(q): P.d.opt[key] = i; w.sfx("tick", -6)
 func s_filter() -> void:
 	var r := frame_("Loot filter"); if close_btn(r): open(""); return
-	var x := r.position.x + 32; var y := r.position.y + 70; choice(y, x, "Items on the ground", "fi", ["Everything", "Magic and better", "Rare and better", "Legendary only"], [D.RCOL[0], D.RCOL[1], D.RCOL[2], D.RCOL[3]]); tx(Vector2(x, y + 66), "Anything you hide is sold on the spot for a little gold.", 11.5, DIM)
-	y += 102; choice(y, x, "Gold", "fg", ["Show every pile", "Sweep up the small ones", "Sweep up all of it"]); tx(Vector2(x, y + 66), "Swept gold goes straight in the purse without a sound.", 11.5, DIM)
-	y += 102; choice(y, x, "Carving runes", "fr", ["Show all", "From Ember", "From Raven", "From Blood", "From Star"]); tx(Vector2(x, y + 66), "Lesser runes are still collected, just quietly.", 11.5, DIM)
+	var x := r.position.x + 32; var y := r.position.y + 58; choice(y, x, "Items on the ground", "fi", ["Everything", "Magic and better", "Rare and better", "Legendary only"], [D.RCOL[0], D.RCOL[1], D.RCOL[2], D.RCOL[3]]); tx(Vector2(x, y + 66), "Anything you hide is sold on the spot for a little gold.", 11.5, DIM)
+	y += 84; choice(y, x, "Gold", "fg", ["Show every pile", "Sweep up the small ones", "Sweep up all of it"]); tx(Vector2(x, y + 66), "Swept gold goes straight in the purse without a sound.", 11.5, DIM)
+	y += 84; choice(y, x, "Carving runes", "fr", ["Show all", "From Ember", "From Raven", "From Blood", "From Star"]); tx(Vector2(x, y + 66), "Lesser runes are still collected, just quietly.", 11.5, DIM)
+	y += 84; choice(y, x, "Pick up without tapping", "pa", ["Nothing", "Legendary", "Better gear", "Everything"]); tx(Vector2(x, y + 66), "Gold and runes always come to you. Tap an item's name to take it.", 11.5, DIM)
 # ------------------------------------------------------------ other people
 func people() -> void:
 	if ask.size(): # someone wants company

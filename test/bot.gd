@@ -28,6 +28,7 @@ func _process(dt: float) -> void:
 		"ci": ci()
 		"hubs": hubs()
 		"zones": zones()
+		"col": col()
 		"hands": hands()
 func nearest(r: float):
 	var b = null; var bd := r
@@ -304,6 +305,10 @@ func hands() -> void:
 	w.drop(bet, w.me.p + Vector2(2.6, -2.6)); w.drop(wor, w.me.p + Vector2(-2.6, 0.5)); var t1: float = w.T; while w.T - t1 < 0.75: w.me.p = w.me.p; await get_tree().process_frame
 	for o in w.loot: print("LOOT ", o.it.get("n", ""), " land ", o.land, " t ", snappedf(o.t, 0.01), " up ", o.up, " pct ", snappedf(o.get("pct", 0.0), 0.1), " dist ", snappedf((o.p as Vector2).distance_to(w.me.p), 0.1), " at ", World.iso(o.p) - w.camf)
 	await shot("cmp_ground")
+	w.me.p = w.loot[0].p; var bn: int = w.H.bag.size(); var t2: float = w.T; while w.T - t2 < 1.0: await get_tree().process_frame
+	var auto_: bool = w.H.bag.size() != bn; var it2: Dictionary = w.loot[0].it; w.me.p += Vector2(3, -3); await get_tree().create_timer(0.3).timeout; var lp: Vector2 = World.iso(w.loot[0].p) - w.camf + Vector2(0, -30 - (22 if int(it2.r) > 2 else 0)); touch(6, lp, true); await get_tree().process_frame; await get_tree().process_frame; touch(6, lp, false); t2 = w.T; while w.T - t2 < 1.4: await get_tree().process_frame
+	var got_: bool = w.H.bag.any(func(q): return q.id == it2.id); print("HANDS standing on it picks it up: ", auto_, "  tapping its name picks it up: ", got_); if auto_ or not got_: bad += 1
+	w.H.bag.clear()
 	w.take(bet); w.take(wor); w.loot.clear(); await get_tree().create_timer(0.25).timeout; await shot("cmp_offer")
 	for i in 9: P.put(w.H.bag, P.roll(26, w.R.randi_range(0, 3), "sorcerer"))
 	ui.open("bag"); ui.sel = bet; ui.sel_from = "bag"; await get_tree().create_timer(0.25).timeout; await shot("cmp_better"); ui.sel = wor; await get_tree().create_timer(0.25).timeout; await shot("cmp_worse"); ui.open("")
@@ -311,3 +316,18 @@ func hands() -> void:
 	ui.best(); var left: bool = w.H.bag.any(func(q): return P.can(q, w.H.cls) and (q.k != "weapon" or q.w == w.H.eq.weapon.w) and P.compare(w.H, q).pct > 3.0); print("HANDS Best left an upgrade behind: ", left)
 	ui.open("bag"); ui.sel = w.H.bag[1]; ui.sel_from = "bag"; await get_tree().create_timer(0.2).timeout; await shot("inv_bag"); ui.open("shop"); ui.sel = w.H.bag[0]; ui.sel_from = "bag"; await get_tree().create_timer(0.2).timeout; await shot("inv_shop")
 	print("HANDS ", "OK" if bad == 0 else "BAD %d" % bad); get_tree().quit()
+
+func col() -> void: # what stops you, drawn over what you see
+	set_process(false); P.create("warrior", "Torvald"); m.start_game(); w.H.open = 4; ui.visible = false; var o := Node2D.new(); w.lay.main.get_parent().add_child(o); var pts: Array = []
+	o.draw.connect(func(): for q in pts: o.draw_rect(Rect2(q[0] - w.cam - Vector2(1, 1), Vector2(3, 2)), q[1]))
+	for a in 4:
+		w.H.area = a; m.go_area(a); await get_tree().create_timer(0.3).timeout; for k in w.L.packs: k.t = 999.0
+		w.mobs.clear(); var best := Vector2.ZERO; var bs := -1
+		for tr in 500:
+			var q := Vector2(w.R.randf_range(16, 112), w.R.randf_range(16, 112)); if not w.L.clear(q, 0.5) or q.distance_to(w.L.hub) < 18: continue
+			var n := 0; for e in 60: if not w.L.clear(q + Vector2(w.R.randf_range(-7, 7), w.R.randf_range(-7, 7)), 0.05): n += 1
+			if n > bs and n < 34: bs = n; best = q
+		w.me.p = best; w.camf = World.iso(best) - w.vs / 2; pts.clear(); w.skya.a = 0.0
+		for i in 9000: var q := best + Vector2(w.R.randf_range(-13, 13), w.R.randf_range(-13, 13)); if not w.L.clear(q, 0.02): pts.append([World.iso(q), Color(1, 0.1, 0.9, 0.9) if w.L.tclear(q, 0.02) else Color(1, 1, 0, 0.75)])
+		o.queue_redraw(); await get_tree().create_timer(0.5).timeout; o.queue_redraw(); await get_tree().process_frame; await shot("col%d" % a)
+	get_tree().quit()
