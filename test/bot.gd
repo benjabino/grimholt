@@ -2,6 +2,7 @@ extends Node
 ## Test robot. --test=shots|play|perf|net  ; never shipped.
 var m; var w; var ui; var t := 0.0; var step := 0; var out := "/tmp/shots/"; var mode := ""; var log_t := 0.0; var path: Array = []; var stuck := 0.0; var lp := Vector2.ZERO; var f0 := 0; var tt := 0.0; var worst := 0.0; var goal := Vector2.ZERO; var ev: Array = []; var lastl := 0; var dun := false; var deaths := 0; var sim := 0.0; var avoid := {}; var prof := [0, 0, 0, 0]
 func _ready() -> void:
+	w_robot.call_deferred()
 	m = get_parent(); w = m.w; ui = m.ui; mode = m.arg.test; P.persist = false; m.bot = true; out = str(m.arg.get("out", out)); DirAccess.make_dir_recursive_absolute(out.get_base_dir())
 	P.d = P.fresh(); seed(7); w.R.seed = 7; P.rng.seed = 7
 	w.died.connect(func(): deaths += 1)
@@ -27,6 +28,7 @@ func _process(dt: float) -> void:
 		"ci": ci()
 		"hubs": hubs()
 		"zones": zones()
+		"hands": hands()
 func nearest(r: float):
 	var b = null; var bd := r
 	for id in w.mobs:
@@ -263,3 +265,35 @@ func route(a: Vector2, b: Vector2) -> Array:
 	if not from.has(g): return []
 	var r: Array = []; var c := g; while c != -1: r.append(Vector2(c % W + 0.5, c / W + 0.5)); c = from[c]
 	return r
+
+func w_robot() -> void: w.robot = true
+
+# ------------------------------------------------ real fingers on the real buttons
+func touch(i: int, p: Vector2, on: bool) -> void: var e := InputEventScreenTouch.new(); e.index = i; e.position = p * ui.u; e.pressed = on; Input.parse_input_event(e)
+func hands() -> void:
+	set_process(false); await get_tree().create_timer(0.5).timeout; var bad := 0
+	P.create("sorcerer", "Hand"); m.start_game(); w.H.open = 4; gear(24); w.H.area = 2; m.go_area(2); await get_tree().create_timer(1.0).timeout; w.robot = false; ui.open("")
+	var pk: Array = w.L.packs.filter(func(p): return p.mobs.size() > 5 and Vector2(p.x, p.y).distance_to(w.L.hub) > 25); w.me.p = Vector2(pk[0].x, pk[0].y) + Vector2(-3, 3); w.me.inv = 99.0
+	var A0 := Vector2(ui.V.x - 62 - ui.safe, ui.V.y - 58)
+	await get_tree().create_timer(2.5).timeout; var k0: int = w.kills; var idle: bool = w.me.cds.keys().all(func(k): return str(k).begins_with("g_") or w.me.cds[k] <= 0.0) and w.shotn == 0
+	print("HANDS untouched: no skill or attack fired by itself: ", idle); if not idle: bad += 1
+	touch(1, A0, true); var t0: float = w.T; while w.T - t0 < 3.0: await get_tree().process_frame
+	print("HANDS holding Attack: shots ", w.shotn, " kills ", w.kills - k0); if w.shotn < 2: bad += 1
+	var held: int = w.shotn; await shot("hands_attack"); touch(1, A0, false); await get_tree().create_timer(0.8).timeout; var s0: int = w.shotn; await get_tree().create_timer(1.0).timeout; print("HANDS let go: still firing ", w.shotn != s0, " bar ", w.H.bar); if w.shotn != s0: bad += 1
+	for i in w.H.bar.size():
+		var c: Vector2 = A0 + Vector2.from_angle(deg_to_rad([225.0, 270.0, 209.0, 234.0, 259.0][i])) * [90.0, 90.0, 148.0, 148.0, 148.0][i]; var s: String = w.H.bar[i]; w.me.inv = 99.0
+		touch(2, c, true); await get_tree().create_timer(0.12).timeout; touch(2, c, false); await get_tree().create_timer(0.45).timeout; var cd: float = w.me.cds.get(s, 0.0); print("HANDS tap ", s, " cooldown ", snappedf(cd, 0.1)); if cd <= 0.0: bad += 1
+		if i == w.H.bar.size() - 1: await shot("hands_bar")
+	ui.open("stash"); for i in 26: P.put(P.d.stash, P.roll(w.R.randi_range(8, 34), w.R.randi_range(0, 3), ["warrior", "sorcerer", "rogue", "archer"][i % 4]), 6)
+	await get_tree().create_timer(0.3).timeout; await shot("inv_stash"); P.d.stash.resize(9); await get_tree().process_frame
+	var it: Dictionary = w.H.bag.filter(func(q): return P.dim(q) != Vector2i(1, 1) and P.dim(q).x != P.dim(q).y)[0]; var g: Array = ui.grids.bag; var s1: Vector2 = g[0] + (Vector2(int(it.gx), int(it.gy)) + Vector2(P.dim(it)) * 0.5) * g[1]; var g2: Array = ui.grids.stash; var ro0 := int(it.get("ro", 0)); var n0: int = P.d.stash.size()
+	var goal2: Vector2 = g2[0] + Vector2(9.0, 5.6) * g2[1] + Vector2(-10, 20)
+	touch(3, s1, true); await get_tree().process_frame; await get_tree().process_frame
+	for i in 8: var e := InputEventScreenDrag.new(); e.index = 3; e.position = s1.lerp(goal2, (i + 1) / 8.0) * ui.u; Input.parse_input_event(e); await get_tree().process_frame
+	await get_tree().process_frame; touch(4, Vector2(400, 60), true); await get_tree().process_frame; await get_tree().process_frame; touch(4, Vector2(400, 60), false); await get_tree().process_frame; await get_tree().process_frame; await shot("inv_drag")
+	touch(3, goal2, false); await get_tree().create_timer(0.2).timeout; var moved: bool = P.d.stash.size() == n0 + 1 and P.d.stash.any(func(q): return q.id == it.id); print("HANDS drag to stash: moved ", moved, " turned ", int(it.get("ro", 0)) != ro0, " at ", it.get("gx"), ",", it.get("gy")); if not moved or int(it.get("ro", 0)) == ro0: bad += 1
+	var over := func(l: Array) -> int: return l.filter(func(q): return not P.open_(P.occ(l, int(q.get("pg", 0)), q), int(q.gx), int(q.gy), P.dim(q))).size()
+	print("HANDS overlaps: stash ", over.call(P.d.stash), " bag ", over.call(w.H.bag)); if over.call(P.d.stash) + over.call(w.H.bag) > 0: bad += 1
+	ui.sel = w.H.bag[2]; ui.sel_from = "bag"; await get_tree().create_timer(0.2).timeout; await shot("inv_card"); P.tidy(P.d.stash, 6); P.tidy(w.H.bag); ui.sel = null; await get_tree().create_timer(0.2).timeout; await shot("inv_tidy"); print("HANDS after tidy overlaps ", over.call(P.d.stash) + over.call(w.H.bag), " count ", P.d.stash.size() == n0 + 1)
+	ui.open("bag"); ui.sel = w.H.bag[1]; ui.sel_from = "bag"; await get_tree().create_timer(0.2).timeout; await shot("inv_bag"); ui.open("shop"); ui.sel = w.H.bag[0]; ui.sel_from = "bag"; await get_tree().create_timer(0.2).timeout; await shot("inv_shop")
+	print("HANDS ", "OK" if bad == 0 else "BAD %d" % bad); get_tree().quit()

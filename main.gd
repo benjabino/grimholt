@@ -31,6 +31,7 @@ func seat() -> void: # everyone you have made, sat round one fire
 	for o in l.objs: if logo.call(Vector2(o.x, o.y)): o.x = -90.0
 	ui.fade = 1.0; ui.bans.clear(); snd.music("hub")
 func start_game() -> void:
+	P.settle_all()
 	w.attract = false; w.guests.clear(); w.H = P.cur(); w.kills = 0; w.fury = 0.0; w.flask = 3.0; w.streak = 0; w.refresh(); go_area(int(w.H.area)); ui.open("")
 func to_title() -> void: party_leave(); shard.leave(); ui.scr = "title"; ui.confirm = ""; w.paused = true; seat()
 func can_lead() -> bool:

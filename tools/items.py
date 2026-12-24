@@ -7,10 +7,11 @@ GE=['','#7a8896','#4a9ad0','#d0702a','#a050d0','#e0c050']
 from scipy.ndimage import gaussian_filter as _gf
 _N=_gf(np.random.default_rng(3).random((128,128)),1.1);_N=(_N-_N.min())/(_N.max()-_N.min());_N2=_gf(np.random.default_rng(4).random((128,128)),4);_N2=(_N2-_N2.min())/(_N2.max()-_N2.min())
 _B=np.array([[0,8,2,10],[12,4,14,6],[3,11,1,9],[15,7,13,5]])/16-.5
+def _big(a,h,w):return np.tile(a,(h//a.shape[0]+1,w//a.shape[1]+1))[:h,:w]
 def grade(im,sat=.78,gam=1.34,gain=1.12,line=True):
     """Museum light off, crypt light on: deep shade, dulled colour, grime in the hollows, a dark edge. Gems keep their fire."""
     h,w=im.shape[:2];a=im[...,3]>40;c=im[...,:3].astype(float)/255;L=c.mean(2)+1e-4;S=(c.max(2)-c.min(2))/(c.max(2)+1e-4);gem=np.clip((S-.50)*4,0,1)*np.clip((L-.34)*5,0,1)
-    n=.70+.42*_N[:h,:w]*.6+.42*_N2[:h,:w]*.4;rim=np.clip(_gf(a.astype(float),2.2)*1.9-.72,0,1);yy=np.linspace(1.10,.74,h)[:,None]
+    n=.70+.42*_big(_N,h,w)*.6+.42*_big(_N2,h,w)*.4;rim=np.clip(_gf(a.astype(float),2.2)*1.9-.72,0,1);yy=np.linspace(1.10,.74,h)[:,None]
     L2=np.minimum(L,.93)**gam*gain*n*(.52+.48*rim)*yy;hi=np.clip((L-.80)*5,0,1)*.30;L2=L2+hi*L2;L2=L2*(1-gem)+gem*(L**1.15)*.98
     k=sat+(1.05-sat)*gem;g=L[...,None];o=(g+(c-g)*k[...,None])*(L2/L)[...,None];o*=1+(1-gem[...,None])*(np.array([1.05,1.0,.92])-1);o=np.clip(o*255,0,255);q=7.
     o=np.clip(np.floor(o/q+np.tile(_B,(h//4+1,w//4+1))[:h,:w,None]*.8+.5)*q,0,255);r=np.zeros_like(im);r[...,:3]=o.astype(np.uint8);r[...,3]=np.where(a,255,0)
@@ -19,6 +20,7 @@ def grade(im,sat=.78,gam=1.34,gain=1.12,line=True):
     return r
 MODE='bag'
 def fr_(f,W=60,sc=1.,p=14):
+    if MODE=='inv':return f
     s=Sc()
     if MODE=='ground': # the same thing lying in the mud, seen from where you stand
         with s.push((0,0,0),rx=-38,ry=24,rz=30):f(s)
@@ -29,6 +31,7 @@ def fr_(f,W=60,sc=1.,p=14):
 def wp(w,t,v=0):
     def f(s):
         a,sc,L=dict(sword=(-40,1.35,14),axe=(-32,1.5,12),staff=(-38,1.12,10),wand=(-40,2.5,6),dagger=(-40,2.5,6),claw=(-24,2.7,5),bow=(-30,1.28,0),xbow=(-40,1.9,5))[w]
+        if MODE=='inv':a=dict(bow=-6,wand=-12,dagger=-10,claw=0).get(w,0)
         with s.push(rz=a,sc=sc):
             with s.push((0,-L,0),ry=90 if w=='bow' else 0):
                 weapon(s,w,t,None,v);g=s.mat(BRZ,spec=.6);e=s.mat(GE[t],emis=.55,spec=1)
@@ -150,3 +153,12 @@ CUR=[stone('#9aa0a8',(((-3,7),(-3,-7)),((-3,2),(4,-3))),'#5a4a3c'),stone('#ff7a2
 if __name__=='__main__':
     a=[wp(w,t) for w in('sword','axe','staff','wand','dagger','claw','bow','xbow') for t in(1,3,5)]+[ar(k,t) for k in('helm','armor','gloves','boots','ring','amulet') for t in(1,3,5)]+[fr_(f) for f in IC.values()]+[f().img(60,60,30,30,1.35,2,math.radians(18)) for f in relics.RELICS]
     sheet(a,18,'/tmp/i.png',1,(26,22,20,255))
+
+CELL=44
+def fit(f,cw,ch,p=14,gain=1.2): # stands upright in its own box of the bag, as large as the box allows
+    W,H=cw*CELL-8,ch*CELL-8
+    def shot(sc,w,h,ax,ay):
+        s=Sc();f(s);return s.img(w,h,ax,ay,sc,2,math.radians(p))
+    im=shot(1.5,300,300,150,150)[...,3]>40;ys=np.where(im.any(1))[0];xs=np.where(im.any(0))[0];x0,x1,y0,y1=xs[0],xs[-1]+1,ys[0],ys[-1]+1
+    sc=1.5*min(W/(x1-x0),H/(y1-y0));k=sc/1.5;ax=cw*CELL/2-((x0+x1)/2-150)*k;ay=ch*CELL/2-((y0+y1)/2-150)*k
+    return grade(shot(sc,cw*CELL,ch*CELL,ax,ay),gain=gain)

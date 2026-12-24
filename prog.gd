@@ -27,7 +27,7 @@ static func blank(c: String, n: String) -> Dictionary:
 	return {"cls": c, "n": n, "l": 1, "xp": 0, "sp": 0, "tree": {}, "bar": [], "wl": {}, "eq": {}, "bag": [], "area": 0, "open": 1, "tier": 0, "tasks": {}, "kills": 0, "found": 0, "time": 0.0, "best": 0}
 static func create(c: String, n: String) -> Dictionary:
 	var h := blank(c, n)
-	h.eq["weapon"] = plain("weapon", D.CLS[c].w[0], 1); h.bag.append(plain("weapon", D.CLS[c].w[1], 1)); h.eq["armor"] = plain("armor", "", 1); h.sp = 1
+	h.eq["weapon"] = plain("weapon", D.CLS[c].w[0], 1); put(h.bag, plain("weapon", D.CLS[c].w[1], 1)); h.eq["armor"] = plain("armor", "", 1); h.sp = 1
 	d.heroes.append(h); d.cur = d.heroes.size() - 1
 	return h
 static func cur() -> Dictionary: return d.heroes[int(d.cur)]
@@ -91,6 +91,54 @@ static func drop_rar(mf: float, luck: float) -> int:
 	if x < u + ra + ma: return 1
 	return 0
 static func price(it: Dictionary) -> int: return int((6 + it.l * 1.8) * pow(1.035, it.l) * [1, 3, 8, 26, 40][int(it.r)])
+# ------------------------------------------------ everything takes up room
+const DIMS := {"s": [1, 3], "a": [2, 3], "t": [1, 4], "n": [1, 2], "d": [1, 2], "c": [2, 2], "b": [2, 3], "x": [2, 3], "helm": [2, 2], "armor": [2, 3], "gloves": [2, 2], "boots": [2, 2], "ring": [1, 1], "amulet": [1, 1], "relic": [2, 2]}
+const GW := 10; const GH := 7; const PAGES := 6
+static func dim(it: Dictionary, ro := -1) -> Vector2i: var q: Array = DIMS.get(it.w if it.k == "weapon" else it.k, [1, 1]); var r: int = int(it.get("ro", 0)) if ro < 0 else ro; return Vector2i(q[1], q[0]) if r else Vector2i(q[0], q[1])
+static func occ(l: Array, pg: int, skip = null) -> PackedByteArray:
+	var o := PackedByteArray(); o.resize(GW * GH)
+	for q in l:
+		if (skip != null and q.id == skip.id) or int(q.get("gx", -1)) < 0 or int(q.get("pg", 0)) != pg: continue
+		var z := dim(q)
+		for y in z.y: for x in z.x: var c: int = (int(q.gy) + y) * GW + int(q.gx) + x; if c < o.size(): o[c] = 1
+	return o
+static func open_(o: PackedByteArray, x: int, y: int, z: Vector2i) -> bool:
+	if x < 0 or y < 0 or x + z.x > GW or y + z.y > GH: return false
+	for j in z.y: for i in z.x: if o[(y + j) * GW + x + i]: return false
+	return true
+static func place(l: Array, it: Dictionary, pages := 1, first := 0) -> bool: # the first gap it fits, turned if need be
+	for n in pages:
+		var pg := (first + n) % pages; var o := occ(l, pg, it)
+		for t in 2:
+			var ro := (int(it.get("ro", 0)) + t) % 2; var z := dim(it, ro)
+			for x in GW: for y in GH: if open_(o, x, y, z): it["gx"] = x; it["gy"] = y; it["pg"] = pg; it["ro"] = ro; return true
+	return false
+static func put(l: Array, it: Dictionary, pages := 1, first := 0) -> bool:
+	if not place(l, it, pages, first): return false
+	l.append(it); return true
+static func settle(l: Array, pages := 1) -> Array: # everything where it says it is; hand back what will not fit
+	var ok: Array = []; var lost: Array = []; var loose: Array = []
+	for it in l:
+		if int(it.get("gx", -1)) >= 0 and int(it.get("pg", 0)) < pages and open_(occ(ok, int(it.get("pg", 0))), int(it.gx), int(it.gy), dim(it)): ok.append(it)
+		else: loose.append(it)
+	for it in loose:
+		if place(ok, it, pages): ok.append(it)
+		else: lost.append(it)
+	l.assign(ok); return lost
+static func tidy(l: Array, pages := 1) -> void: # biggest first, best first
+	var o: Array = l.duplicate(true); var s: Array = l.duplicate(); s.sort_custom(func(a, b): var za := dim(a, 0); var zb := dim(b, 0); var ka := za.x * 100 + za.y * 10; var kb := zb.x * 100 + zb.y * 10; return ka > kb if ka != kb else str(a.k) + str(a.get("w", "")) < str(b.k) + str(b.get("w", "")) if str(a.k) + str(a.get("w", "")) != str(b.k) + str(b.get("w", "")) else a.r * 1000 + a.l > b.r * 1000 + b.l)
+	var done: Array = []
+	for it in s:
+		it["gx"] = -1; it["ro"] = 0
+		if not place(done, it, pages): l.assign(o); return
+		done.append(it)
+	l.assign(done)
+static func settle_all() -> void: # old saves packed more than fits; nothing is ever thrown away
+	for h in d.heroes: d.stash.append_array(settle(h.bag))
+	var n := PAGES; var l: Array = settle(d.stash, n)
+	while l.size() and n < 40: d.stash.append_array(l); n += 2; l = settle(d.stash, n)
+	d.stash.append_array(l)
+static func big(it: Dictionary) -> String: return "V" + icon(it).trim_prefix("I")
 static func icon(it: Dictionary) -> String:
 	if it.k == "relic": return "R%d" % int(it.rel)
 	var v: int = int(it.get("v", 0)) % (2 if it.k in ["weapon", "gloves", "boots"] else 4); return "I%s%d%s" % [it.w if it.k == "weapon" else it.k, int(it.t), ["", "b", "c", "d"][v]]

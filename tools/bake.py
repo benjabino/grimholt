@@ -38,27 +38,27 @@ if P[0]=='h':
     for w in(('sword','axe','staff','wand') if P=='h0' else ('dagger','claw','bow','xbow')):
         f=lambda s,a,p,G=HERO[w]:human(s,G,a,p)
         for d in range(8):
-            for an,n in(('idle',2),('walk',8),('atk',6)):
-                for k in range(n):A.add(f'H{CODE[w]}_{an[0]}{d}_{k}',fr(f,AN8[d],an,k/n+(.25 if an=='idle' else 0),112),56,85)
+            for an,n in(('idle',6),('walk',12),('atk',10)):
+                for k in range(n):A.add(f'H{CODE[w]}_{an[0]}{d}_{k}',fr(f,AN8[d],an,k/n,112),56,85)
             if w in('sword','staff','dagger','bow'):
-                for k in range(4):A.add(f'H{CODE[w]}_d{d}_{k}',fr(f,AN8[d],'die',k/4,140),70,106)
+                for k in range(8):A.add(f'H{CODE[w]}_d{d}_{k}',fr(f,AN8[d],'die',k/8,140),70,106)
 elif P[:3]=='mob':
     A=At(2048,P)
     for i,(n,f,W) in enumerate(MOBS):
         if i//4!=int(P[3]):continue
         W=int(W*1.34)
         for d in range(8):
-            for an,c in(('walk',8 if n in('wolf','draugr') else 6),('atk',6),('die',4)):
+            for an,c in(('idle',6),('walk',10),('atk',10),('die',8)):
                 for k in range(c):A.add(f'M{i}_{an[0]}{d}_{k}',fr(f,AN8[d],an,k/c,W),W//2,int(W*.76))
 elif P[:4]=='boss':
-    A=At(4096 if P=='boss1' else 2048,P)
+    A=At(4096,P)
     for i,(n,f) in enumerate(BOSS):
         if (i>1)!=(P=='boss1'):continue
         for d in range(8):
-            for an,c in(('walk',6),('atk',6)):
+            for an,c in(('idle',6),('walk',10),('atk',12)):
                 for k in range(c):A.add(f'B{i}_{an[0]}{d}_{k}',fr(f,AN8[d],an,k/c,300 if i==4 else 250,1.0),150 if i==4 else 125,228 if i==4 else 190)
             if d in(1,7):
-                for k in range(4):A.add(f'B{i}_d{d}_{k}',fr(f,AN8[d],'die',k/4,320,1.0),160,243)
+                for k in range(8):A.add(f'B{i}_d{d}_{k}',fr(f,AN8[d],'die',k/8,320,1.0),160,243)
 elif P=='env':
     import env
     A=At(2048,P)
@@ -74,6 +74,21 @@ elif P=='env':
         for k in range(4):A.add(f'N{n}_{k}',fr(lambda s,a,p:human(s,G,a,p),24 if n!='gamb' else -24,'idle',k/4,112),56,85)
     import items
     A.add('goldpile',items.fr_(items.goldpile,30,.8,30),15,15)
+elif P=='inv':
+    import items
+    A=At(2048,P);items.MODE='inv';DW=dict(sword=(1,3),axe=(2,3),staff=(1,4),wand=(1,2),dagger=(1,2),claw=(2,2),bow=(2,3),xbow=(2,3));DA=dict(helm=(2,2),armor=(2,3),gloves=(2,2),boots=(2,2),ring=(1,1),amulet=(1,1))
+    for w,c in CODE.items():
+        for t in range(1,6):
+            for v in range(2):A.add(f"V{c}{t}{['','b'][v]}",items.fit(items.wp(w,t,v),*DW[w]),0,0)
+    for k in DA:
+        for t in range(1,6):
+            for v in range(2 if k in('gloves','boots') else 4):A.add(f"V{k}{t}{['','b','c','d'][v]}",items.fit(items.ar(k,t,v),*DA[k]),0,0)
+    for i,f in enumerate(items.relics.RELICS):
+        class Q: # relics hand back a finished scene
+            pass
+        def g(s,f=f):
+            o=f();s.P=o.P;s.M=o.M
+        A.add(f'VR{i}',items.fit(g,2,2,18),0,0)
 elif P=='x':pass
 elif P=='doll':
     A=At(2048,P)
