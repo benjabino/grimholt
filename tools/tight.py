@@ -12,9 +12,11 @@ for f in sorted(glob.glob(os.path.dirname(os.path.abspath(__file__))+'/../snd/*.
     if k in('swing','slash','whirl'): # air, not static: each pass sits in its own place, and leans as it goes by
         w=wave.open(f);sr,ch=w.getframerate(),w.getnchannels();x=np.frombuffer(w.readframes(w.getnframes()),np.int16).reshape(-1,ch).astype(float)/32768;w.close();p0=np.abs(x).max();n=len(x);t=np.linspace(0,1,n);c0=R.uniform(700,1500);parts=[sosfilt(butter(2,[c0*a,c0*b],'band',fs=sr,output='sos'),x,axis=0) for a,b in((.5,1.1),(1.0,2.0),(1.9,3.4))]
         g=[np.exp(-((t-m)/.24)**2) for m in(.18,.42,.62)];x=sum(p*q[:,None]*a for p,q,a in zip(parts,g,(1,.9,.55)));x*=p0*.8/np.abs(x).max();o=wave.open(f,'wb');o.setnchannels(ch);o.setsampwidth(2);o.setframerate(sr);o.writeframes((np.clip(x,-1,1)*32767).astype(np.int16).tobytes());o.close();continue
+    if len(k)==3 and k[0]=='b' and k[2]=='a' or k=='roar': # a giant should not fill the whole room
+        w=wave.open(f);sr,ch=w.getframerate(),w.getnchannels();x=np.frombuffer(w.readframes(w.getnframes()),np.int16).reshape(-1,ch).astype(float)/32768;w.close();p0=np.abs(x).max();x-=.62*sosfilt(butter(1,[210,400],'band',fs=sr,output='sos'),x,axis=0);n=int(min(len(x),sr*2.2));x=x[:n];fd=int(n*.5);x[-fd:]*=(np.linspace(1,0,fd)**1.5)[:,None];x*=p0/np.abs(x).max();o=wave.open(f,'wb');o.setnchannels(ch);o.setsampwidth(2);o.setframerate(sr);o.writeframes((np.clip(x,-1,1)*32767).astype(np.int16).tobytes());o.close();continue
     if k not in T:continue
     lo,ln,cl=T[k];w=wave.open(f);sr,ch=w.getframerate(),w.getnchannels();x=np.frombuffer(w.readframes(w.getnframes()),np.int16).reshape(-1,ch).astype(float)/32768;w.close();p0=np.abs(x).max()
-    if k in('blade','stab','hit','hbone','hchit','cut'):x=sosfilt(butter(4,230,'high',fs=sr,output='sos'),x,axis=0)
+    if k in('blade','stab','hit','hbone','hchit','cut','crit','kill'):x=sosfilt(butter(4,230,'high',fs=sr,output='sos'),x,axis=0)
     low=sosfilt(butter(2,170,fs=sr,output='sos'),x,axis=0);x=x+low*(10**(lo/20)-1)
     e=np.convolve(np.abs(x).max(1),np.ones(int(sr*.004))/int(sr*.004),'same');a=int(np.argmax(e>e.max()*.35));a=max(0,a-int(sr*.004));x=x[a:]
     n=min(len(x),int(sr*ln));x=x[:n].copy();fd=int(n*.45);x[-fd:]*=(np.linspace(1,0,fd)**1.6)[:,None];m=int(sr*.0015);x[:m]*=np.linspace(0,1,m)[:,None]

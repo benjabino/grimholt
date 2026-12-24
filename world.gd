@@ -196,6 +196,7 @@ func hero(dt: float) -> void:
 		if me.atk > 0.0: v *= 0.62 if wr > 3.0 else 0.50
 		if want != "": want_t -= dt; if want_t <= 0.0 or cast(want): want = ""
 		fight(t, wr)
+	if float(me.get("stept", 0.0)) > 0.0: me["stept"] = float(me.stept) - dt; me.p = L.slide(me.p, (me.stepv as Vector2) * dt, 0.28)
 	if v != Vector2.ZERO:
 		var o: Vector2 = me.p; me.p = L.slide(me.p, v * dt, 0.28); walked += o.distance_to(me.p)
 		if me.atk <= 0.0: me.dir = dirof(v); 
@@ -251,7 +252,8 @@ func fight(t, wr: float) -> void:
 			if not me.cds.has(key): me.cds[key] = R.randf_range(1.0, 4.0)
 			if me.cds[key] <= 0.0 and gap < 6.5: me.cds[key] = maxf(6.0, D.SK[g[0]].cd * 1.15) * S.cd; cast_at(g[0], g[1], me.p, t.p, 0.9)
 	if me.cd <= 0.0 and me.get("busy", 0.0) <= 0.0 and (gap <= wr * 0.8 if robot else hold):
-		var rate: float = S.rate * (1.0 + 0.04 * kill_as) * (1.35 if ultt > 0.0 else 1.0); me.cd = 1.0 / rate; swing(t.p if t != null and gap <= wr + 2.0 else me.p + facing(), minf(0.42, 0.92 / rate)); later.append([me.adur * 0.42, func(): basic(t)])
+		var rate: float = S.rate * (1.0 + 0.04 * kill_as) * (1.35 if ultt > 0.0 else 1.0); me.cd = 1.0 / rate; swing(t.p if t != null and gap <= wr + 2.0 else me.p + facing(), minf(0.42, 0.92 / rate)); if t != null and wr < 3.0 and gap > 0.62 and gap < wr + 0.9: me["stepv"] = ((t.p as Vector2) - (me.p as Vector2)).normalized() * minf(gap - 0.5, 1.15) / 0.10; me["stept"] = 0.10
+		later.append([me.adur * 0.42, func(): basic(t)])
 		if t != null: combat = 4.0
 func aff(s: String) -> float: var b := P.skill_branch(H, s); return 1.0 if b.is_empty() or (b.w as String).contains(S.w) else 0.68
 var hand := false; var stepd := 0.0
@@ -520,7 +522,7 @@ func pickups(dt: float) -> void:
 					else: P.d.gold += o.g; purse_ += o.g; purse_t = 0.7; if snd: snd.play("coin", -4, pt_)
 					loot.remove_at(i); continue
 		if o.t > 240.0 and (not it_ or int(o.it.r) < 2) and i < loot.size(): loot.remove_at(i)
-	purse_t -= dt; if purse_t <= 0.0 and purse_ > 0: say(me.p, "+%s gold" % D.num(purse_), Color("e8c050"), 0, 70); purse_ = 0
+	purse_t -= dt; if purse_t <= 0.0 and purse_ > 0: say(me.p, "+%s gold" % D.num(purse_), Color("e8c050"), 0, -22); purse_ = 0
 var purse_ := 0; var purse_t := 0.0
 func take(it: Dictionary) -> bool:
 	if not P.put(H.bag, it):
@@ -596,9 +598,9 @@ func raise(k: Dictionary, c: Vector2, left := -1) -> void:
 	for i in k.mobs.size():
 		if left >= 0 and n >= left: break
 		var q := c
-		for u in 14: q = c + Vector2.from_angle(R.randf() * TAU) * R.randf_range(0.2, 1.2 + k.mobs.size() * 0.28); if L.clear(q, 0.4): break
+		for u in 14: q = c + Vector2.from_angle(R.randf() * TAU) * R.randf_range(0.2, 1.9 + k.mobs.size() * 0.34); if L.clear(q, 0.4) and not mobs.values().any(func(z): return z.p.distance_to(q) < 0.95): break
 		if not L.clear(q, 0.35): continue
-		var m := spawn(k.mobs[i], q, k.l, lead if i == 0 else ""); m.pack = k; n += 1
+		var m := spawn(k.mobs[i], q, k.l, lead if i == 0 else ""); m.pack = k; n += 1; m.dir = R.randi() % 8; m.ft = R.randf() * 3.0
 		if i == 0 and lead != "": m.nm = "%s %s" % [D.ENAME[R.randi() % D.ENAME.size()], D.EEPI[R.randi() % D.EEPI.size()]]
 		elif k.elite: m.mhp *= 1.45; m.hp = m.mhp; m.dm *= 1.15; m.set_meta("guard", lead)
 	k["n"] = n
@@ -1034,9 +1036,9 @@ func do_skill(s: String, rk: int, p: Vector2, tp: Vector2, mult: float, elo: int
 			var c := tp if not k.has("follow") else p
 			zones.append({"p": c, "r": r, "t": 0.0, "dur": k.dur * (1.0 + 0.08 * rk), "m": m, "el": el, "k": k.kind, "mine": mine, "tk": 0.0, "follow": who if k.has("follow") else -1, "rate": 0.4, "slow": o.slow, "poison": o.poison, "pull": k.has("pull"), "s": R.randf()}); sfx({"fire": "fire", "ice": "ice", "void": "void", "venom": "venom", "arrows": "bow"}[k.kind]); add_shake(3)
 func smear(ci: Node2D, o: Dictionary, q: Vector2) -> void: # one sheet of moving steel, from the hand to the edge
-	var a := fposmod(T * 42.0, 16.0) * TAU / 16.0; var c := q - Vector2(0, 17); var r1: float = o.r * 46.0; var fade := clampf((o.dur - o.t) * 5.0, 0.0, 1.0) * clampf(o.t * 8.0, 0.0, 1.0); var n := 30; var ext := 2.5; var rs := [0.26, 0.50, 0.74, 0.90, 0.975, 1.0]; var pw := [0.0, 0.10, 0.24, 0.46, 0.85, 0.0]
+	var a := fposmod(T * 42.0, 16.0) * TAU / 16.0; var c := q - Vector2(0, 17); var r1: float = o.r * 46.0; var fade := clampf((o.dur - o.t) * 5.0, 0.0, 1.0) * clampf(o.t * 8.0, 0.0, 1.0); var n := 30; var ext := 2.5; var rs := [0.26, 0.50, 0.74, 0.90, 0.975, 1.0]; var pw := [0.0, 0.05, 0.13, 0.30, 0.95, 0.0]
 	for i in n:
-		var f0 := i / float(n); var f1 := (i + 1) / float(n); var d0 := Vector2(-cos(a - f0 * ext), sin(a - f0 * ext) * 0.5) * r1; var d1 := Vector2(-cos(a - f1 * ext), sin(a - f1 * ext) * 0.5) * r1; var k0 := pow(1.0 - f0, 1.5) * fade; var k1 := pow(1.0 - f1, 1.5) * fade
+		var f0 := i / float(n); var f1 := (i + 1) / float(n); var d0 := Vector2(-cos(a - f0 * ext), sin(a - f0 * ext) * 0.5) * r1; var d1 := Vector2(-cos(a - f1 * ext), sin(a - f1 * ext) * 0.5) * r1; var k0 := pow(1.0 - f0, 1.9) * smoothstep(0.0, 0.10, f0) * fade; var k1 := pow(1.0 - f1, 1.9) * smoothstep(0.0, 0.10, f1) * fade
 		for b in 5: # torn a little, as fast things are
 			var h := 0.72 + 0.28 * sin(b * 2.1 + i * 0.9 + a * 3.0); ci.draw_polygon(PackedVector2Array([c + d0 * float(rs[b]), c + d0 * float(rs[b + 1]), c + d1 * float(rs[b + 1]), c + d1 * float(rs[b])]), PackedColorArray([lit(float(pw[b]) * k0 * h), lit(float(pw[b + 1]) * k0 * h), lit(float(pw[b + 1]) * k1 * h), lit(float(pw[b]) * k1 * h)]))
 static func lit(k: float) -> Color: return Color(1.02 * k, 1.07 * k, 1.18 * k, 1.0)
@@ -1138,9 +1140,10 @@ func blood(p: Vector2, d: Vector2, n: int, g: int, z := 26.0) -> void:
 	for i in n: part(p, d.rotated(R.randfn(0, 0.55)) * R.randf_range(0.6, 5.2) + Vector2.from_angle(R.randf() * TAU) * 0.7, z + R.randf_range(-8, 8), R.randf_range(20, 170), 2.0, c.lerp(c.lightened(0.25), R.randf()), 0 if g != 1 else 1)
 func gib(p: Vector2, d: Vector2, g: int, h: float) -> void: if gibs.size() < 130: gibs.append({"p": p, "v": d.rotated(R.randfn(0, 0.8)) * R.randf_range(1.0, 5.5), "z": h * R.randf_range(0.2, 0.8), "vz": R.randf_range(70, 250), "t": 0.0, "k": ["gib%d" % [2, 2, 3, 5, 5, 4, 5, 0][R.randi() % 8], "gib%d" % [0, 1, 1, 4, 1, 4][R.randi() % 6], "gib%d" % [2, 5, 5][R.randi() % 3], "gib1", "gib1", "gib%d" % [1, 4, 0][R.randi() % 3]][g], "r": R.randf() * 4, "g": g})
 func decal(p: Vector2, s: float, g := 0) -> void:
+	var ip := iso(p); for i in range(maxi(0, decals.size() - 46), decals.size()): if (decals[i][0] as Vector2).distance_squared_to(ip) < (420.0 if s > 0.8 else 700.0): return # it runs together
 	if g == 1: return
 	if decals.size() > 170: decals.pop_front()
-	decals.append([iso(p), "bl%d" % (R.randi() % 6 if s > 0.8 else 6 + R.randi() % 4), Color(0.85, 0.85, 0.85, 0.8) if g == 0 else Color(0.5, 1.9, 0.4, 0.7) if false else Color(0.45, 0.75, 0.3, 0.75) if g == 2 else Color.WHITE, T])
+	decals.append([iso(p), "bl%d" % (R.randi() % 6 if s > 0.8 else 6 + R.randi() % 4), (Color(1.5, 0.62, 0.62, 0.74) if L.area == 2 and L.kind == "over" else Color(0.92, 0.88, 0.88, 0.86)) if g == 0 else Color(0.5, 1.9, 0.4, 0.7) if false else Color(0.45, 0.75, 0.3, 0.75) if g == 2 else Color.WHITE, T])
 func scorch(p: Vector2, r: float) -> void:
 	if decals.size() > 170: decals.pop_front()
 	for i in 3: decals.append([iso(p) + Vector2(R.randf_range(-14, 14), R.randf_range(-7, 7)) * minf(r, 1.6) * (0.0 if i == 0 else 1.0), "bl%d" % (R.randi() % 6 if i == 0 else 6 + R.randi() % 4), Color(0.13, 0.10, 0.08, 0.30), T]) # singed grass, not a hole
@@ -1394,7 +1397,7 @@ func draw_main() -> void:
 				elif m.slow > 0.0: c = md(3, 0.5)
 				elif m.el != "": c = md(8, D.ELITE[m.el][1])
 				elif m.has_meta("guard"): c = Color.WHITE.lerp(D.ECOL[D.ELITE[m.get_meta("guard")][1]], 0.28)
-				elif m.boss < 0: var hv := float((m.id * 7919) % 97) / 97.0; var hw := float((m.id * 104729) % 89) / 89.0; c = Color(L.def.tint).lerp(Color.WHITE, 0.74) * FAM[m.t]; c = Color(c.r * (0.86 + 0.26 * hv), c.g * (0.88 + 0.20 * hv + 0.04 * hw), c.b * (0.84 + 0.24 * hw)); c.a = 1.0 # no two alike
+				elif m.boss < 0: var hv := float((m.id * 7919) % 97) / 97.0; var hw := float((m.id * 104729) % 89) / 89.0; c = Color(L.def.tint).lerp(Color.WHITE, 0.74) * FAM[m.t]; var sn_ := 0.82 if L.area == 2 and L.kind == "over" else 1.0; c = Color(sn_ * c.r * (0.86 + 0.26 * hv), sn_ * c.g * (0.88 + 0.20 * hv + 0.04 * hw), sn_ * c.b * (0.84 + 0.24 * hw)); c.a = 1.0 # no two alike
 				else: var bk: float = 1.36 if L.kind == "dun" else 1.2; c = Color(bk, bk, bk); if m.hp < m.mhp * 0.5: c = c.lerp(D.ECOL[m.d().el] * 1.5, 0.20 + 0.12 * sin(T * 7.0)); c.a = 1.0
 				if c.a > 1.04: c.g = minf(1.0, (T - m.born) * 3.0)
 				else: c.a = minf(1.0, (T - m.born) * 3.0)
@@ -1497,7 +1500,7 @@ func stand_draw(ci: Node2D, k: int, o, q: Vector2) -> void:
 				for j in range(15, -1, -1): # a body, not beads
 					var z := iso(c + Vector2.from_angle(o.a - j * 0.062) * (o.r + sin(T * 5.0 + j * 0.55) * 0.16) * minf(1, o.t * 3)) - cam - Vector2(0, 20 + sin(T * 6.0 + j * 0.5) * 6); var w := 30.0 - j * 1.5 + (8.0 if j == 0 else 0.0); q8(ci, 0, o.el, Rect2(z.x - w / 2, z.y - w / 2, w, w), 0, 0, 1.15 - j * 0.045)
 					if j == 0: ci.draw_rect(Rect2(z.round() - Vector2(3, 2), Vector2(2, 2)), Color(9, 9, 9)); ci.draw_rect(Rect2(z.round() + Vector2(2, -2), Vector2(2, 2)), Color(9, 9, 9))
-			elif o.s == "shieldw": q8(ci, 0, o.el, Rect2(s.x - 26, s.y - 26, 52, 52), 0, 0, 0.62); spr(ci, "shd%d" % (int(T * 13.0 + o.a) % 4), s + Vector2(0, 9), Color(1.30, 1.12, 0.92) if int(T * 13.0 + o.a) % 4 < 2 else Color(0.66, 0.50, 0.38))
+			elif o.s == "shieldw": slab_(ci, "shd%d" % (int(T * 13.0 + o.a) % 4), s + Vector2(0, 7), Color(0.86, 0.74, 0.62) if int(T * 13.0 + o.a) % 4 < 2 else Color(0.50, 0.40, 0.32), 0.0, 1.0, 0.72, 0.72)
 			else: q8(ci, 0, o.el, Rect2(s.x - 24, s.y - 24, 48, 48), 0, 0, 0.55)
 		24:
 			var s := q - Vector2(0, 24)

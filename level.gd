@@ -151,7 +151,10 @@ func overworld(i: int, t := 0) -> Level:
 		for x in range(int(hub.x) - 13, int(hub.x) + 14):
 			var p := Vector2(x + 0.5, y + 0.5); var dh := p.distance_to(hub); if dh > 13.0: continue
 			var c := img.get_pixel(x, y); var nz := N.get_noise_2d(x * 3.1, y * 3.1); c.g = clampf(1.05 - dh / 5.2 + nz * 0.9, 0, 1); if dpath(p) < 1.3 and dh < 11: c.g = maxf(c.g, 0.62 + nz * 0.5)
-			c.r = clampf(0.95 - maxf(0.0, dh - 9.0) * 0.25 + nz * 0.5, 0, 1); c.b = 0.0; c.a = 0.0; img.set_pixel(x, y, c)
+			c.r = clampf(0.95 - maxf(0.0, dh - 9.0) * 0.25 + nz * 0.5, 0, 1); c.b = 0.0; c.a = 0.0
+			if area == 2 and dh > 2.6: var dr := clampf((N2.get_noise_2d(x * 9.0, y * 9.0) + 0.10 + dh * 0.018) * 4.0, 0.0, 1.0); c.r *= 1.0 - dr; c.g *= 1.0 - dr * 0.7 # the snow gets in
+			if dh > 8.2 and dpath(p) > 2.0 and R.randf() < 0.05: prop(p.x, p.y, [["fern1", "fern3", "bram1"], ["fern2", "bram2", "fern3"], ["bram4", "fern3", "bram4"], ["bram3", "bram3", "bram3"]][area][R.randi() % 3], 0)
+			img.set_pixel(x, y, c)
 	# doors
 	prop(door_at.x, door_at.y, def.dun.ent, 0); block(door_at.x - 1, door_at.y - 1, 1, 1); objs.append({"k": "door", "x": door_at.x + 1.4, "y": door_at.y + 1.4, "n": "", "to": 1})
 	if def.has("dun2"): prop(door2_at.x, door2_at.y, def.dun2.ent, 0); block(door2_at.x - 1, door2_at.y - 1, 1, 1); objs.append({"k": "door", "x": door2_at.x + 1.4, "y": door2_at.y + 1.4, "n": "", "to": 2})

@@ -304,6 +304,7 @@ func boss_bar() -> void: # what you are facing: the boss, or the nearest champio
 	if b.boss < 0 and b.el != "": tx(Vector2(cx, 55), "%s %s" % [D.ELITE[b.el][0], D.MOB[b.t].n], 10.5, D.ECOL[D.ELITE[b.el][1]].lightened(0.3), 1)
 func banners() -> void:
 	if bans.is_empty(): return
+	if w.combat > 1.0 and bans[0].size() > 3 and bans[0][3] < 0.06 and (bans[0][1] as String).begins_with("Level") and holdb < 9.0: holdb += get_process_delta_time(); bans[0][3] = 0.0; return # names can wait until the killing stops
 	if foe_shown and not D.BOSSES.any(func(q): return q.say == bans[0][0]) and holdb < 6.0: holdb += get_process_delta_time(); bans[0][3] = minf(bans[0][3], 0.05); return # one name at a time up there
 	holdb = 0.0; var b: Array = bans[0]; if b[3] > 1.3 and bans.size() > 1: bans.pop_front(); return
 	var a: float = minf(b[3] * 6.0, 1.0) * clampf((3.0 - b[3]) * 2.0, 0, 1); var c: Color = b[2]; c.a = a; var y := 82.0 if w.L.kind == "dun" or w.me.p.distance_to(w.L.hub) > 13.0 else V.y * 0.665; var z := 23.0 * (1.0 + 0.35 * maxf(0, 0.18 - b[3]) / 0.18)

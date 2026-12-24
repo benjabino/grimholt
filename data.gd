@@ -23,7 +23,7 @@ const SHEET := {"s": "s", "a": "a", "t": "t", "n": "n", "d": "d", "c": "c", "b":
 const DIE := {"s": "s", "a": "s", "t": "t", "n": "t", "d": "d", "c": "d", "b": "b", "x": "b"}
 ## abilities. a = how it behaves, m = damage of weapon hit, cd seconds, then shape numbers
 const SK := {
-	"harvest": {"n": "Red Harvest", "a": "whirl", "el": 1, "m": 0.70, "cd": 7.0, "r": 2.25, "dur": 2.4, "d": "Spin through the pack in a storm of edges and blood."},
+	"harvest": {"n": "Red Harvest", "a": "whirl", "el": 1, "m": 0.80, "cd": 7.0, "r": 1.95, "dur": 2.4, "d": "Spin through the pack in a storm of edges and blood."},
 	"skull": {"n": "Skullsplitter", "a": "cleave", "el": 1, "m": 3.1, "cd": 4.2, "r": 3.4, "arc": 2.6, "d": "One huge cut. Strikes the wounded for far more."},
 	"ragna": {"n": "Wrathfall", "a": "slam", "el": 2, "m": 4.2, "cd": 9.0, "r": 3.6, "d": "Leap into the thickest of them and break the ground open."},
 	"sunder": {"n": "Sundering Wave", "a": "volley", "el": 7, "m": 1.9, "cd": 3.6, "n_": 1, "wave": 1, "sp": 11.0, "pierce": 99, "r": 1.3, "d": "The swing leaves the sword and keeps on going."},

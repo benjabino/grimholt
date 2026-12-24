@@ -51,14 +51,17 @@ for i,g in enumerate(GI):
         with s.push(rx=k*47,rz=k*63,ry=k*30):g(s)
         A.add(f'gib{i}_{k}',s.img(30,30,15,15,1,2,P30),15,15)
 # blood on the floor: thrown drops, pools and drags, squashed flat on the iso plane
-for i in range(10):
-    R=random.Random(i+3);W=72 if i<6 else 44;o=np.zeros((W//2,W,4),np.uint8);yy,xx=np.mgrid[0:W//2,0:W];f=np.zeros(o.shape[:2])
-    for k in range(16 if i<6 else 9):
-        a=R.uniform(-.5,.5) if i in(1,3) else R.random()*6.28;r=abs(R.gauss(0,W*.19));q=max(1.2,(W*.17)*R.uniform(.5,1)*(1-r/(W*.5)) if k else W*.16);cx,cy=W/2+r*cos(a)*1.1,W/4+r*sin(a)*.5;f+=np.clip(1.25-((xx-cx)**2+((yy-cy)*2)**2)/(q*q),0,1)
-    for k in range(26):
-        a=R.random()*6.28;r=R.uniform(.2,.48)*W;cx,cy=int(W/2+r*cos(a)),int(W/4+r*sin(a)*.5)
-        if 0<=cx<W-1 and 0<=cy<W//2:f[cy,cx]=1;f[cy,min(W-1,cx+1)]=1 if R.random()<.5 else f[cy,min(W-1,cx+1)]
-    m=f>.35;g=np.roll(f,1,0)-np.roll(f,-1,0);c=np.stack([70+np.clip(f,0,1.6)*22-g*46,8+f*3-g*10,7+f*3-g*8],-1);o[...,:3]=np.clip(c,0,255);o[...,3]=np.where(m,255,0);A.L.append((f'bl{i}',o,W//2,W//4))
+B4=np.array([[0,8,2,10],[12,4,14,6],[3,11,1,9],[15,7,13,5]])/16.
+for i in range(10): # 0-2 pools, 3-5 thrown, 6-9 drips
+    R=random.Random(i+31);W=(92,84,76,96,88,80,40,34,30,26)[i];H=W//2;o=np.zeros((H,W,4),np.uint8);yy,xx=np.mgrid[0:H,0:W].astype(float);f=np.zeros((H,W));sp=3<=i<=5;n=(15,13,11,17,15,13,5,4,4,3)[i]
+    for k in range(n):
+        if sp:t=k/n;cx=W*(.16+.70*t+R.gauss(0,.02));cy=H/2+R.gauss(0,.035+.10*t)*H;q=W*(.105*(1-t)**1.3+.016);e=2.0-1.1*t*0
+        else:a=R.random()*6.283;r=abs(R.gauss(0,.13))*W;cx=W/2+r*cos(a);cy=H/2+r*sin(a)*.5;q=W*R.uniform(.09,.17)*(1-r/W);e=2.0
+        f+=np.exp(-(((xx-cx)**2+((yy-cy)*e)**2)/(q*q)))
+    nz=sum(np.sin(xx*(.31+.17*z)+R.random()*6+np.sin(yy*(.43+.11*z)+z)*1.7)*(.5**z) for z in range(3))*.085;f=f+nz*(f>.12)
+    for k in range(7 if i<6 else 3):
+        a=R.uniform(-.35,.35) if sp else R.random()*6.283;r=R.uniform(.34,.47)*W;cx,cy=W/2+r*cos(a),H/2+r*sin(a)*.5;q=R.uniform(1.0,2.4);f=np.maximum(f,1.1*np.exp(-((xx-cx)**2+((yy-cy)*2)**2)/(q*q*2)))
+    th=.50+(np.tile(B4,(H//4+1,W//4+1))[:H,:W]-.5)*.26;m=f>th;g=np.roll(f,1,0)-np.roll(f,-1,0);d=np.clip((f-.5)/1.1,0,1);hl=(np.clip(g*2.2-.12,0,1)*(d>.25));c=np.stack([92-34*d+hl*120,12-7*d+hl*46,10-6*d+hl*42],-1);o[...,:3]=np.clip(c,0,255);o[...,3]=np.where(m,255,0);A.L.append((f'bl{i}',o,W//2,W//4))
 # ------------------------------------------------ interface, carved
 def rope(s,m,m2,a,b,n,z=0,amp=2.1):
     for k in range(n):

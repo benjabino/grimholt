@@ -283,7 +283,7 @@ def roost(s):
     ir=s.mat('#4a4c52','fur',2,.9,0,.6);x,y,z=tips[1];s.limb((x*.8,y,z*.8),(x*.8,y-15,z*.8),.5,.5,ir) # a cage, not empty
     with s.push((x*.8,y-44,z*.8)):[s.tor(9,.9,ir,(0,h,0)) for h in(0,14,28)];[s.limb((9*sin(a),0,9*cos(a)),(9*sin(a),28,9*cos(a)),.6,.6,ir) for a in np.arange(0,6.2,.785)];s.ell((3.4,3.8,3.4),s.mat(BONE,'fur',2,.8),(2,5,3));[s.limb((-3+i*2,1,-2),(-2+i*2,2,5),.8,.8,s.mat(BONE)) for i in range(3)]
 def prow(s): # a longship that came up through the ice and stayed
-    w=s.mat('#4e3a28','planks',4,1.3);d=s.mat('#36281c','planks',4,1.3);g=s.mat(BRZ,'fur',2,.7,0,.7);sn=s.mat('#c4ccd6','fur',5,.6)
+    w=s.mat('#4e3a28','planks',4,1.3);d=s.mat('#36281c','planks',4,1.3);g=s.mat(BRZ,'fur',2,.7,0,.7);sn=s.mat('#544f47','rock',4.5,1.1)
     with s.push((0,-6,-8),rx=-13):
         for i in range(8):
             y=i*6.4
