@@ -20,7 +20,7 @@ def ramp(h):
         s2*=SAT
         out.append(colorsys.hls_to_rgb(h2,max(.02,l2),s2))
     return out
-PAT=dict(none=0,planks=1,brick=2,shingle=3,cobble=4,leaf=5,thatch=6,fur=7,facet=8,logs=9,crack=10,rock=11,ice=12)
+PAT=dict(none=0,planks=1,brick=2,shingle=3,cobble=4,leaf=5,thatch=6,fur=7,facet=8,logs=9,crack=10,rock=11,ice=12,ember=13)
 class Sc:
     def __init__(s):s.P=[];s.M=[];s.mk={};s.st=[np.eye(4)]
     def mat(s,c,pat='none',ps=3,pa=1,emis=0,spec=0):

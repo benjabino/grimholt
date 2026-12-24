@@ -4,13 +4,14 @@ render_mode blend_premul_alpha, unshaded;
 // Everything that stands up, in one sorted pile: bodies, walls, trees and airborne magic.
 // Alpha of 2 or more means "this is a spell"; anything else is a sprite and takes the torchlight.
 uniform sampler2D lightmap : filter_linear, repeat_disable;
+uniform float day = 1.0;
 varying flat vec4 v;
 vec3 rp(vec3 a, vec3 b, vec3 c, float x){ return x < 0.5 ? mix(a, b, x * 2.0) : mix(b, c, x * 2.0 - 1.0); }
 void vertex(){ v = COLOR; }
 void fragment(){
 	if (v.a > 1.5) { vec2 sz = 1.0 / vec2(length(vec2(dFdx(UV.x), dFdy(UV.x))), length(vec2(dFdx(UV.y), dFdy(UV.y)))); vec4 c = magic(v - vec4(0.0, 0.0, 0.0, 2.0), UV, sz, FRAGCOORD.xy); if (c.a <= 0.0 && c.r + c.g + c.b <= 0.0) discard; COLOR = c; }
 	else {
-		vec4 c = texture(TEXTURE, UV); vec3 l = texture(lightmap, SCREEN_UV).rgb;
+		vec4 c = texture(TEXTURE, UV); vec3 l = texture(lightmap, SCREEN_UV).rgb; float dy = day / (1.0 + (day - 1.0) * 0.60 * max(c.r, max(c.g, c.b)) * max(l.r, max(l.g, l.b))); l *= dy;
 		if (v.a > 1.04) { // something is happening to this body. It keeps its shading: only the colours are led astray
 			int m = int((v.a - 1.0) * 20.0 + 0.5); float k = v.r; float L = clamp(dot(c.rgb, vec3(0.34, 0.46, 0.20)) * 1.25, 0.0, 1.0); vec2 tp = UV / TEXTURE_PIXEL_SIZE; float n = ns(tp * 0.021) * 0.55 + ns(tp * 0.067) * 0.45; vec3 b = c.rgb * l; vec3 ll = l * 0.75 + 0.25;
 			if (m == 1) { float th = 0.22 + k * 0.62; if (n < th && k > 0.0) discard; float e = smoothstep(0.075, 0.0, n - th) * step(0.02, k); float vein = smoothstep(0.030, 0.0, abs(n - 0.52)) * (1.0 - k); b = L * vec3(0.46, 0.37, 0.32) * ll + vec3(1.0, 0.36, 0.05) * (e * 1.1 + vein * 0.8) + vec3(1.0, 0.8, 0.4) * e * e * 0.6; }
@@ -21,6 +22,7 @@ void fragment(){
 			else if (m == 6) { b = mix(b, rp(vec3(0.07, 0.02, 0.14), vec3(0.42, 0.15, 0.74), vec3(0.96, 0.78, 1.0), L), 0.78); }
 			else if (m == 7) { float a4 = min(min(texture(TEXTURE, UV + vec2(TEXTURE_PIXEL_SIZE.x, 0.0)).a, texture(TEXTURE, UV - vec2(TEXTURE_PIXEL_SIZE.x, 0.0)).a), min(texture(TEXTURE, UV + vec2(0.0, TEXTURE_PIXEL_SIZE.y)).a, texture(TEXTURE, UV - vec2(0.0, TEXTURE_PIXEL_SIZE.y)).a)); b = mix(c.rgb * ll, vec3(1.0, 0.94, 0.84), 0.35 * k) + (1.0 - a4) * vec3(0.8, 0.66, 0.46) * k; }
 			else if (m == 8) { b = mix(b, pal(int(k + 0.5), 0.10 + L * 0.78) * ll, 0.42); }
+			else if (m == 10) { float gy = dot(l, vec3(0.32, 0.46, 0.22)); vec3 lh = mix(vec3(gy), l, 0.42) * 0.94 + 0.05; vec3 h = c.rgb; float g0 = dot(h, vec3(0.32, 0.46, 0.22)); h = max(vec3(0.0), mix(vec3(g0), h, 1.38)); float up = texture(TEXTURE, UV - vec2(0.0, TEXTURE_PIXEL_SIZE.y)).a; float sd2 = texture(TEXTURE, UV + vec2(TEXTURE_PIXEL_SIZE.x, 0.0)).a; b = h * lh + vec3(0.42, 0.54, 0.70) * (1.0 - min(up, sd2)) * 0.30 * (0.35 + gy); }
 			else if (m == 9) { float f = ns(vec2(tp.x * 0.05, tp.y * 0.035 + t * 0.9)); b = b * 0.72 + vec3(1.0, 0.40, 0.07) * smoothstep(0.50, 0.70, f) * 0.62; }
 			c.a *= v.g; if (c.a < 0.004) discard; COLOR = vec4(b * c.a, c.a);
 		} else {

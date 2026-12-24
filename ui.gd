@@ -26,7 +26,14 @@ func open(s: String) -> void:
 	if s == "" and trade.size() and trade.st == "on": trade_end("The trade is off")
 	if s == "shop" and stock_l != int(w.H.l): restock()
 	if s == "": P.save()
-func restock() -> void: stock.clear(); stock_l = int(w.H.l); for i in 12: stock.append(P.roll(maxi(1, w.L.lv_at(w.me.p) + P.rng.randi_range(-1, 2)), 1 if P.rng.randf() < 0.75 else 2 if P.rng.randf() < 0.5 else 0, w.H.cls))
+func restock() -> void:
+	stock.clear(); stock_l = int(w.H.l); var used := {}
+	for i in 12:
+		var it: Dictionary = {}
+		for tr in 12: # no two of a kind side by side on the table
+			it = P.roll(maxi(1, w.L.lv_at(w.me.p) + P.rng.randi_range(-1, 2)), 1 if P.rng.randf() < 0.75 else 2 if P.rng.randf() < 0.5 else 0, w.H.cls)
+			var ic := P.icon(it); var kd := str(it.k) + str(it.get("w", "")); if not used.has(ic) and int(used.get(kd, 0)) < 2: used[ic] = 1; used[kd] = int(used.get(kd, 0)) + 1; break
+		stock.append(it)
 # ------------------------------------------------------------ fingers
 func _input(e: InputEvent) -> void:
 	if e is InputEventScreenTouch:
@@ -100,7 +107,7 @@ func foot(n: String, c: Vector2, s := 1.0, col := Color.WHITE) -> void:
 	draw_texture_rect_region(e[0], R4(Rect2(c - Vector2(e[2], e[3]) * s, e[1].size * s)), e[1], col)
 func nine(n: String, r: Rect2, b: float, col := Color.WHITE) -> void:
 	var e: Array = A.get(n, A.slot); var s: Rect2 = e[1]; var xs := [r.position.x, r.position.x + b, r.end.x - b, r.end.x]; var ys := [r.position.y, r.position.y + b, r.end.y - b, r.end.y]; var sx := [s.position.x, s.position.x + b, s.end.x - b, s.end.x]; var sy := [s.position.y, s.position.y + b, s.end.y - b, s.end.y]
-	var big := r.size.x > 70 or r.size.y > 70
+	var big := r.size.x > 70 or r.size.y > 70 or n.begins_with("btn")
 	if big and n != "mframe": # one cut of stone behind it all
 		var dk := n.begins_with("slot"); var k: Color = {"panel": Color(1, 1, 1), "btn": Color(1.18, 1.14, 1.08), "btng": Color(1.62, 1.16, 0.60), "btnr": Color(1.55, 0.50, 0.42)}.get(n, Color(0.42, 0.38, 0.36)); var z := r.size.min(Vector2(958, 446)); var at := ((r.position * Vector2(1.0, 0.9)).posmodv(Vector2(960, 448) - z + Vector2.ONE)).floor(); draw_texture_rect_region(slab, R4(r.grow(-2)), Rect2(at, z), k * col)
 		if not dk and n != "panel": for g in 5: box(Rect2(r.position + Vector2(4, 4 + g * 2), Vector2(r.size.x - 8, 2)), Color(1, 0.94, 0.8, 0.055 - g * 0.011)); box(Rect2(r.position + Vector2(4, r.size.y - 6 - g * 2), Vector2(r.size.x - 8, 2)), Color(0, 0, 0, 0.30 - g * 0.06))
@@ -211,7 +218,7 @@ func hud() -> void:
 	if down(Rect2(cx + 138, by - 50, 92, 92)): w.unleash()
 	# right thumb
 	var rx := V.x - 14 - safe; var r1 := Rect2(rx - 74, V.y - 92, 72, 72); var k: float = clampf(w.me.rollcd / (1.1 * w.S.cd), 0, 1); round_btn(r1, "i_dash", 1.0 - k, "Dodge"); if down(r1.grow(6)): w.roll()
-	var r2 := Rect2(rx - 132, V.y - 60, 52, 52); round_btn(r2, "i_flask", 1.0 if w.flask >= 1.0 else 0.35, ""); tx(r2.position + Vector2(44, 48), str(int(w.flask)), 14, INK, 1, fs); if down(r2.grow(3)): w.drink()
+	var r2 := Rect2(rx - 132, V.y - 60, 52, 52); round_btn(r2, "i_flask", 1.0 if w.flask >= 1.0 else 0.35, ""); tx(r2.position + Vector2(44, 48), str(int(w.flask)), 14, INK, 1, fb); if down(r2.grow(3)): w.drink()
 	if w.near and w.near.k != "chest":
 		var s: String = {"elder": "Speak", "smith": "Trade", "gamb": "Gamble", "stash": "Stash", "flag": "Party", "gate": "Travel", "door": "Enter", "exit": "Leave"}.get(w.near.k, "Use"); var r := Rect2(rx - 128, V.y - 146, 126, 46); nine("btng", r, 9, Color.WHITE.lerp(Color(1.3, 1.2, 1.0), 0.5 + 0.5 * sin(t * 5))); tx(r.get_center() + Vector2(0, 6), s, 17, INK, 1, fs); if down(r.grow(4)): use(); return
 	# runestones want a hand laid on them
@@ -258,12 +265,13 @@ func banners() -> void:
 	if bans.is_empty(): return
 	if foe_shown and not D.BOSSES.any(func(q): return q.say == bans[0][0]) and holdb < 6.0: holdb += get_process_delta_time(); bans[0][3] = minf(bans[0][3], 0.05); return # one name at a time up there
 	holdb = 0.0; var b: Array = bans[0]; if b[3] > 1.3 and bans.size() > 1: bans.pop_front(); return
-	var a: float = minf(b[3] * 6.0, 1.0) * clampf((3.0 - b[3]) * 2.0, 0, 1); var c: Color = b[2]; c.a = a; var y := 82.0; var z := 23.0 * (1.0 + 0.35 * maxf(0, 0.18 - b[3]) / 0.18)
+	var a: float = minf(b[3] * 6.0, 1.0) * clampf((3.0 - b[3]) * 2.0, 0, 1); var c: Color = b[2]; c.a = a; var y := 82.0 if w.L.kind == "dun" or w.me.p.distance_to(w.L.hub) > 13.0 else V.y * 0.665; var z := 23.0 * (1.0 + 0.35 * maxf(0, 0.18 - b[3]) / 0.18)
 	tx(Vector2(V.x / 2, y), b[0], z, c, 1, ft, V.x * 0.62); if b[1] != "": tx(Vector2(V.x / 2, y + 17), b[1], 13, Color(INK.r, INK.g, INK.b, a), 1, null, V.x * 0.7)
 func feedlist() -> void:
 	var y := V.y - 74.0
 	for i in range(feeds.size() - 1, -1, -1): var f: Array = feeds[i]; var c: Color = f[1]; c.a = clampf(4.0 - f[2], 0, 1); tx(Vector2(12 + safe, y), f[0], 11.5, c); y -= 14
 func tracker(p: Vector2) -> void:
+	for g in 9: box(Rect2(0, 0, 178 + p.x - g * 16, 78 - g * 3), Color(0.03, 0.025, 0.02, 0.055)) # a little dusk behind the words, for the bright countries
 	var H: Dictionary = w.H; var L: Level = w.L; tx(p, L.def.n if L.kind == "dun" else L.def.zones[L.zone_at(w.me.p)], 14, GOLD, 0, fs); tx(p + Vector2(0, 13), "Level %d" % L.lv_at(w.me.p) + ("" if L.kind == "dun" else ",  " + L.def.n), 10.5, DIM); var y := p.y + 30; var tk: Dictionary = H.tasks.get(str(L.area), {}); var n := 0
 	if done_n(L.area) >= D.NEEDT and L.area == int(H.area): 
 		if not H.has("bd%d_%d" % [L.area, int(H.tier)]): tx(Vector2(p.x, y), "Dungeon: %s" % D.AREAS[L.area].dun.n, 11.5, INK); return
@@ -340,7 +348,7 @@ func s_bag() -> void:
 	if btn(Rect2(gx + 182, o.y + 212, 176, 40), "Sort"): H.bag.sort_custom(func(a, b): return a.r * 1000 + a.l > b.r * 1000 + b.l)
 	tx(Vector2(gx, o.y + 270), "Carving runes", 12.5, GOLD, 0, fs); if rsel >= 0: tx(Vector2(gx + 358, o.y + 270), P.CTEXT[rsel] if sel == null else "%s: tap Carve" % P.CNAME[rsel], 10.5, INK, 2, null, 250)
 	for i in 6:
-		var q := Rect2(gx + i * 60, o.y + 276, 56, 46); nine("slotg" if rsel == i else "slot", q, 6); var n := int(P.d.cur_[i]); im("C%d" % i, q.get_center() - Vector2(8, 0), 0.8, Color.WHITE if n else Color(0.3, 0.3, 0.3)); tx(q.position + Vector2(51, 41), str(n), 12.5, INK if n else DIM, 2, fs)
+		var q := Rect2(gx + i * 60, o.y + 276, 56, 46); nine("slotg" if rsel == i else "slot", q, 6); var n := int(P.d.cur_[i]); im("C%d" % i, q.get_center() - Vector2(8, 0), 0.8, Color.WHITE if n else Color(0.3, 0.3, 0.3)); tx(q.position + Vector2(51, 41), str(n), 13, INK if n else DIM, 2, fb)
 		if tap(q): rsel = i if rsel != i else -1; confirm = ""; w.sfx("tick", -8)
 	tx(Vector2(o.x, o.y + 330), "%s kills    best streak %d    %s played" % [D.num(H.kills), int(H.best), hm(H.time)], 10, DIM, 0, null, 240)
 	if sel is Dictionary:
@@ -489,7 +497,7 @@ func s_tree() -> void:
 			var e: Array = tr.x[i]; var rk := P.rank(H, b, i); var can := P.why_not(H, b, i) == ""; nine("slotg" if rk > 0 or can else "slot", q, 6); im("k_" + (e[1] if e[0] != "p" else "p_" + e[2]), q.get_center(), 0.86, Color.WHITE if rk > 0 else Color(0.62, 0.6, 0.58) if can else Color(0.28, 0.27, 0.27))
 			if node[0] == b and node[1] == i: draw_rect(R4(q.grow(2)), Color("ffe0a0"), false, 1.5 * u)
 			if can: draw_rect(R4(q.grow(0.5)), Color(1, 0.8, 0.3, 0.35 + 0.3 * sin(t * 5)), false, 1.5 * u)
-			if e[0] != "k": tx(q.position + Vector2(44, 46), str(rk), 12.5, Color("ffe0a0") if rk else DIM, 2, fs)
+			if e[0] != "k": tx(q.position + Vector2(44, 46), str(rk), 13, Color("ffe0a0") if rk else DIM, 2, fb)
 			elif rk: tx(q.position + Vector2(43, 45), "+", 14, Color("ffe0a0"), 2, fs)
 			if tap(q): 
 				if node[0] == b and node[1] == i and can: buy()

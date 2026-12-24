@@ -12,7 +12,7 @@ void fragment(){
 	else if (mood == 2) { float c = ns(g * 0.055 + vec2(sin(t * 0.5) * 0.006, t * 0.0016)) * 0.62 + ns(g * 0.15 + vec2(t * 0.006, sin(t * 0.8) * 0.01)) * 0.38; float big = ns(g * 0.012 + 0.3); l = mix(amb * 0.74, sun, smoothstep(0.50, 0.61, c) * (0.30 + 0.70 * big)); } // sun through leaves
 	else if (mood == 3) { float c = ns(vec2(g.x * 0.012 + sin(g.y * 0.10 + t * 0.12) * 0.05 + t * 0.004, g.y * 0.004)); float ray = 0.6 + 0.4 * ns(vec2(g.x * 0.09 + t * 0.02, 0.2)); l = amb + sun * smoothstep(0.50, 0.74, c) * ray * 0.17; } // the northern lights, on snow
 	else if (mood == 4) { float c = ns(g * 0.020 + vec2(0.0, t * 0.006)); l = amb * (0.86 + 0.10 * sin(t * 1.7) * sin(t * 0.63)) + sun * smoothstep(0.50, 0.72, c) * (0.36 + 0.12 * sin(t * 2.3 + c * 20.0)); } // fire somewhere under the ground
-	if (mood > 0 && n > 0) l *= mix(1.0, 0.62, smoothstep(170.0, 560.0, length((w - li[0].xy) * vec2(1.0, 1.65)))); // you stand in the best of the light
+	if (mood > 0 && n > 0) l *= mix(1.0, 0.80, smoothstep(200.0, 580.0, length((w - li[0].xy) * vec2(1.0, 1.65)))); // you stand in the best of the light
 	l *= hush;
 	for (int i = 0; i < n; i++) {
 		vec2 d = w - li[i].xy; d.y *= 1.75; float q = 1.0 - length(d) / li[i].z;

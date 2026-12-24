@@ -371,7 +371,7 @@ func on_kill(e: Dictionary, mine: bool, credit := true) -> void:
 	if e.b >= 0: slowmo = 1.6; for k in 10: later.append([k * 0.14, func(): var q := p + Vector2.from_angle(R.randf() * TAU) * R.randf_range(0, 2.2); fx(3, D.BOSSES[e.b].el, q, 110, 110, 0.5, R.randf(), 1.0, 30); ring(q, 120, 3.0); flare(q, 260, D.BOSSES[e.b].el); add_shake(5); sfx("boom", -4); blood(q, Vector2.UP, 14, g, 40)])
 	if p.distance_to(me.p) > EV_R or not credit: return
 	kills += 1; H.kills += 1; streak += 1; streak_t = 3.2; H.best = maxi(int(H.best), streak)
-	for k in (5 if big else 2): wisps.append({"p": iso(p) - Vector2(0, df.h * 0.4), "v": Vector2.from_angle(R.randf() * TAU) * R.randf_range(60, 150), "t": 0.0, "el": 1 if g != 2 else 6})
+	for k in (5 if big else 1): if wisps.size() < 26: wisps.append({"p": iso(p) - Vector2(0, df.h * 0.4), "v": Vector2.from_angle(R.randf() * TAU) * R.randf_range(60, 150), "t": 0.0, "el": 1 if g != 2 else 6})
 	fury = minf(1.0, fury + (0.012 if e.b < 0 else 0.4) * (4.0 if e.el != "" else 1.0) * (1.0 + minf(streak, 60) * 0.012)); flask = minf(3.0, flask + (0.055 if not big else 0.6)); me.hp = minf(S.maxhp, me.hp + S.maxhp * S.ls / 100.0)
 	if streak in [10, 25, 50, 100, 200]: streaked.emit({10: "Bloodied", 25: "Merciless", 50: "Reaver", 100: "Widowmaker", 200: "Ragnarok"}[streak]); sfx("streak")
 	if mine:
@@ -1060,7 +1060,7 @@ func effects(dt: float) -> void:
 		if g.t > 9.0: gibs.remove_at(i)
 	var goal := Vector2(vs.x * 0.5 + 170, vs.y - 40) + cam
 	for i in range(wisps.size() - 1, -1, -1):
-		var w: Dictionary = wisps[i]; w.t += dt; var to: Vector2 = goal - w.p; w.v = (w.v as Vector2).lerp(to.normalized() * (240 + w.t * 900), 1.0 - exp(-dt * 5.0)); w.p += w.v * dt; if to.length() < 24 or w.t > 1.6: wisps.remove_at(i)
+		var w: Dictionary = wisps[i]; w.t += dt; var to: Vector2 = goal - w.p; w.v = (w.v as Vector2).lerp(to.normalized() * (150 + w.t * 620), 1.0 - exp(-dt * 3.4)); w.p += w.v * dt; if to.length() < 24 or w.t > 1.6: wisps.remove_at(i)
 	var n := pp.size(); var i := 0
 	while i < n:
 		pt[i] += dt; var k := pk[i]; pz[i] += pvz[i] * dt; pp[i] += pv[i] * dt
@@ -1073,14 +1073,16 @@ func effects(dt: float) -> void:
 		i += 1
 	if n < pp.size(): for a in [pp, pv, pz, pvz, pt, pl, pc, pk]: a.resize(n)
 	pp.resize(n); pv.resize(n); pz.resize(n); pvz.resize(n); pt.resize(n); pl.resize(n); pc.resize(n); pk.resize(n)
+var dayk := 1.0
 func lights() -> void:
 	var l: Array = []; var c: Array = []; var fl := 0.94 + 0.06 * sin(T * 9.0) * sin(T * 5.3); var dun := L.kind == "dun"
 	var add := func(p: Vector2, r: float, i: float, col: Color): if l.size() < 40: l.append(Vector4(p.x, p.y, r, i)); c.append(Vector4(col.r, col.g, col.b, 1))
-	if not attract: add.call(iso(me.p) - Vector2(0, 10), 330.0 if dun else 260.0, (0.98 if dun else 0.30) * fl * (1.0 - dim * 0.6), Color(1.0, 0.84, 0.62))
+	if not attract: add.call(iso(me.p) - Vector2(0, 10), 330.0 if dun else 240.0, (0.98 if dun else 0.14) * fl * (1.0 - dim * 0.6), Color(1.0, 0.84, 0.62))
 	for id in others: add.call(iso(others[id].p), 260.0, 0.8, Color(1.0, 0.84, 0.62))
 	for q in flares: add.call(q.p, q.r, q.k * minf(1.0, q.t / 0.10), q.c)
 	for f in fxs: if f.t >= 0 and f.k < 16 and l.size() < 26: var k: float = 1.0 - f.t / f.dur; add.call(iso(f.p), maxf(f.w, 60.0) * 1.2, 0.95 * k * f.get("pw", 1.0), D.ECOL[f.el] if f.el else Color(0.6, 0.6, 0.65))
 	for s in shots: if l.size() < 32 and s.k != "arrow" and s.k != "knife": add.call(iso(s.p), 95.0, 0.7, D.ECOL[s.el])
+	for m in mobs.values(): if m.boss == 4 and l.size() < 30: add.call(iso(m.p) - Vector2(0, 26), 250.0, 0.40 * fl, Color(1.0, 0.60, 0.30))
 	for z in zones: if l.size() < 34: add.call(iso(z.p), z.r * 80.0, 0.7, D.ECOL[z.el])
 	for t in teles: if l.size() < 36: add.call(iso(t.p), t.r * 70.0, 0.7, Color(1, 0.35, 0.25))
 	for o in loot: if l.size() < 38 and o.it.size() and int(o.it.r) >= 2: add.call(iso(o.p), 90.0 + 50.0 * (int(o.it.r) - 2), 0.6, D.RCOL[int(o.it.r)])
@@ -1089,9 +1091,10 @@ func lights() -> void:
 	var L4 := PackedVector4Array(l); var C4 := PackedVector4Array(c); var n := l.size(); L4.resize(40); C4.resize(40)
 	lm.set_shader_parameter("n", n); lm.set_shader_parameter("li", L4); lm.set_shader_parameter("co", C4)
 	var am := Color(L.def.amb[0], L.def.amb[1], L.def.amb[2]); var sn := Color.BLACK; var md_ := 0
-	if L.kind == "over": var sk: Dictionary = D.SKY[L.area]; var z: int = clampi(L.zone_at(me.p), 0, 2); am = sk.z[z]; sn = sk.sun[z]; md_ = sk.m
+	if L.kind == "over": var sk: Dictionary = D.SKY[L.area]; var z: int = clampi(L.zone_at(me.p), 0, 2); am = sk.z[z]; sn = sk.sun[z]; md_ = sk.m; dayk = lerpf(dayk, sk.day[z], 0.02 if skya.a > 0.0 else 1.0)
+	else: dayk = 1.0
 	var k := minf(1.0, 0.016 * 0.9) if skya.a > 0.0 else 1.0; skya = skya.lerp(am, k); skya.a = 1.0; skys = skys.lerp(sn, k) # walk into another country and the light follows
-	lm.set_shader_parameter("amb", Vector3(skya.r, skya.g, skya.b)); lm.set_shader_parameter("sun", Vector3(skys.r, skys.g, skys.b)); lm.set_shader_parameter("mood", md_); lm.set_shader_parameter("t", T); lm.set_shader_parameter("hush", (0.55 if ultt > 4.6 else 1.0) * (1.0 - dim * 0.78)); gm.set_shader_parameter("sky", Vector3(skya.r + skys.r * 0.25, skya.g + skys.g * 0.25, skya.b + skys.b * 0.25))
+	lm.set_shader_parameter("amb", Vector3(skya.r, skya.g, skya.b)); lm.set_shader_parameter("sun", Vector3(skys.r, skys.g, skys.b)); lm.set_shader_parameter("mood", md_); lm.set_shader_parameter("t", T); lm.set_shader_parameter("hush", (0.55 if ultt > 4.6 else 1.0) * (1.0 - dim * 0.78)); gm.set_shader_parameter("day", dayk); mm.set_shader_parameter("day", dayk); gm.set_shader_parameter("sky", Vector3(skya.r + skys.r * 0.25, skya.g + skys.g * 0.25, skya.b + skys.b * 0.25))
 func weather(ci: Node2D) -> void: # what the wind carries, worked out from the clock so it costs nothing to remember
 	if L.kind != "over": return
 	var a: String = D.SKY[L.area].air; var n: int = {"leaf": 30, "snow": 90, "ember": 46, "mote": 26}[a]
@@ -1154,7 +1157,8 @@ func md(k: int, v := 1.0, a := 1.0) -> Color: return Color(v, a, 0.0, 1.0 + k * 
 const SH := Color(0, 0, 0, 0.42)
 func shadow(ci: CanvasItem, n: String, s: Vector2, m := SH) -> void:
 	var e = A.get(n); if e == null: return
-	ci.draw_set_transform_matrix(Transform2D(Vector2(1, 0), Vector2(-0.72, 0.36), s)); ci.draw_texture_rect_region(e[0], Rect2(-e[2], -e[3], e[1].size.x, e[1].size.y), e[1], m)
+	var out := L.kind == "over"; if out and m == SH: m = Color(0.02, 0.03, 0.09, 0.50)
+	ci.draw_set_transform_matrix(Transform2D(Vector2(1, 0), Vector2(-1.02, 0.42) if out else Vector2(-0.72, 0.36), s)); ci.draw_texture_rect_region(e[0], Rect2(-e[2], -e[3], e[1].size.x, e[1].size.y), e[1], m)
 func hero_frame(sh: String, w: String, an: String, dir: int, ft: float, adur: float) -> String:
 	match an:
 		"w": return "%s_w%d_%d" % [sh, dir, int(ft * 11.0) % 8]
@@ -1181,8 +1185,11 @@ func draw_under() -> void:
 	if me.hp > 0 and not attract: shadow(ci, hero_frame("H" + D.SHEET[S.w], S.w, me.an, me.dir, me.ft, me.adur), iso(me.p) - cam)
 	ci.draw_set_transform_matrix(Transform2D.IDENTITY)
 	for o in others.values(): if o.et > 0.0: o.et -= 0.016
-	for g in gibs: if g.z > 1 and g.k != "arrow": var s := iso(g.p) - cam; ci.draw_rect(Rect2(s.x - 3, s.y - 1, 6, 3), Color(0, 0, 0, 0.3))
-	for o in loot: var s := iso(o.p) - cam; ci.draw_rect(Rect2(s.x - 6, s.y - 2, 13, 5), Color(0, 0, 0, 0.35))
+	for g in gibs: if g.z > 1 and g.k != "arrow": var s := iso(g.p) - cam; oval(ci, s, 3.0, 0.7 * clampf((9.0 - g.t) / 2.0, 0.0, 1.0))
+	for o in loot: var s := iso(o.p) - cam; if on(s): oval(ci, s, 6.0 - clampf(o.get("z", 0.0) * 0.06, 0.0, 3.0), 0.8)
+func oval(ci: CanvasItem, c: Vector2, rx: float, a: float) -> void: # a soft little shadow, never a box
+	c = c.round()
+	for j in 4: var k: float = [1.0, 0.82, 0.55, 0.0][j]; if j < 3: ci.draw_rect(Rect2(c.x - roundf(rx * k), c.y - 1.0 - j, roundf(rx * k) * 2.0, 1.0 + j * 2.0 if j else 1.0), Color(0, 0, 0, a * 0.42))
 func pet_frame(c: Dictionary) -> String:
 	if c.k == "wolf": return "M2_a%d_%d" % [c.dir, mini(5, int(c.ft / 0.42 * 6))] if c.an == "a" else "M2_w%d_%d" % [c.dir, int(c.ft * 12) % 8 if c.mv else 0]
 	return hero_frame(c.sh, S.w, "a" if c.an == "a" else ("w" if c.mv else "i"), c.dir, c.ft, 0.42)
@@ -1206,7 +1213,8 @@ func draw_main() -> void:
 	for c in pets: var s := iso(c.p); K.append([s.y, 8, c, s - cam])
 	for id in others: var s := iso(others[id].p); K.append([s.y, 9, others[id], s - cam])
 	stand(K); if not attract: K.append([hs.y, 10, me, hs - cam])
-	for g in guests: var s := iso(g.p); K.append([s.y, 28, g, s - cam]); K.sort_custom(func(a, b): return a[0] < b[0])
+	for g in guests: var s := iso(g.p); K.append([s.y, 28, g, s - cam])
+	K.sort_custom(func(a, b): return a[0] < b[0]) # far to near, everything in one pile
 	for e in K:
 		var q: Vector2 = (e[3] as Vector2).round()
 		if e[1] >= 20: stand_draw(ci, e[1], e[2], q); continue
@@ -1264,12 +1272,18 @@ func draw_main() -> void:
 				var c: Dictionary = e[2]; var g: Color = D.ECOL[c.el] * 1.35; g.a = 0.8 * minf(1.0, c.t * 3)
 				if c.t < 0.45: slab_(ci, pet_frame(c), q + Vector2(0, A[pet_frame(c)][3] * (1.0 - c.t / 0.45) * 0.72), g, 0.0, 0.28 + 0.72 * c.t / 0.45) # up out of the ground
 				else: spr(ci, pet_frame(c), q, g)
-			9: var o: Dictionary = e[2]; spr(ci, hero_frame("H" + D.SHEET[o.w], o.w, o.an if o.hp > 0 else "d", o.dir, o.ft, 0.4), q)
+			9: var o: Dictionary = e[2]; spr(ci, hero_frame("H" + D.SHEET[o.w], o.w, o.an if o.hp > 0 else "d", o.dir, o.ft, 0.4), q, md(10))
 			10:
-				var c := md(7, 0.55) if me.hit > 0.12 else Color(1.18, 1.08, 0.90) if ultt > 0 else Color.WHITE; if me.inv > 0.4 and me.hp > 0 and int(T * 16) % 2 == 0 and c.a <= 1.0: c.a = 0.55
+				var c := md(7, 0.55) if me.hit > 0.12 else Color(1.18, 1.08, 0.90) if ultt > 0 else md(10); if me.inv > 0.4 and me.hp > 0 and int(T * 16) % 2 == 0 and (c.a <= 1.0 or c.a > 1.45): c = Color(1, 1, 1, 0.55)
 				spr(ci, hero_frame("H" + D.SHEET[S.w], S.w, me.an, me.dir, me.ft, me.adur), q + me.o.limit_length(11.0).round() - Vector2(0, roundf(me.z)), c)
 	weather(ci)
-	for i in pp.size(): var k := pk[i]; if k != 2 and not hid(pp[i], pz[i]): var s := iso(pp[i]) - cam - Vector2(0, pz[i]); var c := pc[i]; if k == 3: c.a *= 1.0 - pt[i] / pl[i]; ci.draw_rect(Rect2(s.floor(), Vector2(2, 2) if (i % 3 or k == 3) else Vector2(3, 2)), c)
+	for i in pp.size():
+		var k := pk[i]; if k == 2 or hid(pp[i], pz[i]): continue
+		var s := iso(pp[i]) - cam - Vector2(0, pz[i]); var c := pc[i]
+		if k == 3: c.a *= 1.0 - pt[i] / pl[i]
+		elif k == 0 and pz[i] > 2.0: # still in the air: a drop with a short tail behind it
+			var back := (iso(pv[i]) - Vector2(0, pvz[i])) * -0.016; back = back.limit_length(5.0); var c2 := c; c2.a *= 0.55; ci.draw_rect(Rect2((s + back * 0.5).floor(), Vector2(1, 1)), c); ci.draw_rect(Rect2((s + back).floor(), Vector2(1, 1)), c2)
+		ci.draw_rect(Rect2(s.floor(), Vector2(2, 2) if (i % 3 or k == 3) else Vector2(3, 2)), c)
 	# bars over the wounded and the named
 	for m in mobs.values():
 		if m.boss >= 0 or (m.hp >= m.mhp and m.el == ""): continue
@@ -1341,7 +1355,7 @@ func draw_spark() -> void:
 	if L == null: return
 	var ci: Node2D = lay.spark
 	for i in pp.size(): if pk[i] == 2 and not hid(pp[i], pz[i]): var s := (iso(pp[i]) - cam - Vector2(0, pz[i])).floor(); var k := 1.0 - pt[i] / pl[i]; ci.draw_rect(Rect2(s, Vector2(2, 2) if k > 0.4 else Vector2(1, 1)), pc[i] * (0.35 + k))
-	for w in wisps: var s: Vector2 = (w.p - cam).floor(); var c: Color = D.ECOL[w.el]; ci.draw_rect(Rect2(s - Vector2(1, 1), Vector2(3, 3)), c * 1.2); ci.draw_line(s, s - w.v * 0.05, c * 0.7, 2.0)
+	for w in wisps: var s: Vector2 = (w.p - cam).floor(); var c: Color = D.ECOL[w.el]; var f := clampf(w.t * 5.0, 0.0, 1.0) * 0.75; ci.draw_rect(Rect2(s, Vector2(2, 2)), c * f); for k in 4: var b: Vector2 = (w.p - cam - w.v * (0.010 * (k + 1)) + Vector2(sin(w.t * 14.0 + k * 0.9) * (k + 1) * 0.6, 0)).floor(); ci.draw_rect(Rect2(b, Vector2(1, 1)), c * f * (0.62 - k * 0.14))
 	for f in fxs: if f.k == -1 and f.t >= 0: # lightning, walked pixel by pixel
 		var rg := RandomNumberGenerator.new(); rg.seed = f.s + int(f.t * 26); var a: Vector2 = f.a - cam; var b: Vector2 = f.b - cam; var n := maxi(3, int(a.distance_to(b) / 13.0)); var last := a; var nr := (b - a).normalized().orthogonal(); var k: float = 1.0 - f.t / f.dur; var c: Color = D.ECOL[f.el]
 		for i in range(1, n + 1):

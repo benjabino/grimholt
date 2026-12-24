@@ -17,6 +17,7 @@ def ik(a,b,L1,L2,pole):
 def weapon(s,w,t=1,col=None,v=0):
     if v:return weapon2(s,w,t,col)
     st=s.mat(col or ['',STEEL,'#8d99a8','#a08a6a','#7a86b8','#c8a860'][t],'none',3,1,0,.95);h=s.mat('#3a281c','logs',1.6);g=s.mat(BRZ,spec=.8)
+    if w=='brand':return brand(s,PHASE[0])
     if w=='sword':s.cyl(.9,4,h,(0,-1,0));s.ell(1.4,g,(0,-5.6,0));s.box((4.6,.8,1.1),g,(0,3.4,0),rd=.4);s.blade(1.9,31,.8,7,st,(0,4,0));s.box((.4,10,.95),s.mat('#3a3e48'),(0,14,0))
     elif w=='axe':
         s.cyl(.95,15,h,(0,8,0));s.box((1.7,2.9,1.5),st,(0,20,0),rd=.5);[s.tor(1.25,.35,g,(0,y,0)) for y in(15.6,24.2)]
@@ -52,6 +53,23 @@ def weapon2(s,w,t=1,col=None):
         for q in(1,-1):s.limb((0,0,0),(0,9*q,3),1.3,1.2,bn);s.limb((0,9*q,3),(0,16*q,-1.4),1.2,.8,bn);s.limb((0,16*q,-1.4),(0,20*q,-5),.8,.3,g);s.tor(1.4,.5,g,(0,9*q,3))
         s.cyl(1.5,2.8,h);s.cyl(.22,19,s.mat('#a89a7c'),(0,0,-4.2))
     elif w=='xbow':s.box((1.3,9.4,1.4),s.mat('#33261a','planks',2),(0,4,0));[(s.limb((0,11.4,0),(x*6,10.6,0),1.5,1.2,st),s.limb((x*6,10.6,0),(x*11,6,0),1.2,.6,st)) for x in(-1,1)];[s.limb((x*11,6,0),(0,1.6,.8),.3,.3,s.mat('#a89a7c')) for x in(-1,1)];s.blade(.8,9,.5,2,st,(0,6,1.6));s.tor(2.2,.6,g,(0,14.6,0),rx=90)
+def lava(s,c='#2b2624',hot=(1,.56,.12),ps=8.6,pa=1.0): # cooled on the outside only
+    i=s.mat(c,'ember',ps,pa,.011,.12);m=s.M[i]
+    for j in range(3):m.ramp[5][j]=min(1,m.ramp[4][j]*1.15);m.ramp[6][j]=hot[j]
+    return i
+def hotm(s,k): # fire has its own colours, and none of them are pink
+    i=s.mat(['#ff5a14','#ffc050','#ff8a2a'][k],emis=[.86,.97,.90][k]);m=s.M[i];R=[[(.30,.05,.02),(.55,.12,.03),(.80,.22,.04),(.95,.36,.06),(1,.50,.10),(1,.66,.22),(1,.82,.40)],[(.8,.3,.05),(.95,.45,.08),(1,.6,.14),(1,.74,.26),(1,.85,.42),(1,.93,.62),(1,.98,.82)],[(.5,.12,.03),(.75,.22,.04),(.92,.36,.07),(1,.5,.12),(1,.64,.22),(1,.78,.36),(1,.9,.55)]][k]
+    for a in range(7):
+        for j in range(3):m.ramp[a][j]=R[a][j]
+    return i
+def flame(s,p,h,r,ph,k,lean=(0,0)): # one tongue of fire
+    f=.78+.34*sin(ph*6.283*2+k*2.4);q=(p[0]+lean[0]*h+1.4*sin(ph*6.283+k),p[1]+h*f,p[2]+lean[1]*h)
+    s.limb(p,q,r,.15,hotm(s,0),k=1.0);s.limb((p[0],p[1],p[2]+r*.45),lerp((p[0],p[1],p[2]+r*.5),q,.6),r*.60,.1,hotm(s,1),k=.5)
+def brand(s,ph): # his father's sword, or what is left of it
+    ir=lava(s,'#35302e',(1,.62,.18),3.4,1.2);g=s.mat('#4a3420','fur',2,.9,0,.5);h=s.mat('#241a16','logs',1.6);s.cyl(1.2,6,h,(0,-2,0));s.cry(2.2,2.6,2.6,hotm(s,2),(0,-9,0),n=6);s.limb((-7,5.4,0),(0,3.4,0),1.2,1.7,g);s.limb((0,3.4,0),(7,5.4,0),1.7,1.2,g)
+    s.blade(3.7,40,1.1,9,ir,(0,4,0));s.box((.7,14,1.25),hotm(s,1),(0,19,0),rd=.3)
+    for i in range(9):y=9+i*3.7;x=(1 if i%2 else -1)*3.1*(1-i*.05);flame(s,(x,y,0),12.5-i*.35,1.45,ph,i,(.20 if x>0 else -.20,0))
+    flame(s,(0,42,0),9,2,ph,3)
 def shield(s,c):
     s.cyl(8,.8,s.mat(c,'planks',3,.7),rx=90);s.tor(8,.8,s.mat(STEEL,spec=.6),rx=90);s.ell((2.6,2.6,1.8),s.mat(STEEL,spec=.8),(0,0,1.2));[s.ell(.7,s.mat(BRZ,spec=.7),(6*sin(a*pi/3),6*cos(a*pi/3),1)) for a in range(6)]
 # hand R, weapon dir R, hand L, lean, twist
@@ -61,9 +79,12 @@ SW=dict(
  stab=[((-9,30,-5),(0,.1,1),(8,32,10),2,-26),((-8,33,-7),(0,.1,1),(7,34,11),-2,-34),((-3,37,16),(0,.05,1),(8,30,-3),12,24),((4,34,12),(0,.1,1),(3,38,17),14,-20),((7,30,3),(0,.2,1),(0,36,18),10,-30),((-8,28,5),(0,.3,1),(8,28,6),4,0)],
  cast=[((-9,32,4),(0,.9,.3),(9,32,5),0,-8),((-8,40,2),(-.1,1,-.1),(8,41,4),-6,-12),((-7,48,4),(-.1,1,.1),(8,49,5),-10,0),((-6,40,14),(.1,.8,.7),(7,42,14),10,10),((-6,37,15),(.1,.75,.7),(7,38,15),8,6),((-9,28,6),(.1,.9,.3),(9,28,5),2,0)],
  shoot=[((-5,36,10),(0,.1,1),(4,38,12),0,34),((-9,40,-1),(0,.05,1),(2,40,16),-2,50),((-10,41,-5),(0,.05,1),(1,41,17),-4,58),((-11,41,-7),(0,.05,1),(1,41,17),-3,58),((-13,40,-9),(0,.3,1),(1,40,17),-5,54),((-7,30,6),(0,.4,1),(6,32,10),2,20)])
+PHASE=[0]
 def human(s,G,an,ph):
     """G: gear. an: idle walk atk die"""
     g=G.get;Sk=s.mat(g('skin','#a8785a'),'fur',3,.4);cl=s.mat(g('cloth','#4a2020'),'thatch',2.6,.8);cl2=s.mat(g('cloth2','#33302e'),'thatch',2.6,.7);ar=s.mat(g('armor',STEEL),'fur',2.6,g('grime',.5),0,g('spec',.7));lea=s.mat(LEA,'fur',2.4,.6,0,.2);fur=s.mat(g('fur',FUR),'thatch',1.7,1.1);tr=s.mat(BRZ,spec=.7);eye=g('eyes');B=g('bulk',1);W=g('w')
+    PHASE[0]=ph;LV=g('lava')
+    if LV:Sk=lava(s,g('skin'));cl2=Sk
     st=g('style','slash');K=SW[st]
     lean=g('hunch',0)+3;tw=0;p2=ph*2*pi;fl=0
     hR,dR,hL,l0,t0=SW['idle'][0]
@@ -89,7 +110,7 @@ def human(s,G,an,ph):
         if an=='die':fz=x*2
         h=(x*3.6*B,hip,0);kn,ft=ik(h,(x*(4.6*B),fy+1,fz),12.6,12.8,(x*.25,0,1))
         if g('robe'):s.limb(kn,ft,2.4,2,cl2);s.ell((2.2,1.9,3.8),lea,(ft[0],ft[1]-.8,ft[2]+1.4));continue
-        s.limb(h,kn,3.7*B,2.9*B,cl2 if not g('bone') else s.mat(BONE,'fur',2,.7));s.limb(kn,ft,2.8*B,2.1*B,lea if not g('bone') else s.mat(BONE,'fur',2,.7));s.ell((2.4*B,2.1,4.3*B),lea,(ft[0],ft[1]-.9,ft[2]+1.6))
+        s.limb(h,kn,3.7*B,2.9*B,cl2 if not g('bone') else s.mat(BONE,'fur',2,.7));s.limb(kn,ft,2.8*B,2.1*B,(Sk if LV else lea) if not g('bone') else s.mat(BONE,'fur',2,.7));s.ell((2.4*B,2.1,4.3*B),lea,(ft[0],ft[1]-.9,ft[2]+1.6))
         if g('plate'):s.ell((3*B,3,3),ar,(kn[0],kn[1],kn[2]+.6));s.limb((kn[0],kn[1]-2,kn[2]+.8),(ft[0],ft[1]+2,ft[2]+.8),2.9*B,2.5*B,ar)
         if g('furboot'):s.ell((3.4*B,2.4,3.4*B),fur,(lerp(kn,ft,.35)))
     # skirts and robe
@@ -102,8 +123,9 @@ def human(s,G,an,ph):
     with s.push((0,hip,0),rx=lean,ry=tw):
         if g('bone'):
             b=s.mat(BONE,'fur',2,.7);s.limb((0,0,-1),(0,18,-1),1.5,1.5,b);[s.arc(5.4,.85,2.5,.6,b,(0,7+i*2.7,0),rx=-90) for i in range(4)];s.ell((4.6,2.6,3.2),b,(0,0,0));s.cone(5,4,5,cl,(0,-2,0))
-        else:s.cone(5.2*B,6.7*B,11,ar if g('plate') else cl,(0,2,0),k=1);s.ell((8*B,6.6,5.6*B),ar if g('plate') else (cl if g('robe') else lea),(0,13.5,.3),k=2)
-        if g('mail'):ml=s.mat(g('mail'),'shingle',1.25,.9,0,.55);s.push((0,2,0),rx=-lean*.95);s.fru(10.4*B,6.2*B,16.5,ml,(0,-16.5,.8),k=.6);s.tor(10.2*B,.8,s.mat('#5e4a28','fur',2,.7,0,.4),(0,-16.2,.8));s.pop();s.ell((7.4*B,7.4,5.9*B),ml,(0,12,.5),k=1.5)
+        else:s.cone(5.2*B,6.7*B,11,ar if g('plate') else Sk if LV else cl,(0,2,0),k=1);s.ell((8*B,6.6,5.6*B),ar if g('plate') else (cl if g('robe') else Sk if LV else lea),(0,13.5,.3),k=2)
+        if LV:[s.ell((3.9*B,3.2,2.4*B),Sk,(x*3.3*B,14.6,3.9*B),k=1.6) for x in(-1,1)];[s.ell((1.9*B,1.5,1.4*B),Sk,(x*1.8*B,9.4-i*3.0,4.9*B-i*.3),k=1.2) for x in(-1,1) for i in range(3)];s.ell((4.0*B,2.6,3.0*B),Sk,(0,16.4,-1.8),k=2)
+        if g('mail'):ml=s.mat(g('mail'),'shingle',1.25,.9,0,.55);s.push((0,2,0),rx=-lean*.95);s.fru((10.4 if not g('hem') else 8.9)*B,6.2*B,16.5 if not g('hem') else 11,ml,(0,-16.5 if not g('hem') else -11,.8),k=.6);[s.cloth(3.1*B,2.5*B,8.5+3.2*sin(q*2.7+1),.9,ml,(8.5*B*sin(q*.785),-9.6,.8+8.5*B*cos(q*.785)),ph=q*1.3+p2,tear=2.8,ry=q*45,rx=-8) for q in range(8 if g('hem') else 0)];(s.tor(10.2*B,.8,s.mat('#5e4a28','fur',2,.7,0,.4),(0,-16.2,.8)) if not g('hem') else None);s.pop();s.ell((7.4*B,7.4,5.9*B),ml,(0,12,.5),k=1.5)
         s.tor(5.7*B,1.3,lea,(0,1.4,0));s.box((2,1.8,.9),tr,(0,1.4,6*B),rd=.4)
         if g('strap',1):s.limb((-5.6*B,18,3.4),(5*B,4,5),.9,.9,lea);s.ell((1.3,1.3,.7),tr,(-.6,11.4,6.4*B))
         if g('plate'):s.box((.7,5.5,.8),tr,(0,11,6.1*B));s.box((5,.6,.8),tr,(0,16,5.6*B))
@@ -123,21 +145,34 @@ def human(s,G,an,ph):
             if hd=='hood':h=s.mat(g('cloth'),'thatch',2.4,.8);s.ell((5,5.2,4.9),h,(0,.8,-1.4));s.cone(3,.7,5.6,h,(0,2.6,-3.6),rx=-64);s.tor(4.1,1.1,h,(0,.2,1.8),rx=78);s.ell((3.4,3.8,1.6),s.mat('#1a120f'),(0,-.2,2.2));s.cone(5,3,5,h,(0,-6.4,-.8),k=1);s.box((2.6,.9,1),Sk,(0,.6,3.4),rd=.4);[s.ell((.5,.45,.5),s.mat('#17120f'),(x*1.4,.6,4.4)) for x in(-1,1)]
             elif hd=='helm':s.ell((4.6,4.7,4.8),ar,(0,1.3,-.2));s.tor(4.5,.75,tr,(0,.9,0));s.box((.6,2.6,.8),tr,(0,-.8,4.7));s.box((.7,3,4.4),tr,(0,4,0),rd=.4);[s.box((.7,2.6,1.9),ar,(x*3.7,-1.8,1.4),rd=.3) for x in(-1,1)]
             elif hd=='horns':s.ell((4.6,4.7,4.8),ar,(0,1.3,-.2));s.tor(4.5,.9,tr,(0,.9,0));[(s.limb((x*4,2,0),(x*8,3.6,0),1.7,1.3,s.mat(BONE,'logs',1.6)),s.limb((x*8,3.6,0),(x*9.6,8.6,1),1.3,.3,s.mat(BONE,'logs',1.6))) for x in(-1,1)]
+            elif hd=='surt':
+                s.ell((4.7,4.6,4.8),ar,(0,1.7,-.5));s.box((4.4,1.0,1.6),ar,(0,1.9,3.2),rd=.3,rx=16);s.box((.7,3.4,.9),ar,(0,-.2,4.6),rd=.3);bh=s.mat('#4a3a30','logs',1.7,1.1)
+                for x in(-1,1):
+                    pp=(x*3.8,3,-.6)
+                    for q_,r_ in(((x*8.6,5.0,-1.6),2.1),((x*12.0,9.6,.2),1.6),((x*11.6,15.2,3.6),1.0),((x*8.8,18.6,6.0),.2)):s.limb(pp,q_,r_+.45,r_,bh);pp=q_
+                    s.box((.9,3,2),ar,(x*4,-1.6,1.4),rd=.3)
+                [s.cone(.9,.1,3.4+1.6*(i==2),ar,((i-2)*1.7,4.6,3.0-abs(i-2)*.7),rx=14) for i in range(5)]
             elif hd=='crown':s.tor(4.6,1,tr,(0,2.6,0));[s.cry(1.1,5,1,tr,(4.6*sin(a),2.8,4.6*cos(a)),n=4) for a in(0,1.05,2.1,3.15,4.2,5.25)]
             elif hd=='antler':
                 for x in(-1,1):b=s.mat('#8d7a5c','logs',2);s.limb((x*2.4,3.4,0),(x*6.6,9,-1),1,.8,b);s.limb((x*6.6,9,-1),(x*6,16,1),.8,.3,b);s.limb((x*6.6,9,-1),(x*11,13,0),.8,.25,b);s.limb((x*4.6,6.4,0),(x*7.4,6.6,3),.7,.25,b)
             elif hd=='spikes':[s.cone(1.2,.2,6,s.mat(BONE,'logs',1.6),(x*3,2.4,-.4),rz=-x*34) for x in(-1,1)]
             else:s.ell((4.2,3.9,4.2),hr,(0,1.7,-1.1),k=1);s.cone(3,1.6,8,hr,(0,-6,-3),k=1)
-            if g('beard'):s.cone(2.5,.6,8,hr,(0,-2.4,2.6),rx=168,k=1);s.ell((2.8,1.2,1.4),hr,(0,-1.8,3))
+            if LV:
+                [flame(s,((i-3)*1.3,-2.2-(3-abs(i-3))*.7,4.4-abs(i-3)*.45),-(7.6+2.4*(3-abs(i-3))),1.7,ph,i,(.05*(3-i),-.34)) for i in range(7)];[s.ell((1.35,.6,.8),hotm(s,2),(x*1.6,-1.7,4.3),rz=-x*20) for x in(-1,1)]
+            elif g('beard'):s.cone(2.5,.6,8,hr,(0,-2.4,2.6),rx=168,k=1);s.ell((2.8,1.2,1.4),hr,(0,-1.8,3))
         # arms, given in body space around the hips
         def loc(p):return (p[0]*(.6+.4*B),p[1]-27,p[2])
         for x,h in((-1,hR),(1,hL)):
             if an=='die':h=(x*(12+ph*4),34+ph*8,-2)
             a=(x*7.4*B,15.4,0);el,h2=ik(a,loc(h),9.6*g('arm',1),9.6*g('arm',1),(x*.8,-.7,-.5));bm=s.mat(BONE,'fur',2,.7)
-            s.limb(a,el,2.9*B,2.4*B,bm if g('bone') else (cl if g('robe') else (Sk if g('bare') else cl2)));s.limb(el,h2,2.3*B+(1.4 if g('robe') else 0)*.7,2*B+(1.6 if g('robe') else 0),bm if g('bone') else (cl if g('robe') else lea));s.ell(1.9*B,bm if g('bone') else Sk,h2)
+            s.limb(a,el,2.9*B,2.4*B,bm if g('bone') else (cl if g('robe') else (Sk if g('bare') else cl2)));s.limb(el,h2,2.3*B+(1.4 if g('robe') else 0)*.7,2*B+(1.6 if g('robe') else 0),bm if g('bone') else (cl if g('robe') else Sk if LV else lea))
+            if LV:[s.tor(2.7*B,.85,ar,lerp(el,h2,.35+.3*q),rx=90-0,ry=0) for q in range(0)];s.limb(lerp(el,h2,.25),lerp(el,h2,.85),3.0*B,2.7*B,ar);s.ell(1.9*B,bm if g('bone') else Sk,h2)
             if g('plate'):s.ell((4.4*B,3.6,4.3*B),ar,(x*8.6*B,16.4,0));s.ell((3.9*B,2,3.8*B),ar,(x*9.4*B,13.8,0));s.limb(lerp(el,h2,.15),lerp(el,h2,.8),2.8*B,2.6*B,ar)
             if g('barn'):[s.cone(1.2-.2*(q%3),.5,1.5,s.mat('#a8a48c','fur',1.4,1.1),(x*(8.4+1.5*sin(q*2.1))*B,18.6-abs(1.3*cos(q*1.7)),2.6*cos(q*2.4)),rx=24*cos(q),rz=-x*24) for q in range(7)];s.limb((x*8.2*B,14,3.4),(x*8.8*B,4,4.4),.8,.3,s.mat('#3c5230','thatch',1.6,1.2))
             if g('spk') :s.cone(1.5,.2,6,s.mat(BONE,'logs',1.6),(x*9.4*B,18,0),rz=-x*26)
+            if g('pauld'):
+                for i in range(3):s.box(((4.1-i*.45)*B,1.05,(4.2-i*.45)*B),ar,(x*(7.9+i*1.2)*B,19.5-i*2.6,-.2),rz=-x*(20+i*17),rx=-5+i*4,rd=.35);s.box(((3.9-i*.45)*B,.4,.6),tr,(x*(8.0+i*1.3)*B,19.4-i*2.8,(4.0-i*.45)*B),rz=-x*(20+i*17))
+                [s.limb((x*(5.6+i*2.6)*B,20.2-i*1.2,-3.4*B),(x*(7.2+i*3.6)*B,25.4-i*1.8,-5.4*B),1.25,.15,ar) for i in range(3)]
             if g('furarm'):s.ell((4*B,3.2,4*B),fur,(x*8*B,16,0))
             if an!='die' or ph<.5:
                 if x<0 and W and W not in('bow',):
@@ -209,14 +244,14 @@ MOBS=[('draugr',M(DR),96),('hunter',M(dict(w='bow',style='shoot',bone=1,skull=1,
  ('spider',lambda s,a,p:spider(s,a,p),96),('wight',lambda s,a,p:wight(s,a,p),96),('nisse',M(dict(w='dagger',style='stab',skin='#8a3e30',bare=1,hat='spikes',eyes='#ffe060',hunch=22,head=1.6,cloth='#4a3222',cloth2='#6a3226',arm=1.1,run=6,strap=0),.68),72)]
 def jarl(s,an,ph): # drowned in his mail, and still in it
     with s.push(sc=1.72):
-        human(s,dict(DR,w='sword',wlen=1.38,style='slash',hat='crown',shield=None,armor='#3e4b49',skin='#66786e',cloth='#1d3833',cape='#16302d',mantle=1,fur='#2a3428',spk=0,bulk=1.18,eyes='#5affc8',tier=1,wcol='#7a5a44',beard=1,hair='#39483c',run=2,mail='#3a4644',skullc='#8f947c',barn=1),an,ph)
+        human(s,dict(DR,hem=1,w='sword',wlen=1.38,style='slash',hat='crown',shield=None,armor='#3e4b49',skin='#66786e',cloth='#1d3833',cape='#16302d',mantle=1,fur='#2a3428',spk=0,bulk=1.18,eyes='#5affc8',tier=1,wcol='#7a5a44',beard=1,hair='#39483c',run=2,mail='#3a4644',skullc='#8f947c',barn=1),an,ph)
 def rimeg(s,an,ph):
     with s.push(sc=2.05):
         human(s,dict(w='axe',skin='#7f97ae',bare=1,bulk=1.5,arm=1.2,hunch=10,head=1.05,cloth='#3a4658',cloth2='#4a586c',beard=1,hair='#d8e4ec',mantle=1,fur='#aeb8c0',spk=1,eyes='#a0f0ff',wcol='#9ad8f0',run=2,hat='horns',armor='#5a6a80'),an,ph)
 def hel(s,an,ph):
     with s.push(sc=1.8):human(s,dict(w='staff',style='cast',robe=1,trim=1,skull=1,skullc='#c8c0b0',cloth='#38203e',cloth2='#1c1420',cape='#2a162e',mantle=1,fur='#3a3238',hat='antler',eyes='#e070ff',wcol='#d060ff',orb='#d060ff',hunch=4,run=2,strap=0),an,ph)
-def surt(s,an,ph):
-    with s.push(sc=2.1):human(s,dict(w='sword',skin='#3a2420',bare=1,bulk=1.55,arm=1.15,hunch=8,head=1.05,armor='#3a3236',plate=1,cloth='#5a1c10',cloth2='#2a1c1a',cape='#4a140c',spk=1,hat='horns',eyes='#ffcc40',wcol='#ff6a1c',beard=1,hair='#ff7a20',run=2,skull=0),an,ph)
+def surt(s,an,ph): # the fire giant's boy, grown
+    with s.push(sc=2.02):human(s,dict(w='brand',style='slash',lava=1,skin='#2d2725',bare=1,bulk=1.42,arm=1.16,hunch=7,head=1.02,armor='#2a2524',grime=1.2,spec=.34,cloth='#5a1c10',cloth2='#2a1c1a',pauld=1,hat='surt',eyes='#ffe070',run=3,strap=0),an,ph)
 def broodm(s,an,ph):
     with s.push(sc=2.1):spider(s,an,ph,'#33302c','#5c4a2a','#b0ff50')
 BOSS=[('jarl',jarl),('brood',broodm),('rimeg',rimeg),('hel',hel),('surt',surt)]

@@ -47,6 +47,7 @@ static float pattern(const Mat*m,const float*l,const float*n){float s=m->ps,x=l[
  case 9:{int c=floorf(v);float f=v-c;return (f<.25f?-1.f:f>.7f?.3f:0)+(vn(u*.6f,c*7,1)-.5f)*.6f;}
  case 10:{float a=fabsf(vn(x,y,z)-.5f);return a<.045f?9.f:(vn(x*2,y*2,z*2)-.5f);}
  case 11:{/*broken rock: chips and tilted beds, no drawn lines*/float id=0;float e=cell(x,y*1.3f+x*.22f,z,&id);float bed=vn(x*.35f,y*2.6f+x*.55f+z*.2f,z*.35f)-.5f;return (id-.5f)*1.7f+(e<.10f?-.9f:e<.2f?.35f:0)+bed*1.5f+(vn(x*3.1f,y*3.1f,z*3.1f)-.5f)*.9f;}
+ case 13:{/*cooled lava: plates of crust with the fire showing in the seams, as on his floor*/float id=0;float e=cell(x+vn(x*2.f,y*2.f,z*2.f)*.35f,y,z,&id);float m=vn(x*.5f+3,y*.5f,z*.5f);return e<.17f*mx(m-.40f,0)?9.f:(e<.15f?-1.5f:0)+(id-.5f)*1.1f+(vn(x*3.2f,y*3.2f,z*3.2f)-.5f)*1.3f;}
  case 12:{/*old ice: pale fractures, deep bands*/float id=0;float e=cell(x*.9f,y*.7f,z*.9f,&id);return (e<.07f?1.7f:0)+(id-.5f)*.9f+(vn(x*.5f,y*1.3f,z*.5f)-.5f)*1.9f;}
  }return 0;}
 static const float BA[16]={0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5};

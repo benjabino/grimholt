@@ -56,7 +56,7 @@ elif P[:4]=='boss':
         if (i>1)!=(P=='boss1'):continue
         for d in range(8):
             for an,c in(('walk',6),('atk',6)):
-                for k in range(c):A.add(f'B{i}_{an[0]}{d}_{k}',fr(f,AN8[d],an,k/c,250,1.0),125,190)
+                for k in range(c):A.add(f'B{i}_{an[0]}{d}_{k}',fr(f,AN8[d],an,k/c,300 if i==4 else 250,1.0),150 if i==4 else 125,228 if i==4 else 190)
             if d in(1,7):
                 for k in range(4):A.add(f'B{i}_d{d}_{k}',fr(f,AN8[d],'die',k/4,320,1.0),160,243)
 elif P=='env':
@@ -65,7 +65,7 @@ elif P=='env':
     for n,f in env.PROPS.items():
         big=n in('barrow','cavern','longhouse');sc={'gallows':1.12,'roost':1.25,'prow':1.2,'idol':1.1,'dead1':1.35,'dead2':1.35,'dead3':1.35,'char1':1.3,'char2':1.3}.get(n,1.15 if n[:3] in('aut','moo') else 1)
         W=300;A.add(n,env.bk(f,env.YA.get(n,0),W,300,230,sc),W//2,230)
-    for n,y in(('palx',45),('paly',-45)):A.add(n,env.bk(env.PROPS['pal1'],y,300,300,230),150,230)
+    for n,y in(('palx',-45),('paly',45)):A.add(n,env.bk(env.PROPS['pal1'],y,300,300,230),150,230)
     for st in(0,1,2):
         for v in range(9 if st==0 else 5 if st==1 else 3):A.add(f'W{st}_{v}',env.bk(env.wall(st,v),grad=20),100,180)
         for v in range(3):A.add(f'L{st}_{v}',env.bk(env.wall(st,v,1),grad=8),100,180)

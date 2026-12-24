@@ -1,3 +1,4 @@
+import math
 from gore import *
 from builds import roof,timber,win,door,chim,plinth,barrel,crate,banner
 import builds
@@ -210,10 +211,14 @@ def wall(style,v,low=0):
                 [s.box((R.uniform(7,11),R.uniform(3,5.5),R.uniform(7,11)),(a_,c_,b_)[i%3],(R.uniform(-12,12),top+R.uniform(-3,2.6),R.uniform(-12,12)),rd=2.8,ry=R.uniform(0,90),rz=R.uniform(-13,13)) for i in range(6)];[s.box((w,w*.7,w),b_,(R.uniform(-4,E2+4),w*.5,E2+R.uniform(1,5)),rd=w*.5,ry=R.uniform(0,90)) for w in(4,3,2.4)]
                 wb=s.mat('#b8b4a4','thatch',2,.6)
                 if v==1 and not low: # she has been here
-                    for f in(0,1):
-                        with s.push(ry=-f*90):
-                            for i in range(7):s.limb((-20+i*6,top-6-abs(i-3)*2,E2+2),(-6+i*2,34,E2+4),.35,.3,wb)
-                            for q in(0,1,2):[s.limb((-14+i*7+q*2,62-q*9-abs(i-2)*3,E2+3),(-7+i*7+q*2-3*q*.4,62-q*9-abs(i-1)*3,E2+3),.3,.3,wb) for i in range(4-q)]
+                    wb=s.mat('#8f8b7c','none',2,0)
+                    for f,cx,cy,Rr in((0,9,top-20,30),(1,-6,top-26,26)): # a real web: spokes, and threads that sag between them
+                        with s.push((0,0,0),ry=-f*90):
+                            an=[k*.698+.2 for k in range(9)];Z=E2+3.4;pt=lambda k,q:(max(-E2-1,min(E2+1,cx+Rr*q*math.cos(an[k%9]))),max(6,min(top+1,cy+Rr*q*math.sin(an[k%9])*1.05)),Z)
+                            [s.limb((cx,cy,Z),pt(k,1.04),.42,.34,wb) for k in range(9)]
+                            for q in(.24,.44,.64,.84):
+                                for k in range(9):
+                                    a_1,b_1=pt(k,q),pt(k+1,q);m_=((a_1[0]+b_1[0])/2*.93+cx*.07,(a_1[1]+b_1[1])/2*.90+cy*.10,Z);s.limb(a_1,m_,.34,.34,wb);s.limb(m_,b_1,.34,.34,wb)
                     eg=s.mat('#c9c2a4','fur',2,.8,0,.4);[s.ell((r,r*1.25,r),eg,(x,y2,E2+3)) for x,y2,r in((8,14,5.4),(15,9,4.2),(3,8,3.8),(12,22,3.4),(19,17,2.8))]
                 if v==2 and not low:
                     rt=s.mat('#4a3626','thatch',2.4,1.3)

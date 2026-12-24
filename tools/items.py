@@ -121,7 +121,12 @@ def ar2(s,k,t,v,g,d,e,l,F,bn):
     if k=='boots':
         with s.push(ry=-32):
             for x in(-7,7):s.cone(5.2,6.2,16,l,(x,-9,0));s.ell((5.4,4.2,9.4),l,(x,-12,4.4),k=2);s.box((5.4,1.3,9.2),d,(x,-16,4),rd=1);[s.ell((3.2,2.8,3),F,(x+6*sin(a),7+(.8 if i%2 else 0),6*cos(a))) for i,a in enumerate(np.arange(0,6.2,.7))];[s.tor(5.8,.7,s.mat('#2c2018'),(x,y,0),rx=q) for y,q in((-6,14),(-1.6,-14),(2.6,14))];s.ell((4.6,2.4,4),c,(x,-12.4,10.6))
-def gold(s):g=s.mat('#c89a30',spec=1);R=random.Random(2);[s.cyl(5,1,g,(R.uniform(-13,13),-14+i*.55,R.uniform(-7,7)),rx=R.uniform(-16,16),rz=R.uniform(-16,16),rd=.4) for i in range(26)]
+def gold(s): # three stacks and a few that rolled away
+    R=random.Random(2);g=[s.mat(c,'fur',1.6,.5,0,.9) for c in('#c08a26','#d6a238','#a87420')];rim=s.mat('#6a4412')
+    for x,z,n in((-10,-3,7),(3,-7,10),(12,3,5)):
+        for i in range(n):dx,dz=R.uniform(-.8,.8),R.uniform(-.8,.8);s.cyl(6.6,.95,g[i%3],(x+dx,-13+i*2.5,z+dz),rd=.35);s.cyl(6.2,.3,rim,(x+dx,-11.9+i*2.5,z+dz))
+        s.tor(4,.45,rim,(x+dx,-13+(n-1)*2.5+1.0,z+dz))
+    for x,z,a in((-3,9,18),(-16,8,-14),(16,12,10)):s.cyl(6,.9,g[1],(x,-13,z),rx=a,rz=a*.6,rd=.3);s.tor(3.6,.4,rim,(x,-12,z),rx=a,rz=a*.6)
 def goldpile(s):
     R=random.Random(4);g=[s.mat(c,'fur',1.4,.8,0,.5) for c in('#8a5c14','#a87420','#6a4210')]
     for i in range(22):a=R.uniform(0,6.28);r=R.uniform(0,9)*(1-i/40);s.cyl(2.3,.5,g[i%3],(r*sin(a),.5+i*.16,r*cos(a)*.8),rx=R.uniform(-28,28),rz=R.uniform(-28,28))

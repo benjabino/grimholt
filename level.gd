@@ -7,6 +7,11 @@ var props: Array = []       # [x, y, atlas name, solid, light, flag]
 var chunk := {}             # chunk id -> prop indices
 var packs: Array = []       # {x,y,l,mobs,elite,zone}
 var objs: Array = []        # {k,x,y,...}
+const CAMP := [ # where things stand, in steps on the screen from where you wake
+	{"mark": Vector2(-322, 62), "wagon": Vector2(-300, -128), "gamb": Vector2(-212, -92), "elder": Vector2(74, -134), "stash": Vector2(166, -86), "smith": Vector2(238, 12), "forge": Vector2(300, 34), "flag": Vector2(96, 6), "gate": Vector2(-136, -172)},
+	{"mark": Vector2(256, 78), "wagon": Vector2(-306, -10), "gamb": Vector2(-214, 8), "elder": Vector2(-76, -134), "stash": Vector2(-112, 46), "smith": Vector2(178, -112), "forge": Vector2(240, -96), "flag": Vector2(104, 14), "gate": Vector2(-186, -146)},
+	{"mark": Vector2(-306, 60), "wagon": Vector2(-190, -160), "gamb": Vector2(-108, -140), "elder": Vector2(76, -134), "stash": Vector2(218, 62), "smith": Vector2(206, -46), "forge": Vector2(268, -30), "flag": Vector2(-116, 12), "gate": Vector2(164, -150)},
+	{"mark": Vector2(272, 60), "wagon": Vector2(-292, 36), "gamb": Vector2(-200, 52), "elder": Vector2(74, -134), "stash": Vector2(94, -14), "smith": Vector2(-196, -92), "forge": Vector2(-258, -78), "flag": Vector2(168, -84), "gate": Vector2(-118, -176)}]
 var start := Vector2.ZERO; var hub := Vector2.ZERO; var boss_at := Vector2.ZERO; var door_at := Vector2.ZERO; var door2_at := Vector2.ZERO
 var R := RandomNumberGenerator.new(); var N := FastNoiseLite.new(); var N2 := FastNoiseLite.new()
 var paths: Array = []; var walls := PackedByteArray(); var rooms: Array = []; var bounty := Vector2.ZERO
@@ -75,16 +80,30 @@ func overworld(i: int, t := 0) -> Level:
 				elif dp > 1.2 and u < 0.025: prop(jx, jy, "spike", 1)
 				elif dp > 1.5 and u < 0.029 and x > 40: prop(jx, jy, ["grave1", "grave2", "grave3"][R.randi() % 3], 1)
 				elif u < 0.034: objs.append({"k": "pot", "x": jx, "y": jy, "n": ["urn", "barrel"][R.randi() % 2]})
-	# the hub: a walled yard around one fire. Everything you need is on one screen
-	var flip := area % 2 == 1 # every camp is laid out its own way
-	var hx := func(x: float, y: float) -> float: return hub.x + (y if flip else x)
-	var hy := func(x: float, y: float) -> float: return hub.y + (x if flip else y)
-	var pr := func(x: float, y: float, n: String, solid_ := 1, light := 0.0) -> void: prop(hx.call(x, y), hy.call(x, y), n, solid_, light)
-	pr.call(0, 0, "campfire", 1, 1.15); pr.call(-5.6, -7.4, "longhouse", 0); block(hx.call(-5.6, -7.4), hy.call(-5.6, -7.4), 2, 2); pr.call(-9.0, -1.6, "tent", 0); block(hx.call(-9.0, -1.6), hy.call(-9.0, -1.6), 1, 1); pr.call(-1.2, 8.8, "tent", 0); block(hx.call(-1.2, 8.8), hy.call(-1.2, 8.8), 1, 1); pr.call(7.6, 3.2, "tent", 0); block(hx.call(7.6, 3.2), hy.call(7.6, 3.2), 1, 1)
-	pr.call(-3.4, 6.9, ["gallows", "roost", "prow", "idol"][area], 1, 0.6 if area == 3 else 0.0); block(hx.call(-3.4, 6.9), hy.call(-3.4, 6.9), 1, 1)
-	var stuff := [[-1.0, -5.2, "boxes"], [-4.6, -3.4, "table"], [-6.6, -3.6, "barrel"], [-2.6, -5.9, "barrel"], [-7.2, -4.3, "logs"], [1.4, -6.6, "hides"], [3.2, -7.6, "logs"], [4.4, -3.9, "boxes"], [2.4, -4.5, "barrel"], [6.9, -6.2, "rack"], [8.2, -3.4, "barrel"], [8.0, -1.2, "hay"], [5.4, 0.6, "boxes"], [7.2, 5.6, "hay"], [4.6, 6.6, "cauldron"], [6.4, 1.4, "barrel"], [2.0, 6.6, "table"], [-5.6, 2.2, "barrel"], [-7.0, 1.2, "hides"], [-8.0, 3.4, "hay"], [-4.4, 1.2, "urn"], [-7.6, 6.2, "barrel"], [0.6, 7.8, "urn"], [-9.4, 1.4, "logs"], [-0.2, -8.2, "hay"], [3.4, 9.0, "boxes"]]
-	for k in stuff.size(): var e: Array = stuff[k]; pr.call(e[0], e[1], stuff[(k + area * 7) % stuff.size()][2])
-	for e in [[-2.6, -1.4], [2.6, 2.0], [6.2, -2.6], [-3.0, 4.0]]: pr.call(e[0], e[1], "brazier", 1, 0.75)
+	# the hub: a walled yard around one fire. Everything you need is on one screen, and no two camps are laid out alike
+	start = hub + Vector2(2.9, 2.9)
+	var C: Dictionary = CAMP[area]; var keep: Array = [] # [where on screen, half width, room behind, room in front]
+	var at_ := func(q: Vector2) -> Vector2: return start + Vector2(q.x / 32.0 + q.y / 16.0, q.y / 16.0 - q.x / 32.0) * 0.5
+	var big := func(k: String, n: String, light: float, hw: float, up: float, dn: float, bl: int) -> void:
+		var p: Vector2 = at_.call(C[k]); prop(p.x, p.y, n, 1, light); if bl > 0: block(p.x, p.y, 1, bl - 1)
+		keep.append([C[k], hw, up, dn])
+	big.call("mark", ["gallows", "roost", "prow", "idol"][area], 0.6 if area == 3 else 0.0, 104.0, 150.0, 44.0, 2); big.call("wagon", "wagon", 0.0, 84.0, 84.0, 34.0, 1); big.call("forge", "forge", 0.8, 58.0, 64.0, 30.0, 0)
+	for e in [["elder", "elder", "N" + def.elder], ["stash", "stash", "stash"], ["smith", "smith", "Nsmith"], ["gamb", "gamb", "Ngamb"], ["flag", "flag", "flag"], ["gate", "gate", "gate"]]:
+		var p: Vector2 = at_.call(C[e[0]]); objs.append({"k": e[1], "x": p.x, "y": p.y, "n": e[2]}); keep.append([C[e[0]], 40.0 if e[0] != "gate" else 58.0, 50.0 if e[0] != "gate" else 74.0, 34.0])
+	prop(hub.x, hub.y, "campfire", 1, 1.15); keep.append([Vector2(0, -93), 50.0, 60.0, 40.0]); keep.append([Vector2.ZERO, 60.0, 30.0, 50.0])
+	var turn := func(x: float, y: float) -> Vector2: return hub + [Vector2(x, y), Vector2(y, x), Vector2(-x, -y), Vector2(-y, -x)][area]
+	var free := func(p: Vector2, g: float) -> bool:
+		var q: Vector2 = (p - start); q = Vector2((q.x - q.y) * 32.0, (q.x + q.y) * 16.0)
+		for e in keep: var d: Vector2 = q - e[0]; if absf(d.x) < float(e[1]) + g and d.y > -float(e[2]) - g * 0.4 and d.y < float(e[3]) + g * 0.4: return false
+		return true
+	var lh: Vector2 = hub + (Vector2(-5.6, -7.4) if area % 2 == 0 else Vector2(-7.4, -5.6)); prop(lh.x, lh.y, "longhouse", 0); block(lh.x, lh.y, 2, 2)
+	for e in [[-9.0, -1.6], [-1.2, 8.8], [7.6, 3.2], [8.6, -5.0], [1.8, -8.8], [5.4, 7.8]]:
+		var p: Vector2 = turn.call(e[0], e[1]); if free.call(p, 34.0) and p.distance_to(lh) > 4.5: prop(p.x, p.y, "tent", 0); block(p.x, p.y, 1, 1); var d := p - start; keep.append([Vector2((d.x - d.y) * 32.0, (d.x + d.y) * 16.0), 44.0, 40.0, 26.0])
+	for e in [[-2.6, -1.4], [2.6, 2.0], [6.2, -2.6], [-3.0, 4.0], [0.6, -5.4], [-6.4, 0.4]]: var p: Vector2 = turn.call(e[0], e[1]); if free.call(p, 6.0): prop(p.x, p.y, "brazier", 1, 0.75); var d := p - start; keep.append([Vector2((d.x - d.y) * 32.0, (d.x + d.y) * 16.0), 22.0, 26.0, 16.0])
+	var stuff := [[-1.0, -5.2, "boxes"], [-4.6, -3.4, "table"], [-6.6, -3.6, "barrel"], [-2.6, -5.9, "barrel"], [-7.2, -4.3, "logs"], [1.4, -6.6, "hides"], [3.2, -7.6, "logs"], [4.4, -3.9, "boxes"], [2.4, -4.5, "barrel"], [6.9, -6.2, "rack"], [8.2, -3.4, "barrel"], [8.0, -1.2, "hay"], [5.4, 0.6, "boxes"], [7.2, 5.6, "hay"], [4.6, 6.6, "cauldron"], [6.4, 1.4, "barrel"], [2.0, 6.6, "table"], [-5.6, 2.2, "barrel"], [-7.0, 1.2, "hides"], [-8.0, 3.4, "hay"], [-4.4, 1.2, "urn"], [-7.6, 6.2, "barrel"], [0.6, 7.8, "urn"], [-9.4, 1.4, "logs"], [-0.2, -8.2, "hay"], [3.4, 9.0, "boxes"], [-5.0, 7.6, "rack"], [9.4, 1.0, "logs"]]
+	for k in stuff.size():
+		var e: Array = stuff[k]; var p: Vector2 = turn.call(e[0], e[1]); if not free.call(p, 16.0) or p.distance_to(lh) < 3.6: continue
+		prop(p.x, p.y, stuff[(k + area * 7) % stuff.size()][2], 1); var d := p - start; keep.append([Vector2((d.x - d.y) * 32.0, (d.x + d.y) * 16.0), 24.0, 20.0, 12.0])
 	var hb := Vector2(floorf(hub.x), floorf(hub.y)); var E := 12 # a palisade on the grid, open only where a road goes through
 	for k in range(-E, E):
 		for sd in [-1, 1]:
@@ -92,8 +111,6 @@ func overworld(i: int, t := 0) -> Level:
 				var q := hb + (Vector2(k + 0.5, sd * E) if ax == 0 else Vector2(sd * E, k + 0.5)); if dpath(q) < 2.6: continue
 				prop(q.x, q.y, "palx" if ax == 0 else "paly", 1)
 				if k % 6 == 3 and sd == 1: prop(q.x + (0.0 if ax == 0 else 1.2), q.y + (1.2 if ax == 0 else 0.0), "spike", 1)
-	objs.append({"k": "elder", "x": hx.call(-2.0, -2.4), "y": hy.call(-2.0, -2.4), "n": "N" + def.elder}); objs.append({"k": "stash", "x": hx.call(2.8, -2.4), "y": hy.call(2.8, -2.4), "n": "stash"}); objs.append({"k": "smith", "x": hx.call(5.0, -4.9), "y": hy.call(5.0, -4.9), "n": "Nsmith"}); pr.call(6.6, -4.8, "forge", 1, 0.8)
-	objs.append({"k": "gamb", "x": hx.call(-3.6, 3.0), "y": hy.call(-3.6, 3.0), "n": "Ngamb"}); pr.call(-5.6, 4.2, "wagon", 0); block(hx.call(-5.6, 4.2), hy.call(-5.6, 4.2), 1, 0); objs.append({"k": "flag", "x": hx.call(4.4, 1.6), "y": hy.call(4.4, 1.6), "n": "flag"}); objs.append({"k": "gate", "x": hx.call(-6.4, -0.8), "y": hy.call(-6.4, -0.8), "n": "gate"}); start = hub + Vector2(2.9, 2.9)
 	for y in range(int(hub.y) - 13, int(hub.y) + 14): # trodden mud, with stone only where feet need it
 		for x in range(int(hub.x) - 13, int(hub.x) + 14):
 			var p := Vector2(x + 0.5, y + 0.5); var dh := p.distance_to(hub); if dh > 13.0: continue

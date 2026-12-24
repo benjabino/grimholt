@@ -26,6 +26,9 @@ func seat() -> void: # everyone you have made, sat round one fire
 	for i in l.props.size(): # clear a space round the fire
 		var q := Vector2(l.props[i][0], l.props[i][1]); if q.distance_to(l.hub) > 0.6 and w.guests.any(func(g): return absf((q.x - q.y) - (g.p.x - g.p.y)) < 2.2 and (q.x + q.y) - (g.p.x + g.p.y) > -1.0 and (q.x + q.y) - (g.p.x + g.p.y) < 4.5): l.props[i][0] = -90.0
 	for o in l.objs: if Vector2(o.x, o.y).distance_to(l.hub) < 5.0 and o.k == "flag": o.x = -90.0
+	var logo := func(q: Vector2) -> bool: var d := World.iso(q) - World.iso(w.me.p); return absf(d.x) < 290.0 and d.y < -84.0 # nothing stands behind the name
+	for i in l.props.size(): if logo.call(Vector2(l.props[i][0], l.props[i][1])) and l.props[i][2] != "campfire": l.props[i][0] = -90.0
+	for o in l.objs: if logo.call(Vector2(o.x, o.y)): o.x = -90.0
 	ui.fade = 1.0; ui.bans.clear(); snd.music("hub")
 func start_game() -> void:
 	w.attract = false; w.guests.clear(); w.H = P.cur(); w.kills = 0; w.fury = 0.0; w.flask = 3.0; w.streak = 0; w.refresh(); go_area(int(w.H.area)); ui.open("")

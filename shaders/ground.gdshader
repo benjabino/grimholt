@@ -6,7 +6,7 @@ uniform sampler2D splat : filter_linear, repeat_disable;
 uniform sampler2D noise : filter_linear, repeat_enable;
 uniform vec2 cam; uniform vec2 size; uniform vec2 lsize;
 uniform int base = 0; uniform int alt = 1; uniform int path = 1; uniform int pave = 5; uniform int wet = 8;
-uniform vec3 sky = vec3(0.3); uniform float t; uniform sampler2D walk : filter_linear, repeat_disable; uniform bool walled = false; uniform sampler2D lightmap : filter_linear, repeat_disable;
+uniform vec3 sky = vec3(0.3); uniform float t; uniform float day = 1.0; uniform sampler2D walk : filter_linear, repeat_disable; uniform bool walled = false; uniform sampler2D lightmap : filter_linear, repeat_disable;
 vec3 mat(int m, vec2 w){ vec2 u = vec2(mod(w.x, 512.0), mod(w.y, 256.0) + float(m) * 256.0); return texelFetch(tex, ivec2(u), 0).rgb; }
 void fragment(){
 	vec2 w = floor(cam + UV * size);
@@ -25,10 +25,11 @@ void fragment(){
 	col *= 0.80 + 0.20 * smoothstep(0.0, 0.05, e);
 	if (water) { // black water with the sky lying on it
 		float d = k - 0.5; float dp = smoothstep(0.0, 0.16, d); float w1 = texture(noise, w / vec2(150.0, 46.0) + vec2(t * 0.012, t * 0.021)).r; float w2 = texture(noise, w / vec2(64.0, 22.0) - vec2(t * 0.017, t * 0.010)).r; float rip = w1 * 0.6 + w2 * 0.4;
-		col = mix(col * 0.8, vec3(0.030, 0.042, 0.046), dp * 0.85); vec3 sk = mix(vec3(dot(sky, vec3(0.33))), sky, 0.45); col += sk * 0.10 * smoothstep(0.30, 0.75, texture(noise, w / vec2(420.0, 150.0) + vec2(t * 0.004, 0.0)).r) * dp; float g1 = texture(noise, w / vec2(230.0, 19.0) + vec2(t * 0.010, t * 0.016)).r; float g2 = texture(noise, w / vec2(330.0, 120.0) - vec2(t * 0.006, 0.0)).r; col += sk * 0.30 * smoothstep(0.66, 0.74, g1) * smoothstep(0.46, 0.62, g2) * dp; // long slow glints
+		col = mix(col * 0.8, vec3(0.030, 0.042, 0.046) + sky * 0.055 * day, dp * 0.85); vec3 sk = mix(vec3(dot(sky, vec3(0.33))), sky, 0.45); col += sk * 0.10 * smoothstep(0.30, 0.75, texture(noise, w / vec2(420.0, 150.0) + vec2(t * 0.004, 0.0)).r) * dp; float g1 = texture(noise, w / vec2(230.0, 19.0) + vec2(t * 0.010, t * 0.016)).r; float g2 = texture(noise, w / vec2(330.0, 120.0) - vec2(t * 0.006, 0.0)).r; col += sk * 0.30 * smoothstep(0.66, 0.74, g1) * smoothstep(0.46, 0.62, g2) * dp; // long slow glints
 		col = mix(col, vec3(0.085, 0.070, 0.052), smoothstep(0.036, 0.0, d) * 0.9); col += sk * 0.10 * smoothstep(0.008, 0.0, abs(d - 0.040 - (w2 - 0.5) * 0.03)); }
 	col *= 0.86 + 0.40 * texture(noise, w / vec2(1500.0, 750.0)).r;
 	if (walled) { float k0 = texture(walk, c / lsize).r; float k1 = max(k0, 0.8 * max(texture(walk, (c + vec2(-0.55, 0.0)) / lsize).r, texture(walk, (c + vec2(0.0, -0.55)) / lsize).r)); col *= 1.0 - 0.72 * smoothstep(0.05, 0.95, k1); }
 	if (c.x < 0.0 || c.y < 0.0 || c.x > lsize.x || c.y > lsize.y) col = vec3(0.0);
-	COLOR = vec4(col * texture(lightmap, UV).rgb, 1.0);
+	col *= texture(lightmap, UV).rgb * day; col /= 1.0 + (day - 1.0) * 0.55 * max(col.r, max(col.g, col.b)); // the sun lifts the dark and leaves the bright alone
+	COLOR = vec4(col, 1.0);
 }
