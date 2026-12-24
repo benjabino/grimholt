@@ -22,7 +22,7 @@ void fragment(){
 			else if (m == 6) { b = mix(b, rp(vec3(0.07, 0.02, 0.14), vec3(0.42, 0.15, 0.74), vec3(0.96, 0.78, 1.0), L), 0.78); }
 			else if (m == 7) { float a4 = min(min(texture(TEXTURE, UV + vec2(TEXTURE_PIXEL_SIZE.x, 0.0)).a, texture(TEXTURE, UV - vec2(TEXTURE_PIXEL_SIZE.x, 0.0)).a), min(texture(TEXTURE, UV + vec2(0.0, TEXTURE_PIXEL_SIZE.y)).a, texture(TEXTURE, UV - vec2(0.0, TEXTURE_PIXEL_SIZE.y)).a)); b = mix(c.rgb * ll, vec3(1.0, 0.94, 0.84), 0.35 * k) + (1.0 - a4) * vec3(0.8, 0.66, 0.46) * k; }
 			else if (m == 8) { b = mix(b, pal(int(k + 0.5), 0.10 + L * 0.78) * ll, 0.42); }
-			else if (m == 10) { float gy = dot(l, vec3(0.32, 0.46, 0.22)); vec3 lh = mix(vec3(gy), l, 0.42) * 0.94 + 0.05; vec3 h = c.rgb; float g0 = dot(h, vec3(0.32, 0.46, 0.22)); h = max(vec3(0.0), mix(vec3(g0), h, 1.38)); float up = texture(TEXTURE, UV - vec2(0.0, TEXTURE_PIXEL_SIZE.y)).a; float sd2 = texture(TEXTURE, UV + vec2(TEXTURE_PIXEL_SIZE.x, 0.0)).a; b = h * lh + vec3(0.42, 0.54, 0.70) * (1.0 - min(up, sd2)) * 0.30 * (0.35 + gy); }
+			else if (m == 10) { float gy = dot(l, vec3(0.32, 0.46, 0.22)); vec3 lh = mix(vec3(max(gy, 0.62)), l, 0.14) * 0.98 + 0.05; vec3 h = c.rgb; float g0 = dot(h, vec3(0.32, 0.46, 0.22)); h = max(vec3(0.0), mix(vec3(g0), h, 1.38)); float up = texture(TEXTURE, UV - vec2(0.0, TEXTURE_PIXEL_SIZE.y)).a; float sd2 = min(texture(TEXTURE, UV + vec2(TEXTURE_PIXEL_SIZE.x, 0.0)).a, texture(TEXTURE, UV - vec2(TEXTURE_PIXEL_SIZE.x, 0.0)).a); b = h * lh + vec3(0.95, 0.93, 0.84) * (1.0 - min(up, sd2)) * 0.42; }
 			else if (m == 9) { float f = ns(vec2(tp.x * 0.05, tp.y * 0.035 + t * 0.9)); b = b * 0.72 + vec3(1.0, 0.40, 0.07) * smoothstep(0.50, 0.70, f) * 0.62; }
 			c.a *= v.g; if (c.a < 0.004) discard; COLOR = vec4(b * c.a, c.a);
 		} else {

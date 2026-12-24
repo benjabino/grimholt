@@ -1077,7 +1077,7 @@ var dayk := 1.0
 func lights() -> void:
 	var l: Array = []; var c: Array = []; var fl := 0.94 + 0.06 * sin(T * 9.0) * sin(T * 5.3); var dun := L.kind == "dun"
 	var add := func(p: Vector2, r: float, i: float, col: Color): if l.size() < 40: l.append(Vector4(p.x, p.y, r, i)); c.append(Vector4(col.r, col.g, col.b, 1))
-	if not attract: add.call(iso(me.p) - Vector2(0, 10), 330.0 if dun else 240.0, (0.98 if dun else 0.14) * fl * (1.0 - dim * 0.6), Color(1.0, 0.84, 0.62))
+	if not attract: add.call(iso(me.p) - Vector2(0, 10), 330.0 if dun else 240.0, (0.98 if dun else 0.14) * fl * (1.0 - dim * 0.15), Color(1.0, 0.84, 0.62))
 	for id in others: add.call(iso(others[id].p), 260.0, 0.8, Color(1.0, 0.84, 0.62))
 	for q in flares: add.call(q.p, q.r, q.k * minf(1.0, q.t / 0.10), q.c)
 	for f in fxs: if f.t >= 0 and f.k < 16 and l.size() < 26: var k: float = 1.0 - f.t / f.dur; add.call(iso(f.p), maxf(f.w, 60.0) * 1.2, 0.95 * k * f.get("pw", 1.0), D.ECOL[f.el] if f.el else Color(0.6, 0.6, 0.65))
@@ -1094,7 +1094,7 @@ func lights() -> void:
 	if L.kind == "over": var sk: Dictionary = D.SKY[L.area]; var z: int = clampi(L.zone_at(me.p), 0, 2); am = sk.z[z]; sn = sk.sun[z]; md_ = sk.m; dayk = lerpf(dayk, sk.day[z], 0.02 if skya.a > 0.0 else 1.0)
 	else: dayk = 1.0
 	var k := minf(1.0, 0.016 * 0.9) if skya.a > 0.0 else 1.0; skya = skya.lerp(am, k); skya.a = 1.0; skys = skys.lerp(sn, k) # walk into another country and the light follows
-	lm.set_shader_parameter("amb", Vector3(skya.r, skya.g, skya.b)); lm.set_shader_parameter("sun", Vector3(skys.r, skys.g, skys.b)); lm.set_shader_parameter("mood", md_); lm.set_shader_parameter("t", T); lm.set_shader_parameter("hush", (0.55 if ultt > 4.6 else 1.0) * (1.0 - dim * 0.78)); gm.set_shader_parameter("day", dayk); mm.set_shader_parameter("day", dayk); gm.set_shader_parameter("sky", Vector3(skya.r + skys.r * 0.25, skya.g + skys.g * 0.25, skya.b + skys.b * 0.25))
+	lm.set_shader_parameter("amb", Vector3(skya.r, skya.g, skya.b)); lm.set_shader_parameter("sun", Vector3(skys.r, skys.g, skys.b)); lm.set_shader_parameter("mood", md_); lm.set_shader_parameter("t", T); lm.set_shader_parameter("hush", (0.82 if ultt > 4.6 else 1.0) * (1.0 - dim * 0.34)); gm.set_shader_parameter("day", dayk); mm.set_shader_parameter("day", dayk); gm.set_shader_parameter("sky", Vector3(skya.r + skys.r * 0.25, skya.g + skys.g * 0.25, skya.b + skys.b * 0.25))
 func weather(ci: Node2D) -> void: # what the wind carries, worked out from the clock so it costs nothing to remember
 	if L.kind != "over": return
 	var a: String = D.SKY[L.area].air; var n: int = {"leaf": 30, "snow": 90, "ember": 46, "mote": 26}[a]
@@ -1174,7 +1174,7 @@ var vlist: Array = []
 func draw_under() -> void:
 	if L == null: return
 	var ci: Node2D = lay.under; vlist = vis()
-	for d in decals: var s: Vector2 = d[0] - cam; if on(s, 60, 40): var c: Color = d[2]; c.a *= clampf(3.0 - (T - d[3]) / 14.0, 0, 1); spr(ci, d[1], s, c)
+	for d in decals: var s: Vector2 = d[0] - cam; if on(s, 60, 40): var c: Color = d[2]; c.a *= clampf(3.0 - (T - d[3]) / 14.0, 0, 1); var e = A[d[1]]; var h := fposmod(d[0].x * 0.137 + d[0].y * 0.311, 1.0); var k := 0.70 + h * 0.62; var z = (e[1].size * Vector2(k, k * (0.8 + fposmod(h * 7.0, 1.0) * 0.4))).round(); ci.draw_texture_rect_region(e[0], Rect2((s - z / 2).round(), Vector2(z.x * (-1.0 if fposmod(h * 13.0, 1.0) > 0.5 else 1.0), z.y)), e[1], c)
 	for i in vlist:
 		var p: Array = L.props[i]; var s := iso(Vector2(p[0], p[1])) - cam
 		if on(s) and not p[2] in ["longhouse", "tent", "barrow", "cavern", "wagon", "forge", "skulls", "skulls1", "skulls2", "palx", "paly", "prow"]: shadow(ci, p[2], s)
@@ -1193,6 +1193,7 @@ func oval(ci: CanvasItem, c: Vector2, rx: float, a: float) -> void: # a soft lit
 func pet_frame(c: Dictionary) -> String:
 	if c.k == "wolf": return "M2_a%d_%d" % [c.dir, mini(5, int(c.ft / 0.42 * 6))] if c.an == "a" else "M2_w%d_%d" % [c.dir, int(c.ft * 12) % 8 if c.mv else 0]
 	return hero_frame(c.sh, S.w, "a" if c.an == "a" else ("w" if c.mv else "i"), c.dir, c.ft, 0.42)
+const FAM := [Color(0.90, 1.12, 1.22), Color(1.26, 1.08, 0.80), Color(0.82, 0.88, 1.08), Color(1.38, 0.86, 0.76), Color(0.94, 1.22, 0.78), Color(1.26, 0.80, 0.64), Color(0.98, 1.30, 1.26), Color(1.42, 0.82, 0.70)] # each kin has a colour of its own, so you know what is coming
 func draw_main() -> void:
 	if L == null: return
 	var ci: Node2D = lay.main; var K: Array = []; var hs := iso(me.p); var tint := Color("ffffff") if L.kind == "over" else Color(L.def.tint)
@@ -1230,7 +1231,7 @@ func draw_main() -> void:
 				spr(ci, n, q)
 			3:
 				var m: Mob = e[2]; var c := Color.WHITE
-				if m.shock > 0.0: c = md(4, float(int(T * 30.0 + m.id) % 2))
+				if m.shock > 0.0 and m.boss < 0: c = md(4, float(int(T * 30.0 + m.id) % 2))
 				elif m.hit > 0.072: c = md(7, 1.0 if m.boss < 0 else 0.40)
 				elif m.frz > 0.0: c = md(3)
 				elif m.burn > 0.35 and m.boss < 0: c = md(9)
@@ -1238,7 +1239,8 @@ func draw_main() -> void:
 				elif m.slow > 0.0: c = md(3, 0.5)
 				elif m.el != "": c = md(8, D.ELITE[m.el][1])
 				elif m.has_meta("guard"): c = Color.WHITE.lerp(D.ECOL[D.ELITE[m.get_meta("guard")][1]], 0.28)
-				elif m.boss < 0: c = Color(L.def.tint).lerp(Color.WHITE, 0.35)
+				elif m.boss < 0: c = Color(L.def.tint).lerp(Color.WHITE, 0.55) * FAM[m.t]; c.a = 1.0
+				else: c = Color(1.18, 1.18, 1.18)
 				if c.a > 1.04: c.g = minf(1.0, (T - m.born) * 3.0)
 				else: c.a = minf(1.0, (T - m.born) * 3.0)
 				var u := q + m.rx.limit_length(16.0).round() - Vector2(0, roundf(m.z)); var sq := 1.0 if m.lag <= 0.0 or m.boss >= 0 else 0.92
