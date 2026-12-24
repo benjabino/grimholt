@@ -50,10 +50,101 @@ def wp(w,t,v=0):
                 if w=='staff' and t>2:[s.limb((0,22,0),(x,30,0),.8,.3,g) for x in(-6,6)]
                 if w=='wand':[s.tor(1.1,.4,g,(0,y,0)) for y in(1,4,9)]
     return fr_(f,60,1.)
+
+# ---- worn things, built the way a smith or a tanner would build them
+def _kit(s,t,v):
+    base=[['#5a4330','#4a3a34','#5c4a2c','#46382c'],['#56524c','#4c4a50','#5a5040','#454a48'],['#5e5648','#4a5258','#64503a','#52504e'],['#4c545e','#3e444c','#56504a','#445058'],['#7c7050','#5c6674','#8a7440','#4e5866']][t-1][v%4]
+    lea=['#4a3424','#3a2a20','#54402a','#33281f'][(t+v)%4]
+    return dict(m=s.mat(base,'fur',2.2,.55,0,[.12,.45,.55,.8,1.0][t-1]),m2=s.mat(base,'fur',1.4,.9,0,[.08,.3,.4,.5,.7][t-1]),ml=s.mat(base,'shingle',1.05,1.0,0,.45),l=s.mat(lea,'fur',2.6,.8,0,.18),l2=s.mat('#2a1f18','thatch',2.2,.8,0,.1),f=s.mat(['#6a5844','#4a4038','#7a6c58','#3c3634'][v%4],'thatch',1.15,1.5),b=s.mat(BRZ,'fur',2,.4,0,.9),dk=s.mat('#0b0908'),st=s.mat('#8a7a5c','none',2,0),e=s.mat(GE[t],emis=.5,spec=1))
+def _strap(s,K,y,rx,rz,z0=0,x0=0,w=.75):
+    n=16
+    P=[(x0+rx*sin(a),y,z0+rz*cos(a)) for a in [i*2*pi/n for i in range(n+1)]]
+    for p,q in zip(P,P[1:]):s.box((max(.6,math.dist(p,q)*.56),w,.45),K['l2'],((p[0]+q[0])/2,y,(p[2]+q[2])/2),ry=math.degrees(math.atan2((p[0]+q[0])/2-x0,(p[2]+q[2])/2-z0)),rd=.15)
+    s.box((1.1,w+.45,.4),K['b'],(x0+rx*.35,y,z0+rz*.97),ry=18,rd=.2);s.box((.55,w-.1,.5),K['dk'],(x0+rx*.35,y,z0+rz*1.0),ry=18)
+def boots2(s,t,v):
+    K=_kit(s,t,v)
+    def one(tall):
+        h=15 if tall else 13
+        s.cone(3.7,4.7,h,K['l'],(0,4.6,0),k=.6);s.ell((3.6,3.2,3.9),K['l'],(0,3.6,.6),k=2.2);s.cone(3.0,2.5,6.2,K['l'],(0,2.2,2.2),rx=90,k=2.2);s.ell((2.75,1.9,3.1),K['l'],(0,1.9,8.4),k=1.6)
+        s.box((3.1,.55,3.1),K['l2'],(0,-.35,8),rd=.5);s.box((2.6,.55,3.6),K['l2'],(0,-.35,3),rd=.5);s.box((3,1.25,2.2),K['l2'],(0,-.9,-1.5),rd=.4)
+        s.fru(4.9,4.1,.2,K['dk'],(0,h+7.4,0));top=h+7
+        if v%2==0:
+            for i in range(13):a=i*.483;s.ell((1.7,2.0,1.5),K['f'],(4.7*sin(a),top-.4+.5*sin(i*2.3),4.7*cos(a)),rz=18*sin(i*1.7),k=.7)
+        else:s.fru(5.0,5.7,3.6,K['l2'],(0,top-3,0));s.tor(5.5,.35,K['b'] if t>2 else K['st'],(0,top+.5,0))
+        if t==1:[s.limb((-1.7,8+i*2.6,4.2),(1.7,9.6+i*2.6,4.3),.28,.28,K['st']) for i in range(4)];[s.limb((1.7,8+i*2.6,4.2),(-1.7,9.6+i*2.6,4.3),.28,.28,K['st']) for i in range(4)]
+        else:_strap(s,K,6.6,4.0,4.4,.3);_strap(s,K,h+1.8,4.75,4.75)
+        if t>=2: # a shin of riveted iron, rounded to the leg
+            for i in range(3 if t<4 else 4):
+                y=9+i*(2.9 if t<4 else 2.5);r=4.5+.07*(y-8)
+                for a in(-44,-22,0,22,44):s.box((1.05,1.55,.42),K['m'],(r*sin(a*pi/180),y,r*cos(a*pi/180)),ry=a,rx=-5,rd=.22,k=.25)
+                for a in(-46,46):s.ell(.42,K['b'],((r+.35)*sin(a*pi/180),y,(r+.35)*cos(a*pi/180)))
+        if t>=3:
+            for i in range(4):s.box((2.5-.18*i,.5,1.15),K['m'],(0,4.7-i*.72,4.4+i*1.75),rx=22-i*2,rd=.35,k=.2)
+            s.ell((2.7,1.75,2.2),K['m'],(0,1.9,9.6))
+        if t>=4:s.ell((3.1,3.1,1.7),K['m'],(0,19.6 if tall else 18,4.4));s.cone(.8,.1,3.4,K['m'],(0,19.8 if tall else 18.2,5.8),rx=80);s.limb((0,8.6,5.0),(0,18.4,5.6),.35,.35,K['b'])
+        if t==5:s.ell((1.1,1.1,.8),K['e'],(0,19.4 if tall else 17.8,6.2))
+    with s.push((7.4,1.2,-7),ry=-34):one(1)
+    with s.push((-5,-2,5),ry=-58):one(1)
+def gloves2(s,t,v):
+    K=_kit(s,t,v)
+    def one(x):
+        s.cone(4.1,5.9,9.5,K['l'],(0,-13,0),k=.4);s.fru(5.95,5.95,.4,K['dk'],(0,-13.6,0)) if 0 else None
+        s.box((3.7,4.1,1.75),K['l'],(0,2.2,0),rd=1.5,k=1.4)
+        for i,(fx,L,rz) in enumerate(((-2.75,6.2,7),(-.95,7.4,2),(.9,7.0,-3),(2.65,5.4,-9))):
+            with s.push((fx,5.4,.1),rz=rz):
+                s.limb((0,0,0),(0,L*.5,.5),1.12,1.05,K['l'],k=.5);s.limb((0,L*.5,.5),(0,L*.94,-.5),1.05,.86,K['l'],k=.3)
+                if t>=2:s.box((.98,L*.17,.38),K['m'],(0,L*.24,1.1),rd=.3);s.box((.92,L*.17,.38),K['m'],(0,L*.62,1.15),rx=-8,rd=.3)
+                if t>=4:s.cone(.8,.15,2.4,K['m'],(0,L*.9,-.4))
+        s.limb((x*-3.0,.4,.6),(x*-5.7,3.2,1.5),1.45,1.2,K['l'],k=.8);s.limb((x*-5.7,3.2,1.5),(x*-6.3,6.3,1.4),1.2,.92,K['l'],k=.3)
+        for i in range(3):s.limb((-2+i*2,-1.4,1.75),(-2.3+i*1.95,4.2,1.8),.16,.16,K['st'])
+        _strap(s,K,-3.2,3.9,2.6);
+        if t>=2:
+            [s.box((.98,1.0,.7),K['m'],(-2.75+i*1.8,5.0-abs(i-1.5)*.3,1.5),rx=-16,rd=.4) for i in range(4)];s.box((3.0,2.3,.45),K['m'],(0,2.0,1.75),rd=.6);[s.ell(.36,K['b'],(q*2.4,2.0+w*1.6,2.2)) for q in(-1,1) for w in(-1,1)]
+            for i in range(3 if t<4 else 4):
+                r0=4.4+i*.62;[s.box((1.35,1.35,.4),K['m'],(r0*sin(a*pi/180),-5.4-i*2.2,r0*.92*cos(a*pi/180)),ry=a,rx=7,rd=.25,k=.2) for a in(-64,-32,0,32,64)]
+        if t==1:[s.limb((-1.5,-5.2-i*2,4.3+i*.42),(1.5,-6.6-i*2,4.5+i*.42),.26,.26,K['st']) for i in range(4)];[s.limb((1.5,-5.2-i*2,4.3+i*.42),(-1.5,-6.6-i*2,4.5+i*.42),.26,.26,K['st']) for i in range(4)]
+        if v%2==0:[s.ell((1.8,1.9,1.6),K['f'],(5.8*sin(i*.483),-13+.4*sin(i*2.1),5.8*cos(i*.483)),k=.7) for i in range(13)]
+        else:s.tor(5.9,.55,K['b'] if t>2 else K['l2'],(0,-13,0))
+        if t>=4:[s.cone(.65,.1,2.6,K['m'],(-2.75+i*1.8,5.0,2.0),rx=78) for i in range(4)]
+        if t==5:s.ell((1.1,1.1,.7),K['e'],(0,2.0,2.3))
+    with s.push((7.6,3.5,-4.5),rz=-20,ry=14):one(1)
+    with s.push((-6.4,-.5,3),rz=15,ry=-12):one(-1)
+def torso2(s,t,v):
+    K=_kit(s,t,v);W=lambda y:10.2+1.7*math.sin(max(0,min(1,(y+12)/22))*pi*.62)-(2.1 if -8<y<-1 else 0)*math.sin((y+8)/7*pi);D=.60
+    body=K['l'] if t in(1,3) else K['ml'] if t==2 else K['l2']
+    s.ell((11.2,8.6,6.6),body,(0,6,0));s.ell((8.9,8.4,5.5),body,(0,-4,0),k=4);s.fru(11.2,8.6,9,body,(0,-17,0),k=2.5) if 0 else s.cone(8.4,9.6,7,body,(0,-8,0),rx=180,k=2.5)
+    s.ell((4.2,2.4,3.5),K['dk'],(0,14.2,.6));s.tor(4.3,1.0,K['l2'] if t<4 else K['m'],(0,13.4,.4),rx=6)
+    def ring(y,h,m,n,sp,w,rd=.35,rx=0,out=.5,th=.45):
+        r=W(y)+out;[s.box((w,h,th),m,(r*sin(a),y,r*D*cos(a)),ry=math.degrees(math.atan2(sin(a)*D,cos(a))),rx=rx,rd=rd) for a in [(-(n-1)/2+i)*sp for i in range(n)]]
+    if t==1: # hide, laced down the front
+        [s.limb((-1.4,9-i*2.7,7.0-abs(i-2)*.16),(1.4,7.6-i*2.7,7.0-abs(i-2)*.16),.3,.3,K['st']) for i in range(6)];[s.limb((1.4,9-i*2.7,7.0-abs(i-2)*.16),(-1.4,7.6-i*2.7,7.0-abs(i-2)*.16),.3,.3,K['st']) for i in range(6)];s.box((.35,10,.4),K['dk'],(0,1,6.6))
+        [s.ell((2.4,2.5,2.2),K['f'],(9.6*sin(a),12.2-abs(sin(a))*1.6,5.4*cos(a)),k=.8) for a in [i*.42 for i in range(15)]];[s.box((3.3,4.6+(i%2)*1.2,.5),K['l'],(-7.4+i*3.7,-13.6,4.4-abs(i-2)*.9),ry=(i-2)*14,rd=.4) for i in range(5)]
+    elif t==2: # mail over leather, iron at the breast
+        s.fru(11.8,9.6,7.5,K['ml'],(0,-17,0));[s.box((1.4,1.6+.5*(i%2),.5),K['ml'],(11.3*sin(a),-17.6,11.3*cos(a)*.9),ry=math.degrees(a),rd=.2) for i,a in enumerate([-1.2+j*.27 for j in range(10)])]
+        s.cyl(4.6,.6,K['m'],(0,5.6,6.7),rx=84);s.tor(4.6,.5,K['b'],(0,5.6,7.1),rx=84);s.ell((1.5,1.5,1.1),K['b'],(0,5.6,7.6));[s.limb((q*3.4,8.6,6.2),(q*7.4,13.2,2.4),.7,.7,K['l2']) for q in(-1,1)]
+    elif t==3: # lamellar: little plates, laced row on row
+        for i,y in enumerate([9.6-j*2.35 for j in range(9)]):ring(y,1.45,K['m'] if i%2==0 else K['m2'],11,.205,1.02,.28,7,.45+i*.03);ring(y-1.25,.2,K['st'],11,.205,.42,.1,0,.95,.12)
+        [s.box((2.1,3.3,.5),K['m'],(-8.6+i*4.3,-15.2,5.2-abs(i-2)*1.2),ry=(i-2)*17,rd=.3) for i in range(5)]
+    else: # beaten plate, ridge down the middle
+        s.ell((10.9,8.3,6.9),K['m'],(0,6.4,.5));s.ell((8.7,6.4,6.0),K['m'],(0,-1.4,.5),k=2.6);[s.limb((0,12.6,6.0),(0,-5.8,6.7),.5,.5,K['m'],k=.9)]
+        for q in(-1,1):P=[(q*1.2,12.4,5.4),(q*5.8,10.2,5.6),(q*8.4,5.2,5.1),(q*6.4,.4,5.8),(q*1.6,-1.6,7.0)];[s.limb(a,b,.42,.42,K['b']) for a,b in zip(P,P[1:])]
+        for i in range(3):ring(-6.6-i*2.2,1.3,K['m'],7,.32,1.75,.35,-8,.5+i*.35)
+        [s.box((2.7,4.0,.6),K['m'],(-8.1+i*5.4,-15.6,5.0-abs(i-1.5)*1.1),ry=(i-1.5)*20,rx=-6,rd=.5) for i in range(4)];[s.box((2.8,.4,.7),K['b'],(-8.1+i*5.4,-19.2,5.6-abs(i-1.5)*1.1),ry=(i-1.5)*20,rd=.2) for i in range(4)]
+        s.ell((1.7,1.7,1.1),K['e'] if t==5 else K['b'],(0,7.4,7.5))
+    _strap(s,K,-7.4,9.4,6.0,0,0,1.15)
+    for q in(-1,1): # shoulders and short sleeves
+        s.limb((q*9.6,9.6,0),(q*14.2,3.2,.4),4.4,3.9,K['ml'] if t in(2,4,5) else K['l'],k=1);s.ell((3.5,1.3,3.3),K['dk'],(q*14.7,2.2,.4),rz=q*34)
+        if t>=2:
+            for i in range(2+(t>=4)+(v%2)):s.ell((5.1-i*.35,2.0,4.9-i*.3),K['m'],(q*(10.8+i*1.35),11.6-i*2.5,.2),rz=-q*(24+i*9));s.tor(4.6-i*.33,.33,K['b'] if t>=3 else K['l2'],(q*(11.3+i*1.35),10.7-i*2.5,.2),rz=-q*(24+i*9))
+        if t>=4 and v%2:[s.cone(.9,.1,4.4,K['m'],(q*(9.4+i*2.6),13.0-i*1.3,1),rz=-q*(8+i*22)) for i in range(2)]
+        if v%4>=2:[s.ell((2.3,2.3,2.2),K['f'],(q*(8.2+4.2*sin(a)),13.0-1.5*abs(sin(a)),4.2*cos(a)),k=.8) for a in [i*.62 for i in range(10)]]
 def ar(k,t,v=0):
     def f(s):
         c=s.mat(TC[t],'fur',2,.45,0,.95);g=s.mat(BRZ,spec=.95);d=s.mat('#0f0c0c');e=s.mat(GE[t],emis=.5,spec=1);l=s.mat(LEA,'fur',2.4,.8,0,.2);F=s.mat(FUR,'thatch',1.8,1.2);bn=s.mat(BONE,'logs',2,.8)
-        if k in('helm','armor','gloves','boots') and v:return ar2(s,k,t,v,g,d,e,l,F,bn)
+        if k in('armor','gloves','boots'):
+            with s.push((0,0 if k!='boots' else -10,0),ry=-14 if k=='armor' else 0):{'armor':torso2,'gloves':gloves2,'boots':boots2}[k](s,t,v)
+            return
+        if k=='helm' and v:return ar2(s,k,t,v,g,d,e,l,F,bn)
         if k=='armor':c=s.mat(AC[t],'fur',2.4,.9,0,.6)
         mdl=(t-1+v*(2 if t%2 else 3))%5+1
         if k=='helm':

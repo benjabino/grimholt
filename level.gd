@@ -16,15 +16,30 @@ var start := Vector2.ZERO; var hub := Vector2.ZERO; var boss_at := Vector2.ZERO;
 var R := RandomNumberGenerator.new(); var N := FastNoiseLite.new(); var N2 := FastNoiseLite.new()
 var paths: Array = []; var walls := PackedByteArray(); var rooms: Array = []; var bounty := Vector2.ZERO
 func at(x: int, y: int) -> int: return 1 if x < 0 or y < 0 or x >= W or y >= H else solid[y * W + x]
-func clear(p: Vector2, r: float) -> bool:
+func tclear(p: Vector2, r: float) -> bool:
 	return at(int(floor(p.x - r)), int(floor(p.y - r))) == 0 and at(int(floor(p.x + r)), int(floor(p.y - r))) == 0 and at(int(floor(p.x - r)), int(floor(p.y + r))) == 0 and at(int(floor(p.x + r)), int(floor(p.y + r))) == 0
-func slide(p: Vector2, v: Vector2, r: float) -> Vector2:
-	var n := Vector2(p.x + v.x, p.y); if clear(n, r): p = n
-	n = Vector2(p.x, p.y + v.y); if clear(n, r): p = n
+func clear(p: Vector2, r: float) -> bool:
+	if not tclear(p, r): return false
+	for c in cir.get(int(p.y) * W + int(p.x), []): if Vector2(p.x - c.x, p.y - c.y).length() < c.z + r: return false
+	return true
+func slide(p: Vector2, v: Vector2, r: float) -> Vector2: # walls stop you; round things turn you aside
+	var o := p; var n := Vector2(p.x + v.x, p.y); if tclear(n, r): p = n
+	n = Vector2(p.x, p.y + v.y); if tclear(n, r): p = n
+	for c in cir.get(int(p.y) * W + int(p.x), []):
+		var d := Vector2(p.x - c.x, p.y - c.y); var m: float = c.z + minf(r, 0.20); if d.length() >= m: continue
+		n = Vector2(c.x, c.y) + (d.normalized() if d.length() > 0.001 else Vector2(1, 0)) * m; p = n if tclear(n, r) else o
 	return p
+const WIDE := {"dead": 0.17, "aut": 0.17, "moor": 0.17, "char": 0.17, "fir": 0.20, "sfir": 0.20, "rock": 0.42, "srock": 0.42, "arock": 0.42, "grave": 0.20, "spike": 0.09, "brazier": 0.17, "pillar": 0.32, "sarc": 0.50, "campfire": 0.34, "barrel": 0.20, "urn": 0.16, "boxes": 0.34, "table": 0.34, "logs": 0.42, "hay": 0.34, "hides": 0.30, "rack": 0.32, "cauldron": 0.24, "forge": 0.42, "wagon": 0.70, "tent": 0.80, "gallows": 0.62, "roost": 0.34, "prow": 0.75, "idol": 0.66}
+var cir := {} # tile -> the round things that reach into it
+func disk(x: float, y: float, r: float) -> void:
+	var c := Vector3(x, y, r)
+	for j in range(int(floorf(y - r - 0.6)), int(floorf(y + r + 0.6)) + 1): for i in range(int(floorf(x - r - 0.6)), int(floorf(x + r + 0.6)) + 1): var k := j * W + i; if not cir.has(k): cir[k] = []
+	for j in range(int(floorf(y - r - 0.6)), int(floorf(y + r + 0.6)) + 1): for i in range(int(floorf(x - r - 0.6)), int(floorf(x + r + 0.6)) + 1): cir[j * W + i].append(c)
 func prop(x: float, y: float, n: String, s := 0, light := 0.0, fl := "") -> void:
 	props.append([x, y, n, s, light, fl])
-	if s: solid[clampi(int(y), 0, H - 1) * W + clampi(int(x), 0, W - 1)] = 1
+	if s:
+		if n == "palx" or n == "paly": for k in [-0.34, 0.0, 0.34]: disk(x + (k if n == "palx" else 0.0), y + (0.0 if n == "palx" else k), 0.20)
+		else: disk(x, y, float(WIDE.get(n, WIDE.get(n.rstrip("0123456789"), 0.24))))
 func block(x: float, y: float, rx: int, ry: int) -> void:
 	for j in range(-ry, ry + 1): for i in range(-rx, rx + 1): solid[clampi(int(y) + j, 0, H - 1) * W + clampi(int(x) + i, 0, W - 1)] = 1
 func setup(s: int) -> void:
@@ -85,7 +100,7 @@ func overworld(i: int, t := 0) -> Level:
 	var C: Dictionary = CAMP[area]; var keep: Array = [] # [where on screen, half width, room behind, room in front]
 	var at_ := func(q: Vector2) -> Vector2: return start + Vector2(q.x / 32.0 + q.y / 16.0, q.y / 16.0 - q.x / 32.0) * 0.5
 	var big := func(k: String, n: String, light: float, hw: float, up: float, dn: float, bl: int) -> void:
-		var p: Vector2 = at_.call(C[k]); prop(p.x, p.y, n, 1, light); if bl > 0: block(p.x, p.y, 1, bl - 1)
+		var p: Vector2 = at_.call(C[k]); prop(p.x, p.y, n, 1, light)
 		keep.append([C[k], hw, up, dn])
 	big.call("mark", ["gallows", "roost", "prow", "idol"][area], 0.6 if area == 3 else 0.0, 104.0, 150.0, 44.0, 2); big.call("wagon", "wagon", 0.0, 84.0, 84.0, 34.0, 1); big.call("forge", "forge", 0.8, 58.0, 64.0, 30.0, 0)
 	for e in [["elder", "elder", "N" + def.elder], ["stash", "stash", "stash"], ["smith", "smith", "Nsmith"], ["gamb", "gamb", "Ngamb"], ["flag", "flag", "flag"], ["gate", "gate", "gate"]]:
@@ -98,7 +113,7 @@ func overworld(i: int, t := 0) -> Level:
 		return true
 	var lh: Vector2 = hub + (Vector2(-5.6, -7.4) if area % 2 == 0 else Vector2(-7.4, -5.6)); prop(lh.x, lh.y, "longhouse", 0); block(lh.x, lh.y, 2, 2)
 	for e in [[-9.0, -1.6], [-1.2, 8.8], [7.6, 3.2], [8.6, -5.0], [1.8, -8.8], [5.4, 7.8]]:
-		var p: Vector2 = turn.call(e[0], e[1]); if free.call(p, 34.0) and p.distance_to(lh) > 4.5: prop(p.x, p.y, "tent", 0); block(p.x, p.y, 1, 1); var d := p - start; keep.append([Vector2((d.x - d.y) * 32.0, (d.x + d.y) * 16.0), 44.0, 40.0, 26.0])
+		var p: Vector2 = turn.call(e[0], e[1]); if free.call(p, 34.0) and p.distance_to(lh) > 4.5: prop(p.x, p.y, "tent", 1); var d := p - start; keep.append([Vector2((d.x - d.y) * 32.0, (d.x + d.y) * 16.0), 44.0, 40.0, 26.0])
 	for e in [[-2.6, -1.4], [2.6, 2.0], [6.2, -2.6], [-3.0, 4.0], [0.6, -5.4], [-6.4, 0.4]]: var p: Vector2 = turn.call(e[0], e[1]); if free.call(p, 6.0): prop(p.x, p.y, "brazier", 1, 0.75); var d := p - start; keep.append([Vector2((d.x - d.y) * 32.0, (d.x + d.y) * 16.0), 22.0, 26.0, 16.0])
 	var stuff := [[-1.0, -5.2, "boxes"], [-4.6, -3.4, "table"], [-6.6, -3.6, "barrel"], [-2.6, -5.9, "barrel"], [-7.2, -4.3, "logs"], [1.4, -6.6, "hides"], [3.2, -7.6, "logs"], [4.4, -3.9, "boxes"], [2.4, -4.5, "barrel"], [6.9, -6.2, "rack"], [8.2, -3.4, "barrel"], [8.0, -1.2, "hay"], [5.4, 0.6, "boxes"], [7.2, 5.6, "hay"], [4.6, 6.6, "cauldron"], [6.4, 1.4, "barrel"], [2.0, 6.6, "table"], [-5.6, 2.2, "barrel"], [-7.0, 1.2, "hides"], [-8.0, 3.4, "hay"], [-4.4, 1.2, "urn"], [-7.6, 6.2, "barrel"], [0.6, 7.8, "urn"], [-9.4, 1.4, "logs"], [-0.2, -8.2, "hay"], [3.4, 9.0, "boxes"], [-5.0, 7.6, "rack"], [9.4, 1.0, "logs"]]
 	for k in stuff.size():
@@ -141,7 +156,12 @@ func mkpack(p: Vector2, el: bool) -> Dictionary:
 	if m == 3: n = 1
 	for i in n: l.append(m)
 	if m in [0, 3, 4] or R.randf() < 0.3: for i in R.randi_range(1, 3): l.append(ms[R.randi() % ms.size()])
-	return {"x": p.x, "y": p.y, "l": lv_at(p), "mobs": l, "elite": el, "zone": zone_at(p), "seed": R.randi(), "t": 0.0}
+	var lv: int = lv_at(p); var g := lerpf(0.34, 1.5, clampf((lv - 1) / 33.0, 0.0, 1.0)); if m == 4: g = maxf(g, 0.8)
+	if lv < 6: l = l.slice(0, n) # one kind of trouble at a time
+	var full := l.size(); var goal := maxi(1 if m in [3, 4] else 2, roundi(full * g)); while l.size() > goal: l.pop_back()
+	while l.size() < goal: l.append(l[R.randi() % full])
+	el = el and lv >= 4
+	return {"x": p.x, "y": p.y, "l": lv, "mobs": l, "elite": el, "zone": zone_at(p), "seed": R.randi(), "t": 0.0}
 func dungeon(i: int, which: int, seed_: int, t := 0) -> Level:
 	kind = "dun"; area = i; def = D.AREAS[i]["dun" if which == 1 else "dun2"]; tier = t; W = 112; H = 112; setup(seed_); lvl = def.lv + t * 38
 	solid.fill(1); var p := Vector2(16, 94); var cave: bool = def.st >= 1; var horiz := true; rooms = [Rect2i(11, 89, 11, 11)]; var n := 0

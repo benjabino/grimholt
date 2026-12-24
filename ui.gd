@@ -247,6 +247,7 @@ func hud() -> void:
 		if e[1] == "tree" and H.sp > 0: tx(r.position + Vector2(33, 15), str(int(H.sp)), 14, Color("ffd040"), 1, fs)
 		if e[1] == "bag": for it in H.bag: if it.has("new"): draw_circle((r.position + Vector2(35, 8)) * u, 3.5 * u, RED); break
 		if tap(r): open(e[1]); return
+	if H.sp > 0 and H.bar.is_empty(): tx(Vector2(V.x - 196 - safe, 32), "Learn your first ability", 15, Color("ffe8b0").lerp(GOLD, 0.5 + 0.5 * sin(t * 5.0)), 2, fs)
 	offer(); people(); minimap(Rect2(V.x - 156 - safe, 56, 146, 84)); tracker(Vector2(10 + safe, 18)); boss_bar(); banners()
 	var y := 0.0
 	if w.net: for id in w.net.mates: var o: Dictionary = w.net.mates[id]; var q := Vector2(12 + safe, 150 + y); tx(q, "%s  %d" % [o.n, int(o.l)], 11, INK); box(Rect2(q + Vector2(0, 3), Vector2(96, 5)), Color("120c0a")); box(Rect2(q + Vector2(0, 3), Vector2(96 * clampf(o.hp / maxf(o.mhp, 1), 0, 1), 5)), Color("a8241c")); y += 26
@@ -643,7 +644,7 @@ func s_tree() -> void:
 	var b: int = node[0]; var i: int = node[1]; var tr2: Dictionary = D.TREE[H.cls][b]; var e2: Array = tr2.x[i]; var rk2 := P.rank(H, b, i); var cr := Rect2(r.end.x - 252, top - 28, 226, bot - top + 28); box(cr, Color(0.02, 0.016, 0.014, 0.7)); var x2 := cr.position.x + 12; var y := cr.position.y + 22; var mw := cr.size.x - 24
 	im("k_" + (e2[1] if e2[0] != "p" else "p_" + e2[2]), Vector2(cr.end.x - 32, y + 8), 1.0); var nm: String = D.SK[e2[1]].n if e2[0] == "s" else e2[1] if e2[0] == "p" else D.KEY[e2[1]][0]; tx(Vector2(x2, y), nm, 15.5, GOLD, 0, fs, mw - 50); y += 15; tx(Vector2(x2, y), {"s": "Tap to use", "p": "Passive", "k": "Keystone"}[e2[0]] + ("" if e2[0] == "k" else ",  rank %d of 5" % rk2), 11, DIM); y += 26
 	if e2[0] == "s":
-		var k: Dictionary = D.SK[e2[1]]; y = para(Vector2(x2, y), k.d, 12.5, INK, mw) + 6; var f := func(q: int) -> String: return "%d%% %s damage" % [int(k.m * (1 + 0.22 * (q - 1)) * 100), D.EL[k.el]]
+		var k: Dictionary = D.SK[e2[1]]; y = para(Vector2(x2, y), k.d, 12.5, INK, mw) + 6; var f := func(q: int) -> String: return "%d%% %s damage" % [int(k.m * P.rkm(q) * 100), D.EL[k.el]]
 		tx(Vector2(x2, y), f.call(maxi(rk2, 1)) + ("  now" if rk2 else ""), 12, D.ECOL[k.el].lightened(0.25)); y += 15; if rk2 > 0 and rk2 < 5: tx(Vector2(x2, y), f.call(rk2 + 1) + "  next", 12, DIM); y += 15
 		tx(Vector2(x2, y), "Ready again in %.1f seconds" % (k.cd * w.S.cd), 12, INK); y += 18; tx(Vector2(x2, y), "Rank 3: larger, one more strike", 11.5, Color("90c060") if rk2 >= 3 else DIM, 0, null, mw); y += 14; tx(Vector2(x2, y), "Rank 5: larger still, two more", 11.5, Color("90c060") if rk2 >= 5 else DIM, 0, null, mw); y += 18
 		if not (tr2.w as String).contains(w.S.w): y = para(Vector2(x2, y), "Weak with a %s in hand. This branch wants %s %s." % [(D.WPN[w.S.w].n as String).to_lower(), "an" if (tr2.w as String).left(1) == "a" else "a", (D.WPN[(tr2.w as String).left(1)].n as String).to_lower()], 11.5, RED, mw)

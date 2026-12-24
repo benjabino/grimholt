@@ -195,7 +195,7 @@ func hero(dt: float) -> void:
 		if me.atk <= 0.0: me.dir = dirof(v); 
 		if me.an != "w": me.an = "w"; me.ft = 0.0
 		if S.keys.has("dance") and walked > 5.0: walked = 0.0; cast_at("knives", 1, me.p, me.p, 0.55)
-		if int(me.ft * 6.5) != int((me.ft - dt) * 6.5): sfx("step", -14); 
+		if int(me.ft * 2.83) != int((me.ft - dt) * 2.83): if snd: snd.play("step", -30, R.randf_range(0.78, 0.95)); 
 	elif me.atk <= 0.0 and me.an != "i": me.an = "i"; me.ft = 0.0
 	me.mv = v; near = null; var bd := 1.9
 	for o in L.objs:
@@ -242,7 +242,7 @@ func fight(t, wr: float) -> void:
 			var key: String = "g_" + g[0] + g[2]
 			if not me.cds.has(key): me.cds[key] = R.randf_range(1.0, 4.0)
 			if me.cds[key] <= 0.0 and gap < 6.5: me.cds[key] = maxf(6.0, D.SK[g[0]].cd * 1.15) * S.cd; cast_at(g[0], g[1], me.p, t.p, 0.9)
-	if me.cd <= 0.0 and me.get("busy", 0.0) <= 0.0 and (gap <= wr if robot else hold):
+	if me.cd <= 0.0 and me.get("busy", 0.0) <= 0.0 and (gap <= wr * 0.8 if robot else hold):
 		var rate: float = S.rate * (1.0 + 0.04 * kill_as) * (1.35 if ultt > 0.0 else 1.0); me.cd = 1.0 / rate; swing(t.p if t != null and gap <= wr + 2.0 else me.p + facing(), minf(0.42, 0.92 / rate)); later.append([me.adur * 0.42, func(): basic(t)])
 		if t != null: combat = 4.0
 func aff(s: String) -> float: var b := P.skill_branch(H, s); return 1.0 if b.is_empty() or (b.w as String).contains(S.w) else 0.68
@@ -251,11 +251,11 @@ func basic(t) -> void:
 	if me.hp <= 0: return
 	var w: String = S.w; var d: Dictionary = D.WPN[w]; var to: Vector2 = t.p - me.p if t and mobs.has(t.id) else facing(); var an := iso(to).angle()
 	if d.arc > 0.0:
-		var sz = 62.0 + d.r * 30.0; fx(1, d.el, me.p, sz, sz, 0.20, an, 0.80 if w in ["s", "a"] else 0.6, 22); me.ov += iso(to).normalized() * (190.0 if w != "a" else 250.0); sfx("swing" if w in ["s", "a"] else "slash", -6); var n := 0
+		var sz = 34.0 + d.r * 66.0; fx(1, d.el, me.p, sz, sz, 0.20, an, 0.80 if w in ["s", "a"] else 0.6, 22); me.ov += iso(to).normalized() * (190.0 if w != "a" else 250.0); sfx("swing" if w in ["s", "a"] else "slash", -6); var n := 0
 		for id in mobs.keys():
 			if not mobs.has(id): continue
 			var m: Mob = mobs[id]; var q: Vector2 = m.p - me.p
-			if q.length() - m.rad < d.r and (absf(q.angle_to(to)) < d.arc * 0.5 or q.length() < 0.8): strike(m, d.m * (1.0 if n == 0 else 0.7), d.el, me.p, {"w": 1, "cut": 1, "kb": 0.9 if w == "a" else 0.6}); n += 1
+			if q.length() - m.rad * 0.7 < d.r * 0.92 and (absf(q.angle_to(to)) < d.arc * 0.5 or q.length() < 0.8): strike(m, d.m * (1.0 if n == 0 else 0.7), d.el, me.p, {"w": 1, "cut": 1, "kb": 0.9 if w == "a" else 0.6}); n += 1
 		if n: stop = maxf(stop, 0.030 if w == "a" else 0.016); if w == "a": add_shake(1.2)
 	else:
 		var v := to.normalized(); me.ov -= iso(to).normalized() * {"t": 70.0, "n": 50.0, "b": 90.0, "x": 190.0}[w]; if w == "x": punch(-to, 2.0)
@@ -867,7 +867,7 @@ func cast_at(s: String, rk: int, p: Vector2, tp: Vector2, mult: float, el := -1,
 	do_skill(s, rk, p, tp, mult, el, mine, 0)
 	if mine: tell("cast", {"s": s, "rk": rk, "x": p.x, "y": p.y, "tx": tp.x, "ty": tp.y, "el": el})
 func do_skill(s: String, rk: int, p: Vector2, tp: Vector2, mult: float, elo: int, mine: bool, who: int) -> void:
-	var k: Dictionary = D.SK[s]; var el: int = k.el if elo < 0 else elo; var up := 1.0 + (0.18 if rk >= 3 else 0.0) + (0.22 if rk >= 5 else 0.0); var ar: float = (S.ar if mine else 1.0) * up; var m: float = k.m * mult * (1.0 + 0.22 * (rk - 1)); var n: int = k.get("n_", 1) + (1 if rk >= 3 and k.get("n_", 1) > 1 else 0) + (2 if rk >= 5 and k.get("n_", 1) > 1 else 0); var r: float = k.get("r", 1.0) * ar; var to := (tp - p); var v := to.normalized() if to.length() > 0.05 else Vector2(1, 0)
+	var k: Dictionary = D.SK[s]; var el: int = k.el if elo < 0 else elo; var up: float = [0.78, 0.88, 1.04, 1.14, 1.38][clampi(rk, 1, 5) - 1]; var ar: float = (S.ar if mine else 1.0) * up; var m: float = k.m * mult * P.rkm(rk); var n: int = P.rkn(k, rk) + (1 if rk >= 3 and k.get("n_", 1) > 1 else 0) + (2 if rk >= 5 and k.get("n_", 1) > 1 else 0); var r: float = k.get("r", 1.0) * ar; var to := (tp - p); var v := to.normalized() if to.length() > 0.05 else Vector2(1, 0)
 	var o := {"slow": k.get("slow", 0.0), "freeze": k.get("freeze", 0.0), "poison": k.get("poison", 0.0)}
 	match k.a:
 		"whirl":

@@ -27,7 +27,7 @@ static func blank(c: String, n: String) -> Dictionary:
 	return {"cls": c, "n": n, "l": 1, "xp": 0, "sp": 0, "tree": {}, "bar": [], "wl": {}, "eq": {}, "bag": [], "area": 0, "open": 1, "tier": 0, "tasks": {}, "kills": 0, "found": 0, "time": 0.0, "best": 0}
 static func create(c: String, n: String) -> Dictionary:
 	var h := blank(c, n)
-	h.eq["weapon"] = plain("weapon", D.CLS[c].w[0], 1); put(h.bag, plain("weapon", D.CLS[c].w[1], 1)); h.eq["armor"] = plain("armor", "", 1); h.sp = 1
+	h.eq["weapon"] = plain("weapon", D.CLS[c].w[0], 1); put(h.bag, plain("weapon", D.CLS[c].w[1], 1)); h.eq["armor"] = plain("armor", "", 1); h.sp = 0
 	d.heroes.append(h); d.cur = d.heroes.size() - 1
 	return h
 static func cur() -> Dictionary: return d.heroes[int(d.cur)]
@@ -237,6 +237,8 @@ static func learn(h: Dictionary, b: int, i: int) -> bool:
 	var x: Array = D.TREE[h.cls][b].x[i]
 	if x[0] == "s" and not h.bar.has(x[1]) and h.bar.size() < 5: h.bar.append(x[1])
 	return true
+static func rkm(r: int) -> float: return 0.58 + 0.23 * (r - 1) # a first rank is a promise, a fifth is a storm
+static func rkn(k: Dictionary, r: int) -> int: var n: int = k.get("n_", 1); return n if n < 3 or r >= 3 else maxi(2, ceili(n * (0.5 if r < 2 else 0.75)))
 static func skill_rank(h: Dictionary, s: String) -> int:
 	for b in 3:
 		for i in 9:
