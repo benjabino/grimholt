@@ -1,0 +1,185 @@
+class_name Level extends RefCounted
+## One place: an open moor or a dungeon. Built from its number alone, so every phone in a party gets the same one.
+var W := 128; var H := 128
+var kind := "over"; var area := 0; var def := {}; var lvl := 1; var tier := 0; var sd := 0
+var solid := PackedByteArray(); var img: Image
+var props: Array = []       # [x, y, atlas name, solid, light, flag]
+var chunk := {}             # chunk id -> prop indices
+var packs: Array = []       # {x,y,l,mobs,elite,zone}
+var objs: Array = []        # {k,x,y,...}
+var start := Vector2.ZERO; var hub := Vector2.ZERO; var boss_at := Vector2.ZERO; var door_at := Vector2.ZERO; var door2_at := Vector2.ZERO
+var R := RandomNumberGenerator.new(); var N := FastNoiseLite.new(); var N2 := FastNoiseLite.new()
+var paths: Array = []; var walls := PackedByteArray(); var rooms: Array = []; var bounty := Vector2.ZERO
+func at(x: int, y: int) -> int: return 1 if x < 0 or y < 0 or x >= W or y >= H else solid[y * W + x]
+func clear(p: Vector2, r: float) -> bool:
+	return at(int(floor(p.x - r)), int(floor(p.y - r))) == 0 and at(int(floor(p.x + r)), int(floor(p.y - r))) == 0 and at(int(floor(p.x - r)), int(floor(p.y + r))) == 0 and at(int(floor(p.x + r)), int(floor(p.y + r))) == 0
+func slide(p: Vector2, v: Vector2, r: float) -> Vector2:
+	var n := Vector2(p.x + v.x, p.y); if clear(n, r): p = n
+	n = Vector2(p.x, p.y + v.y); if clear(n, r): p = n
+	return p
+func prop(x: float, y: float, n: String, s := 0, light := 0.0, fl := "") -> void:
+	props.append([x, y, n, s, light, fl])
+	if s: solid[clampi(int(y), 0, H - 1) * W + clampi(int(x), 0, W - 1)] = 1
+func block(x: float, y: float, rx: int, ry: int) -> void:
+	for j in range(-ry, ry + 1): for i in range(-rx, rx + 1): solid[clampi(int(y) + j, 0, H - 1) * W + clampi(int(x) + i, 0, W - 1)] = 1
+func setup(s: int) -> void:
+	sd = s; R.seed = s; N.seed = s; N.frequency = 0.075; N.fractal_octaves = 3; N2.seed = s + 7; N2.frequency = 0.035
+	solid.resize(W * H); img = Image.create(W, H, false, Image.FORMAT_RGBA8)
+static func dseg(p: Vector2, a: Vector2, b: Vector2) -> float: var t := clampf((p - a).dot(b - a) / maxf((b - a).length_squared(), 0.001), 0, 1); return p.distance_to(a + (b - a) * t)
+func dpath(p: Vector2) -> float:
+	var m := 99.0
+	for s in paths: m = minf(m, dseg(p, s[0], s[1]))
+	return m
+func prog(p: Vector2) -> float: return clampf(((p.x - hub.x) + (hub.y - p.y)) / 158.0, 0.0, 1.0)
+func lv_at(p: Vector2) -> int: return int(round(lerpf(def.lv[0], def.lv[1], prog(p)))) + tier * 38 if kind == "over" else lvl
+func lvl_hi() -> int: return (int(def.lv[1]) if kind == "over" else int(def.lv)) + tier * 38
+func zone_at(p: Vector2) -> int: return clampi(int(prog(p) * 3.0), 0, 2)
+func wind(a: Vector2, b: Vector2, n: int, amp: float) -> Vector2:
+	var l := a; var nr := (b - a).normalized().orthogonal()
+	for i in range(1, n + 1):
+		var q := a.lerp(b, i / float(n)); if i < n: q += nr * R.randf_range(-amp, amp)
+		q = q.clamp(Vector2(15, 15), Vector2(W - 15, H - 15)); paths.append([l, q]); l = q
+	return b
+func overworld(i: int, t := 0) -> Level:
+	kind = "over"; area = i; def = D.AREAS[i]; tier = t; setup(def.seed + 1)
+	hub = Vector2(25, 103); start = hub + Vector2(1.5, 2.5); door_at = Vector2(104, 24); var mid := Vector2(64, 64)
+	wind(hub, mid, 4, 13.0); wind(mid, door_at, 4, 13.0); var spots: Array = []
+	for q in [Vector2(28, 58), Vector2(58, 98), Vector2(98, 72), Vector2(66, 26), Vector2(100, 100), Vector2(34, 28)]:
+		var p: Vector2 = q + Vector2(R.randf_range(-6, 6), R.randf_range(-6, 6)); spots.append(p); var near := mid; var bd := 1e9
+		for s in paths: if p.distance_to(s[1]) < bd and p.distance_to(s[1]) > 4: bd = p.distance_to(s[1]); near = s[1]
+		wind(near, p, 3, 7.0)
+	if def.has("dun2"): door2_at = spots[4]
+	bounty = spots[3]
+	var tr: Array = def.trees; var rk: Array = def.rocks
+	for y in H:
+		for x in W:
+			var p := Vector2(x + 0.5, y + 0.5); var dp := dpath(p); var dh := p.distance_to(hub); var edge := mini(mini(x, y), mini(W - 1 - x, H - 1 - y)); var ds := 99.0
+			for s in spots: ds = minf(ds, p.distance_to(s))
+			ds = minf(ds, p.distance_to(door_at)); var n := N.get_noise_2d(x, y); var n2 := N2.get_noise_2d(x + 300, y)
+			var wood := n > 0.13 and dp > 2.6 and dh > 13.5 and ds > 6.5
+			if edge < 11: wood = true
+			var bog := n2 < -0.36 and dp > 4.5 and dh > 17 and ds > 8 and edge > 12 and not wood
+			img.set_pixel(x, y, Color(clampf(1.25 - dp * 0.42, 0, 1) * (0.86 if dh > 9 else 0.4), clampf(1.45 - dh / 7.0, 0, 1), clampf(n2 * 2.6 - (0.30 if area == 0 else 0.0), 0, 0.85), 0.0))
+			if bog: img.set_pixel(x, y, Color(0, 0, 0, clampf((-0.30 - n2) * 9.0, 0.0, 1.0)))
+			if bog and n2 < -0.40: solid[y * W + x] = 2
+			var u := R.randf(); var jx := x + R.randf_range(0.2, 0.8); var jy := y + R.randf_range(0.2, 0.8)
+			if wood:
+				solid[y * W + x] = 1
+				if (x + y * 2) % 3 != 0 or edge < 4:
+					if u < 0.46: prop(jx, jy, tr[R.randi() % tr.size()], 1)
+					elif u < 0.58: prop(jx, jy, rk[R.randi() % rk.size()], 1)
+			elif not bog and dh > 13:
+				if dp > 1.9 and u < 0.010: prop(jx, jy, tr[R.randi() % tr.size()], 1)
+				elif dp > 1.6 and u < 0.019: prop(jx, jy, rk[R.randi() % rk.size()], 1)
+				elif u < 0.0215: prop(jx, jy, ["skulls", "skulls1", "skulls2"][R.randi() % 3])
+				elif dp > 1.2 and u < 0.025: prop(jx, jy, "spike", 1)
+				elif dp > 1.5 and u < 0.029 and x > 40: prop(jx, jy, ["grave1", "grave2", "grave3"][R.randi() % 3], 1)
+				elif u < 0.034: objs.append({"k": "pot", "x": jx, "y": jy, "n": ["urn", "barrel"][R.randi() % 2]})
+	# the hub: a walled yard around one fire. Everything you need is on one screen
+	var pr := func(x: float, y: float, n: String, solid_ := 1, light := 0.0) -> void: prop(hub.x + x, hub.y + y, n, solid_, light)
+	pr.call(0, 0, "campfire", 1, 1.15); pr.call(-5.6, -7.4, "longhouse", 0); block(hub.x - 5.6, hub.y - 7.4, 2, 2); pr.call(-9.0, -1.6, "tent", 0); block(hub.x - 9.0, hub.y - 1.6, 1, 1); pr.call(-1.2, 8.8, "tent", 0); block(hub.x - 1.2, hub.y + 8.8, 1, 1); pr.call(7.6, 3.2, "tent", 0); block(hub.x + 7.6, hub.y + 3.2, 1, 1)
+	for e in [[-3.0, -3.6, "totem"], [-1.0, -5.2, "boxes"], [-4.6, -3.4, "table"], [-6.6, -3.6, "barrel"], [-2.6, -5.9, "barrel"], [-7.2, -4.3, "logs"], [1.4, -6.6, "hides"], [3.2, -7.6, "logs"], [4.4, -3.9, "boxes"], [2.4, -4.5, "barrel"], [6.9, -6.2, "rack"], [8.2, -3.4, "barrel"], [8.0, -1.2, "hay"], [5.4, 0.6, "boxes"], [7.2, 5.6, "hay"], [4.6, 6.6, "cauldron"], [6.4, 1.4, "barrel"], [2.0, 6.6, "table"], [-3.0, 6.8, "boxes"], [-5.6, 2.2, "barrel"], [-7.0, 1.2, "hides"], [-8.0, 3.4, "hay"], [-4.4, 1.2, "urn"], [-6.4, 5.4, "barrel"], [0.6, 7.8, "urn"], [-9.4, 1.4, "logs"], [-3.6, 9.4, "hay"], [3.4, 9.0, "boxes"]]: pr.call(e[0], e[1], e[2])
+	for e in [[-2.6, -1.4], [2.6, 2.0], [6.2, -2.6], [-3.0, 4.0]]: pr.call(e[0], e[1], "brazier", 1, 0.75)
+	for k in 72: # a palisade that follows the grid, open wherever a road goes through
+		var a := k / 72.0 * TAU; var q := hub + Vector2(cos(a), sin(a)) * 12.6; if dpath(q) < 2.9: continue
+		prop(q.x, q.y, "palx" if absf(sin(a)) > absf(cos(a)) else "paly", 1)
+		if k % 9 == 4: prop(q.x - cos(a) * 1.4, q.y - sin(a) * 1.4, "spike", 1)
+	objs.append({"k": "elder", "x": hub.x - 2.0, "y": hub.y - 2.4, "n": "N" + def.elder}); objs.append({"k": "stash", "x": hub.x + 2.8, "y": hub.y - 2.4, "n": "stash"}); objs.append({"k": "smith", "x": hub.x + 5.0, "y": hub.y - 4.9, "n": "Nsmith"}); pr.call(6.6, -4.8, "forge", 1, 0.8)
+	objs.append({"k": "gamb", "x": hub.x - 3.6, "y": hub.y + 3.0, "n": "Ngamb"}); pr.call(-5.6, 4.2, "wagon", 0); block(hub.x - 5.6, hub.y + 4.2, 1, 0); objs.append({"k": "flag", "x": hub.x + 4.4, "y": hub.y + 1.6, "n": "flag"}); objs.append({"k": "gate", "x": hub.x - 6.4, "y": hub.y - 0.8, "n": "gate"}); start = hub + Vector2(1.7, 1.7)
+	for y in range(int(hub.y) - 13, int(hub.y) + 14): # trodden mud, with stone only where feet need it
+		for x in range(int(hub.x) - 13, int(hub.x) + 14):
+			var p := Vector2(x + 0.5, y + 0.5); var dh := p.distance_to(hub); if dh > 13.0: continue
+			var c := img.get_pixel(x, y); var nz := N.get_noise_2d(x * 3.1, y * 3.1); c.g = clampf(1.05 - dh / 5.2 + nz * 0.9, 0, 1); if dpath(p) < 1.3 and dh < 11: c.g = maxf(c.g, 0.62 + nz * 0.5)
+			c.r = clampf(0.95 - maxf(0.0, dh - 9.0) * 0.25 + nz * 0.5, 0, 1); c.b = 0.0; c.a = 0.0; img.set_pixel(x, y, c)
+	# doors
+	prop(door_at.x, door_at.y, def.dun.ent, 0); block(door_at.x - 1, door_at.y - 1, 1, 1); objs.append({"k": "door", "x": door_at.x + 1.4, "y": door_at.y + 1.4, "n": "", "to": 1})
+	if def.has("dun2"): prop(door2_at.x, door2_at.y, def.dun2.ent, 0); block(door2_at.x - 1, door2_at.y - 1, 1, 1); objs.append({"k": "door", "x": door2_at.x + 1.4, "y": door2_at.y + 1.4, "n": "", "to": 2})
+	for j in spots.size():
+		var s: Vector2 = spots[j]
+		for m in 5: var a := R.randf() * TAU; var q := s + Vector2(cos(a), sin(a)) * R.randf_range(2.5, 5.0); prop(q.x, q.y, ["grave1", "spike", "skulls", "brazier", "grave3"][m], 0 if m == 2 else 1, 0.8 if m == 3 else 0.0)
+		if j != 4 or not def.has("dun2"): objs.append({"k": "rune", "x": s.x, "y": s.y, "n": def.rune})
+	for k in 12: var q := spot(); objs.append({"k": "rune", "x": q.x, "y": q.y, "n": def.rune})
+	for k in 13: var q := spot(); objs.append({"k": "chest", "x": q.x, "y": q.y, "n": "chest"})
+	for s in spots: packs.append(mkpack(s + Vector2(2, 1), R.randf() < 0.5))
+	for k in 62:
+		var q := spot(); if q.distance_to(hub) > 17: packs.append(mkpack(q, R.randf() < 0.16))
+	return done()
+func spot() -> Vector2:
+	for k in 400:
+		var q := Vector2(R.randf_range(13, W - 13), R.randf_range(13, H - 13))
+		if at(int(q.x), int(q.y)) == 0 and q.distance_to(hub) > 16 and dpath(q) < 13 and clear(q, 0.9): return q
+	return hub + Vector2(18, 0)
+func mkpack(p: Vector2, el: bool) -> Dictionary:
+	var ms: Array = def.mobs if kind == "over" else def.mobs; var m: int = ms[R.randi() % ms.size()]; var n := R.randi_range(4, 7); var l: Array = []
+	if m == 7: n = R.randi_range(8, 13)
+	if m == 4: n = R.randi_range(1, 3)
+	if m == 3: n = 1
+	for i in n: l.append(m)
+	if m in [0, 3, 4] or R.randf() < 0.3: for i in R.randi_range(1, 3): l.append(ms[R.randi() % ms.size()])
+	return {"x": p.x, "y": p.y, "l": lv_at(p), "mobs": l, "elite": el, "zone": zone_at(p), "seed": R.randi(), "t": 0.0}
+func dungeon(i: int, which: int, seed_: int, t := 0) -> Level:
+	kind = "dun"; area = i; def = D.AREAS[i]["dun" if which == 1 else "dun2"]; tier = t; W = 112; H = 112; setup(seed_); lvl = def.lv + t * 38
+	solid.fill(1); var p := Vector2(16, 94); var cave: bool = def.st == 1; var horiz := true; rooms = [Rect2i(11, 89, 11, 11)]; var n := 0
+	while n < 40:
+		n += 1; var last: Rect2i = rooms[-1]; var c := Vector2(last.get_center()); var step := R.randi_range(17, 21); var q := c + (Vector2(step, R.randi_range(-3, 3)) if horiz else Vector2(R.randi_range(-3, 3), -step)); horiz = not horiz if R.randf() < 0.75 else horiz
+		if q.x > W - 14 or q.y < 14:
+			if c.x > W - 34 and c.y < 34: break
+			q = c + (Vector2(0, -step) if q.x > W - 14 else Vector2(step, 0))
+			if q.x > W - 12 or q.y < 12: break
+		q = q.clamp(Vector2(13, 13), Vector2(W - 13, H - 13)); var s := Vector2i(R.randi_range(9, 13), R.randi_range(9, 13)); rooms.append(Rect2i(Vector2i(q) - s / 2, s)); hall(c, q)
+	var lb: Rect2i = rooms[-1]; var bc := lb.get_center(); bc = bc.clamp(Vector2i(13, 13), Vector2i(W - 14, H - 14)); rooms[-1] = Rect2i(bc - Vector2i(9, 9), Vector2i(19, 19)); boss_at = Vector2(bc) + Vector2(0.5, 0.5); var main := rooms.size()
+	for k in range(1, main - 1):
+		if R.randf() < 0.55:
+			var c := Vector2((rooms[k] as Rect2i).get_center()); var q := c + ([Vector2(-1, -1), Vector2(1, 1)][R.randi() % 2] as Vector2) * R.randi_range(12, 15); var s := Vector2i(7, 7); var rr := Rect2i(Vector2i(q) - s / 2, s); var ok := rr.position.x > 4 and rr.position.y > 4 and rr.end.x < W - 4 and rr.end.y < H - 4
+			for o in rooms: if (o as Rect2i).grow(4).intersects(rr): ok = false
+			if ok: rooms.append(rr); hall(c, q, 1)
+	for r in rooms:
+		for y in range(r.position.y, r.end.y):
+			for x in range(r.position.x, r.end.x):
+				if cave:
+					var u := Vector2((x + 0.5 - r.position.x) / r.size.x * 2 - 1, (y + 0.5 - r.position.y) / r.size.y * 2 - 1)
+					if u.length() > 1.12 + N.get_noise_2d(x * 2.0, y * 2.0) * 0.6: continue
+				solid[y * W + x] = 0
+	if cave: # knock the corners off
+		for k in 2:
+			var c := solid.duplicate()
+			for y in range(2, H - 2): for x in range(2, W - 2):
+				var w := 0
+				for j in range(-1, 2): for h in range(-1, 2): w += solid[(y + j) * W + x + h]
+				if w >= 6: c[y * W + x] = 1
+				elif w <= 3: c[y * W + x] = 0
+			solid = c
+	start = Vector2((rooms[0] as Rect2i).get_center()) + Vector2(0.5, 0.5); hub = Vector2(-99, -99); walls.resize(W * H)
+	for y in H: for x in W:
+		img.set_pixel(x, y, Color(0, 0, clampf(N2.get_noise_2d(x * 3, y * 3) * 2.2, 0, 0.75) if cave else 0.0, 0))
+		if solid[y * W + x] == 0: continue
+		var back := at(x + 1, y) == 0 or at(x, y + 1) == 0 or at(x + 1, y + 1) == 0; var front := at(x - 1, y) == 0 or at(x, y - 1) == 0 or at(x - 1, y - 1) == 0
+		if back: var u := R.randf(); walls[y * W + x] = 1 + ([0, 7, 8][R.randi() % 3] if u < 0.62 else 6 if (x + y) % 5 == 0 else 1 if u < 0.70 else 2 if u < 0.78 else 3 if u < 0.83 else 4 if u < 0.89 else 5) if not cave else 1 + (0 if u < 0.5 else 2 if u < 0.9 else 1)
+		elif front: walls[y * W + x] = 11 + R.randi() % (2 if cave else 3)
+	for k in rooms.size():
+		var r: Rect2i = rooms[k]; var c := Vector2(r.get_center()) + Vector2(0.5, 0.5); var boss := k == main - 1
+		var cs := [Vector2(r.position) + Vector2(1.5, 1.5), Vector2(r.end.x - 1.5, r.position.y + 1.5), Vector2(r.position.x + 1.5, r.end.y - 1.5), Vector2(r.end) - Vector2(1.5, 1.5)]
+		for j in 4: if at(int(cs[j].x), int(cs[j].y)) == 0 and (boss or (j + k) % 2 == 0 or k == 0): prop(cs[j].x, cs[j].y, "brazier", 1, 1.0)
+		if r.size.x >= 11 and not cave and not boss: for v in [Vector2(-3, -3), Vector2(3, -3), Vector2(-3, 3), Vector2(3, 3)]: prop(c.x + v.x, c.y + v.y, "pillar", 1)
+		if boss: for v in [Vector2(-6, -6), Vector2(6, -6), Vector2(-6, 0), Vector2(0, -6)]: prop(c.x + v.x, c.y + v.y, "pillar" if not cave else "rock2", 1)
+		for j in R.randi_range(3, 7):
+			var q := Vector2(R.randf_range(r.position.x + 0.8, r.end.x - 0.8), R.randf_range(r.position.y + 0.8, r.end.y - 0.8))
+			if at(int(q.x), int(q.y)) or q.distance_to(c) < 2.2 or k == 0: continue
+			var u := R.randf()
+			if u < 0.45: objs.append({"k": "pot", "x": q.x, "y": q.y, "n": ["urn", "barrel"][R.randi() % 2]})
+			elif u < 0.65: prop(q.x, q.y, ["skulls", "skulls1", "skulls2"][R.randi() % 3])
+			elif u < 0.8 and not cave: prop(q.x, q.y, "sarc", 1)
+			elif cave: prop(q.x, q.y, "rock2", 1)
+		if k >= main: objs.append({"k": "chest", "x": c.x, "y": c.y, "n": "chest", "good": 1}); packs.append(mkpack(c + Vector2(1, 1), true))
+		elif k > 0 and not boss: packs.append(mkpack(c, k % 3 == 2)); if r.size.x * r.size.y > 110: packs.append(mkpack(c + Vector2(2, -2), false))
+	objs.append({"k": "exit", "x": start.x - 3.0, "y": start.y + 1.0, "n": "gate"})
+	return done()
+func hall(a: Vector2, b: Vector2, w := 2) -> void:
+	var c := Vector2(b.x, a.y) if R.randf() < 0.5 else Vector2(a.x, b.y)
+	for s in [[a, c], [c, b]]:
+		var n := int(s[0].distance_to(s[1])) + 1
+		for i in n + 1: var p: Vector2 = s[0].lerp(s[1], i / float(n)); for y in range(-w + 1, w): for x in range(-w + 1, w): solid[clampi(int(p.y) + y, 3, H - 4) * W + clampi(int(p.x) + x, 3, W - 4)] = 0
+func done() -> Level:
+	for i in props.size(): var p: Array = props[i]; var k := int(p[1] / 8.0) * 64 + int(p[0] / 8.0); if not chunk.has(k): chunk[k] = PackedInt32Array(); 
+	for i in props.size(): var p: Array = props[i]; var k := int(p[1] / 8.0) * 64 + int(p[0] / 8.0); var c: PackedInt32Array = chunk[k]; c.append(i); chunk[k] = c
+	return self

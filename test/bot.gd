@@ -1,0 +1,228 @@
+extends Node
+## Test robot. --test=shots|play|perf|net  ; never shipped.
+var m; var w; var ui; var t := 0.0; var step := 0; var out := "/tmp/shots/"; var mode := ""; var log_t := 0.0; var path: Array = []; var stuck := 0.0; var lp := Vector2.ZERO; var f0 := 0; var tt := 0.0; var worst := 0.0; var goal := Vector2.ZERO; var ev: Array = []; var lastl := 0; var dun := false; var deaths := 0; var sim := 0.0; var avoid := {}; var prof := [0, 0, 0, 0]
+func _ready() -> void:
+	m = get_parent(); w = m.w; ui = m.ui; mode = m.arg.test; P.persist = false; m.bot = true; out = str(m.arg.get("out", out)); DirAccess.make_dir_recursive_absolute(out.get_base_dir())
+	P.d = P.fresh(); seed(7); w.R.seed = 7; P.rng.seed = 7
+	w.died.connect(func(): deaths += 1)
+	if mode == "play": m.w.vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
+func shot(n: String) -> void:
+	if DisplayServer.get_name() == "headless": return
+	await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png(out + n + ".png"); print("shot ", n)
+func gear(l: int) -> void:
+	var h := P.cur(); h.l = l; h.sp = l + 1; h.xp = D.need(l) * 0.6
+	for k in D.SLOTS: h.eq[k] = P.relic(l) if k == "relic" else P.roll(l, 2 if k != "weapon" else 3, h.cls, k, D.CLS[h.cls].w[int(m.arg.get("wi", "0"))] if k == "weapon" else "")
+	for b in [int(m.arg.get("br", "0")), 1, 2]: for r in 5: for i in 9: P.learn(h, b, i)
+	for i in 14: h.bag.append(P.roll(l, [0, 1, 1, 2, 3, 4][i % 6], h.cls if i % 5 else ""))
+	P.d.gold = 48210; h.wl = {D.CLS[h.cls].w[0]: [7, 40.0], D.CLS[h.cls].w[1]: [3, 12.0]}; w.refresh(); w.me.hp = w.S.maxhp
+func _process(dt: float) -> void:
+	t += dt
+	match mode:
+		"shots": shots()
+		"play": play(dt)
+		"perf": perf(dt)
+		"net": netrun()
+		"mmo": mmo()
+		"moves": moves()
+		"ci": ci()
+func nearest(r: float):
+	var b = null; var bd := r
+	for id in w.mobs:
+		var q: float = w.mobs[id].p.distance_to(w.me.p)
+		if q < bd: bd = q; b = w.mobs[id]
+	return b
+func shots() -> void:
+	set_process(false); await get_tree().create_timer(0.5).timeout
+	var c: String = m.arg.get("cls", "warrior"); var ar := int(m.arg.get("area", "0"))
+	for q in [["Sigrun", "archer", 14], ["Hallvard", "sorcerer", 22], ["Ragna", "rogue", 9], ["Torvald", "warrior", 31]]: P.create(q[1], q[0]); P.cur().l = q[2]
+	P.d.cur = 3; m.seat(); await get_tree().create_timer(0.6).timeout; await shot("title0"); P.d.heroes.clear(); P.d.cur = -1; ui.scr = "create"; ui.pick = c; await get_tree().create_timer(0.3).timeout; await shot("create")
+	P.create(c, "Torvald"); m.start_game(); w.H.open = 4; gear([6, 14, 24, 34][ar]); if ar: w.H.area = ar; m.go_area(ar)
+	await get_tree().create_timer(1.6).timeout; await shot("hub%d" % ar)
+	for s in ["bag", "tree", "tasks", "shop", "gamble", "stash", "map", "party", "menu", "filter"]:
+		if m.arg.has("noui"): break
+		ui.open(s); if s in ["bag", "shop"]: ui.sel = w.H.bag[4]; ui.sel_from = "bag"
+		if s == "gamble": ui.won = w.H.bag[3]; ui.won_t = 2.0
+		await get_tree().create_timer(0.25).timeout; await shot("ui_" + s)
+	ui.open(""); for i in 3: w.H.tasks[str(ar)] = {"0": 7, "1": 12, "3": 1}
+	var pk: Array = w.L.packs.filter(func(p): return p.mobs.size() > 5 and Vector2(p.x, p.y).distance_to(w.L.hub) > 25); w.me.p = Vector2(pk[0].x, pk[0].y) + Vector2(-2, 2)
+	for i in 14: await get_tree().create_timer(0.22).timeout; await shot("fight%d_%02d" % [ar, i])
+	w.fury = 1.0; w.unleash(); await get_tree().create_timer(0.8).timeout; await shot("ult%d" % ar)
+	w.H["bd"] = 1; w.H.tasks[str(ar)] = {"0": 99, "1": 99, "2": 99, "3": 99, "4": 99, "5": 99}; m.go_dungeon(1); await get_tree().create_timer(1.2).timeout; await shot("dun%d_a" % ar)
+	var q: Dictionary = w.L.packs[1]; w.me.p = Vector2(q.x - 2, q.y + 1); for i in 5: await get_tree().create_timer(0.25).timeout; await shot("dun%d_b%d" % [ar, i])
+	w.me.p = w.L.boss_at + Vector2(-3, 3); w.me.hp = w.S.maxhp; for i in 9: w.me.hp = w.S.maxhp; await get_tree().create_timer(0.35).timeout; await shot("boss%d_%d" % [ar, i])
+	print("DONE"); get_tree().quit()
+func netrun() -> void:
+	set_process(false); var who: String = m.arg.role; P.create("warrior" if who == "host" else "archer", who.capitalize()); m.start_game(); gear(8); m.start_net()
+	if who == "host": m.net.listen(7787, int(m.arg.get("n", "2")))
+	else: await get_tree().create_timer(1.0).timeout; m.net.dial("127.0.0.1", 7787, int(m.arg.get("n", "2")))
+	var q := 0.0
+	while not (m.net and m.net.settled) and q < 20: await get_tree().create_timer(0.2).timeout; q += 0.2
+	print("NET ", who, " settled ", m.net != null, " host=", m.net.is_host() if m.net else "?", " party ", w.party())
+	await get_tree().create_timer(2.0).timeout; var pk: Dictionary = w.L.packs[8]; w.me.p = Vector2(pk.x, pk.y) + Vector2(-2, 2); w.L.start = w.me.p
+	for i in 12:
+		await get_tree().create_timer(1.0).timeout; w.me.hp = w.S.maxhp; if i == 3: await shot("net_" + who)
+		if i % 4 == 3: var o = w.others.values()[0] if w.others.size() else {}; print("NET %s t%d zone %s mobs %d kills %d loot %d other hp %s at %s an %s tasks %s bytes %d" % [who, i, w.L.def.n, w.mobs.size(), w.kills, w.loot.size(), o.get("hp"), o.get("p"), o.get("an"), w.H.xp, m.net.bytes if m.net else -1])
+	if who == "host": w.H.tasks["0"] = {"0": 99, "1": 99, "2": 99, "3": 99, "4": 99}; m.go_dungeon(1)
+	await get_tree().create_timer(3.0).timeout; print("NET ", who, " now in ", w.L.def.n, " walls hash ", hash(w.L.walls), " party ", w.party())
+	if who == "guest": m.party_leave(); print("NET guest left, party ", w.party(), " playing on ", w.L != null)
+	await get_tree().create_timer(2.5).timeout; print("NET ", who, " end party ", w.party(), " net ", m.net != null); get_tree().quit()
+func mmo() -> void: # --role=0..3 : strangers on one moor
+	set_process(false); var r := int(m.arg.role); P.create(["warrior", "archer", "sorcerer", "rogue"][r % 4], ["Alf", "Brand", "Cilla", "Dag"][r % 4]); m.start_game(); gear(6); P.d.gold = 1000 * (r + 1); await get_tree().create_timer(3.0).timeout
+	var say := func(x: String): print("MMO ", r, " ", x)
+	say.call("in copy %d as %d, sees %d others: %s" % [m.shard.room, m.shard.id, w.others.size(), w.others.values().map(func(o): return o.n)])
+	var pk: Dictionary = w.L.packs[8]; w.L.start = Vector2(pk.x, pk.y) + Vector2(-2, 2); w.me.p = w.L.start
+	for i in 10: await get_tree().create_timer(1.0).timeout; w.me.hp = w.S.maxhp; if i % 3 == 0: say.call("t%d mobs %d mine %d kills %d ids %s" % [i, w.mobs.size(), w.mobs.values().filter(func(q): return q.own == 0).size(), w.kills, str(w.mobs.keys().slice(0, 3))])
+	w.paused = true; w.me.p = w.L.hub + Vector2(1.5 + r * 0.5, 2.0); await get_tree().create_timer(1.5).timeout
+	if r == 0:
+		var k: int = -1; for id in w.others: if w.others[id].n == "Brand": k = id
+		m.invite_player(k); await get_tree().create_timer(4.0).timeout; say.call("party %d friend %s" % [w.party(), w.friend(k)])
+		ui.trade = {"id": k, "n": "Brand", "st": "wait", "t": 0.0}; m.shard.to(k, {"k": "tr", "s": "ask", "n": "Alf"}); await get_tree().create_timer(1.5).timeout; var it: Dictionary = w.H.bag[0]; say.call("trade screen %s, gives %s and 300 gold" % [ui.scr, it.n]); w.H.bag.erase(it); ui.trade.mine.append(it); ui.trade.gold = 300; ui.put_out(); await get_tree().create_timer(1.0).timeout
+		ui.trade.l1 = true; m.shard.to(k, {"k": "tr", "s": "lock", "v": true}); await get_tree().create_timer(1.5).timeout; ui.trade.o1 = true; m.shard.to(k, {"k": "tr", "s": "ok"}); ui.trade_try(); await get_tree().create_timer(1.5).timeout; say.call("after: gold %d bag %d trade open %s" % [P.d.gold, w.H.bag.size(), ui.trade.size() > 0])
+		w.H.tasks["0"] = {"0": 99, "1": 99, "2": 99, "3": 99, "4": 99}; m.go_dungeon(1); await get_tree().create_timer(3.0).timeout; say.call("dungeon %s party %d sees %d" % [w.L.def.n, w.party(), w.others.size()]); m.go_area(0); await get_tree().create_timer(4.0).timeout; say.call("back on %s copy %d, sees %d" % [w.L.def.n, m.shard.room, w.others.size()])
+	elif r == 1:
+		await get_tree().create_timer(1.0).timeout; say.call("asked: %s" % str(ui.ask)); if ui.ask.size(): m.join_code(ui.ask.code); ui.ask = {}
+		await get_tree().create_timer(3.4).timeout; say.call("trade wish: %s" % str(ui.trade.get("st"))); if ui.trade.size(): ui.trade.st = "on"; m.shard.to(ui.trade.id, {"k": "tr", "s": "yes", "n": "Brand"}); ui.open("trade")
+		await get_tree().create_timer(2.0).timeout; if ui.trade.size(): say.call("offered %d items, %d gold" % [ui.trade.their.size(), ui.trade.tgold]); ui.trade.l1 = true; m.shard.to(ui.trade.id, {"k": "tr", "s": "lock", "v": true})
+		await get_tree().create_timer(1.6).timeout; if ui.trade.size(): ui.trade.o1 = true; m.shard.to(ui.trade.id, {"k": "tr", "s": "ok"}); ui.trade_try()
+		await get_tree().create_timer(1.0).timeout; say.call("after: gold %d bag %d" % [P.d.gold, w.H.bag.size()]); await get_tree().create_timer(3.0).timeout; say.call("followed into %s, party %d" % [w.L.def.n, w.party()]); await get_tree().create_timer(5.0).timeout; say.call("and back on %s copy %d sees %d" % [w.L.def.n, m.shard.room, w.others.size()])
+	else: await get_tree().create_timer(12.0).timeout; say.call("still here with %d others, sent %d KB" % [w.others.size(), m.shard.bytes / 1024])
+	get_tree().quit()
+func ci() -> void: # every class, every screen, every ability, a dungeon and its boss. Prints CI OK at the end
+	set_process(false); await get_tree().create_timer(0.3).timeout; var n := 0
+	for cls in D.CLS:
+		P.create(cls, "Check"); m.start_game(); gear(12); w.H.open = 4; await get_tree().create_timer(0.2).timeout
+		for s in ["bag", "tree", "tasks", "shop", "gamble", "stash", "map", "party", "menu", "filter", ""]:
+			ui.open(s)
+			if s in ["bag", "shop", "stash"]: ui.sel = w.H.bag[2]; ui.sel_from = "bag"
+			ui.queue_redraw(); await get_tree().process_frame; await get_tree().process_frame
+		w.H.tasks["0"] = {"0": 99, "1": 99, "2": 99, "3": 99, "4": 99}; m.go_dungeon(1); await get_tree().create_timer(0.2).timeout; w.me.p = w.L.boss_at + Vector2(-2, 2)
+		for br in 3:
+			for x in D.TREE[cls][br].x:
+				if x[0] == "s": w.me.hp = w.S.maxhp; w.cast_at(x[1], 5, w.me.p, w.me.p + Vector2(1.5, -1), 0.4); n += 1; await get_tree().create_timer(0.12).timeout
+		w.fury = 1.0; w.unleash()
+		for k in 90:
+			w.me.hp = w.S.maxhp; w.sim(1.0 / 30.0); w.effects(1.0 / 30.0)
+			if k % 10 == 0: await get_tree().process_frame
+		m.go_area(0); await get_tree().create_timer(0.1).timeout; m.to_title(); await get_tree().process_frame
+	print("CI OK ", n, " abilities"); get_tree().quit()
+func moves() -> void: # film every blow: --only=harvest,skull  or all
+	set_process(false); await get_tree().create_timer(0.3).timeout; var only: Array = str(m.arg.get("only", "")).split(",", false); ui.visible = false
+	var l: Array = []; for cls in D.CLS: for br in 3: for x in D.TREE[cls][br].x: if x[0] == "s": l.append([cls, x[1], D.TREE[cls][br].w.left(1), D.TREE[cls][br].el])
+	for cls in D.CLS: for wk in D.CLS[cls].w: l.append([cls, "w_" + wk, wk, 0])
+	for cls in D.CLS: l.append([cls, "ult_" + cls, D.CLS[cls].w[0], 0])
+	for q in l:
+		if only.size() and not only.has(q[1]): continue
+		P.d.heroes.clear(); P.create(q[0], "Film"); m.start_game(); var h := P.cur(); h.l = 12; h.eq["weapon"] = P.roll(12, 2, q[0], "weapon", q[2]); h.bar = []; w.refresh(); w.H.area = 0
+		for k in w.L.packs: k.t = 9999.0
+		w.mobs.clear(); w.streak = 0; var at: Vector2 = w.L.hub + Vector2(0, 0)
+		for tr in 400: at = Vector2(w.R.randf_range(20, 108), w.R.randf_range(20, 108)); if at.distance_to(w.L.hub) > 24 and range(24).all(func(i): return w.L.clear(at + Vector2.from_angle(i * 0.262) * (1.0 + (i % 4) * 1.4), 0.5)): break
+		w.me.p = at; w.camf = World.iso(at) - w.vs / 2; w.me.dir = 1; w.stick = Vector2.ZERO; w.auto_on = false; w.paused = false; await get_tree().create_timer(0.15).timeout
+		var far: float = 3.2 if q[2] in ["s", "a", "d", "c"] else 4.4
+		for i in 14: var p: Vector2 = at + Vector2(far * 0.62, -far * 0.30) + Vector2.from_angle(i * 2.4) * 0.52 * sqrt(i); var mb: Object = w.spawn([0, 0, 1, 2, 0, 1][i % 6], p, 12); mb.awake = true; mb.mhp *= 0.62; mb.hp = mb.mhp; mb.cd = 99.0; mb.born = -9.0
+		await get_tree().create_timer(0.1).timeout; w.me.hp = w.S.maxhp * 5; w.me.inv = 99.0; var tg: Vector2 = at + Vector2(far * 0.62, -far * 0.30); var tw := Time.get_ticks_msec(); w.me.cd = 99.0
+		if q[1].begins_with("w_"): w.swing(tg, 0.4); w.later.append([0.17, func(): var t2 = w.target(9.0); w.basic(t2)])
+		elif q[1].begins_with("ult_"): w.fury = 1.0; w.unleash()
+		else: w.swing(tg, 0.34); w.cast_at(q[1], 3, w.me.p, tg, 1.0)
+		var im: Array = []; var n := 8 if not q[1].begins_with("ult_") else 10; var step_: float = {"w": 0.06, "z": 0.3}.get("w" if q[1].begins_with("w_") else "z" if D.SK.has(q[1]) and D.SK[q[1]].a in ["zone", "whirl", "orbit", "summon"] else "", 0.11 if n == 8 else 0.24)
+		for i in n:
+			var goal_t: float = (i + 1) * step_; var acc := 0.0
+			while acc < step_: await get_tree().process_frame; acc += minf(get_process_delta_time(), 0.05)
+			await RenderingServer.frame_post_draw; var g := get_viewport().get_texture().get_image(); var c := Vector2i(g.get_width() / 2, g.get_height() / 2); im.append(g.get_region(Rect2i(c.x - 340, c.y - 330, 900, 580)))
+		var o := Image.create(900 * (n / 2), 1160, false, im[0].get_format()); for i in n: o.blit_rect(im[i], Rect2i(0, 0, 900, 580), Vector2i((i % (n / 2)) * 900, (i / (n / 2)) * 580))
+		o.save_png(out + "mv_" + q[1] + ".png"); print("MOVE ", q[1], " left ", w.mobs.size(), " kills ", w.kills)
+	get_tree().quit()
+func perf(dt: float) -> void:
+	if step == 0: step = 1; P.create(m.arg.get("cls", "sorcerer"), "Bot"); m.start_game(); gear(20); w.H.eq.weapon.l = 20; t = 0.0
+	if step == 1 and t > 1.0: step = 2; w.me.p = w.L.spot(); var o: Vector2 = w.me.p; w.L.packs.clear(); for i in 70: var q := o + Vector2.from_angle(i) * (2.0 + i * 0.1); if w.L.clear(q, 0.4): var b = w.spawn(i % 8, q, 30); b.awake = true; b.mhp *= 30; b.hp = b.mhp
+	if step == 2 and t > 2.0:
+		w.me.hp = w.S.maxhp; f0 += 1; var a := Time.get_ticks_usec(); w.sim(0.016); tt += Time.get_ticks_usec() - a; worst = maxf(worst, Time.get_ticks_usec() - a)
+		if t > 8.0: print("PERF sim avg %.2f ms worst %.2f, frame %.1f ms, mobs %d fx %d parts %d" % [tt / f0 / 1000.0, worst / 1000.0, 6000.0 / f0, w.mobs.size(), w.fxs.size(), w.pp.size()]); get_tree().quit()
+# ------------------------------------------------ plays the real rules, many times faster
+func play(_dt: float) -> void:
+	if step == 0: step = 1; P.create(m.arg.get("cls", "warrior"), "Bot"); m.start_game(); w.set_process(false); w.auto_on = true
+	for k in 40: tick(1.0 / 30.0); if step == 9: return
+func tick(dt: float) -> void:
+	sim += dt; w.T += dt; w.stop = 0.0; w.slowmo = 0.0; w.fxs.clear(); var a0 := Time.get_ticks_usec(); w.sim(dt); prof[0] += Time.get_ticks_usec() - a0; prof[3] += 1; if prof[3] == 3000: print("PROF sim %.2f eff %.2f brain %.2f per tick; mobs %d" % [prof[0] / 3e6, prof[1] / 3e6, prof[2] / 3e6, w.mobs.size()])
+	if int(sim * 4) != int((sim - dt) * 4): var a1 := Time.get_ticks_usec(); w.effects(0.25); var a2 := Time.get_ticks_usec(); brain(); stall(); prof[1] += a2 - a1; prof[2] += Time.get_ticks_usec() - a2
+	if int(w.H.l) != lastl: lastl = int(w.H.l); print("%5.1f min  level %d  area %d%s  gold %d  dps %d  hp %d  deaths %d  %s  hits/draugr %.1f" % [sim / 60.0, lastl, w.L.area, " dungeon" if w.L.kind == "dun" else "", P.d.gold, P.dps(w.H), w.S.maxhp, deaths, w.S.w + str(w.S.ml), D.hp_at(w.H.l) * 1.25 / (w.S.wd * D.WPN[w.S.w].m)])
+	if sim > float(m.arg.get("min", "240")) * 60.0: fin("time up")
+var lk := 0; var ls := 0.0; var hugs := 0
+func stall() -> void:
+	if w.kills != lk: lk = w.kills; ls = sim; return
+	if sim - ls > 25.0:
+		ls = sim; avoid[goal] = 60.0; var g: Vector2 = goal if goal != Vector2.ZERO and goal.distance_to(w.me.p) < 30 else w.me.p # the robot is hugging a wall: lift it over
+		for k in 60: var q: Vector2 = g + Vector2.from_angle(w.R.randf() * TAU) * w.R.randf_range(0.5, 5.0); if w.L.clear(q, 0.4): w.me.p = q; break
+		goal = Vector2.ZERO; path = []; hugs += 1
+func fin(s: String) -> void: print("HUGS ", hugs); print("END %s at %.0f min, level %d, area %d, kills %d, deaths %d, gold %d" % [s, sim / 60.0, w.H.l, w.H.area, w.H.kills, deaths, P.d.gold]); step = 9; get_tree().quit()
+func brain() -> void:
+	var H: Dictionary = w.H; var a := int(H.area)
+	while H.sp > 0:
+		var ok := false; var o := [int(m.arg.get("br", "0")), 1, 2]
+		for b in o: for i in 9: if not ok and P.learn(H, b, i): ok = true
+		if not ok: break
+	if H.bag.size() > 12:
+		ui.best(); for it in H.bag.duplicate(): if it.r <= 2: P.d.gold += P.price(it); H.bag.erase(it)
+		if H.bag.size() > 12: H.bag = H.bag.slice(0, 4)
+	w.refresh(); if w.me.hp <= 0: w.stick = Vector2.ZERO; return
+	if w.me.hp < w.S.maxhp * 0.45: w.drink()
+	if w.fury >= 1.0 and w.mobs.size() > 3: w.unleash()
+	for e in w.teles: if e.p.distance_to(w.me.p) < e.r + 0.3 and e.dur - e.t < 0.35 and e.v > 0: w.stick = World.iso((w.me.p - e.p).normalized() + Vector2(0.01, 0)).normalized(); w.roll(); break
+	if not H.tasks.has(str(a)): H.tasks[str(a)] = {}
+	var tk: Dictionary = H.tasks[str(a)]; var act := 0; for k in tk: if tk[k] < D.TASKS[a][int(k)][2]: act += 1
+	for i in 8: if act < 3 and not tk.has(str(i)): tk[str(i)] = 0; act += 1
+	var bd: bool = H.has("bd%d_%d" % [a, int(H.tier)])
+	if w.L.kind == "dun":
+		if bd and w.bosses_alive.is_empty(): dun = false; m.go_area(a, false); return
+		goal = w.L.boss_at
+	else:
+		if ui.done_n(a) >= 5 and bd:
+			if a == 3: fin("beat the game"); return
+			print("%5.1f min  finished %s at level %d" % [sim / 60.0, D.AREAS[a].n, H.l]); H.area = a + 1; H.open = a + 2; m.go_area(a + 1); return
+		if ui.done_n(a) >= 5 and H.l >= D.AREAS[a].dun.lv - 2: m.go_dungeon(1); return
+	var foe = nearest(8.0)
+	if foe and (w.sees(w.me.p, foe.p) or foe.p.distance_to(w.me.p) < 2):
+		var d: float = foe.p.distance_to(w.me.p); var r: float = D.WPN[w.S.w].r
+		for o in w.L.objs: if o.k == "rune" and not o.has("gone") and Vector2(o.x, o.y).distance_to(w.me.p) < 1.7: w.quest_rune(o)
+		if r > 3 and d < 3.2: w.stick = World.iso((w.me.p - foe.p).normalized()).normalized()
+		elif d > r * 0.8: w.stick = World.iso((foe.p - w.me.p).normalized()).normalized()
+		else: w.stick = Vector2.ZERO
+		return
+	if w.L.kind == "over": pick()
+	walk()
+func pick() -> void:
+	if goal != Vector2.ZERO and goal.distance_to(w.me.p) > 2.0 and not avoid.has(goal): return
+	var want: float = clampf((w.H.l - w.L.def.lv[0]) / float(w.L.def.lv[1] - w.L.def.lv[0]), 0.0, 1.0); var b := 1e9
+	for p in w.L.packs: if p.t <= 0.0: var q := Vector2(p.x, p.y); var c: float = q.distance_to(w.me.p) + absf(w.L.prog(q) - want) * 90.0 + avoid.get(q, 0.0); if c < b and q.distance_to(w.me.p) > 2: b = c; goal = q
+	for o in w.L.objs:
+		if o.k in ["rune", "chest"] and not o.has("gone") and not o.has("open"):
+			var q := Vector2(o.x, o.y)
+			if q.distance_to(w.me.p) < 1.7 and o.k == "rune":
+				w.quest_rune(o)
+			elif q.distance_to(w.me.p) < 14 and avoid.get(q, 0) < 1:
+				goal = q
+	path = []
+func walk() -> void:
+	if path.is_empty() or w.me.p.distance_to(path[-1]) > 60 or (path[-1] as Vector2).distance_to(goal) > 2.5: path = route(w.me.p, goal)
+	if path.is_empty(): avoid[goal] = 500.0; goal = Vector2.ZERO; return
+	while path.size() > 1 and w.me.p.distance_to(path[0]) < 0.9: path.pop_front()
+	w.stick = World.iso((path[0] - w.me.p).normalized()).normalized()
+	if w.me.p.distance_to(lp) < 0.15:
+		stuck += 0.25
+		if stuck > 1.5:
+			w.roll()
+			path = []
+			stuck = 0
+			if randf() < 0.3:
+				avoid[goal] = 500.0
+				goal = Vector2.ZERO
+	else:
+		stuck = 0
+	lp = w.me.p
+func route(a: Vector2, b: Vector2) -> Array:
+	var W: int = w.L.W; var from := {}; var q := [int(b.y) * W + int(b.x)]; from[q[0]] = -1; var g := int(a.y) * W + int(a.x); var h := 0
+	while h < q.size():
+		var i: int = q[h]; h += 1; if i == g: break
+		for o in [1, -1, W, -W]: var j: int = i + o; if j >= 0 and j < w.L.solid.size() and not from.has(j) and (w.L.solid[j] == 0 or j == g): from[j] = i; q.append(j)
+	if not from.has(g): return []
+	var r: Array = []; var c := g; while c != -1: r.append(Vector2(c % W + 0.5, c / W + 0.5)); c = from[c]
+	return r

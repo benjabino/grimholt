@@ -1,0 +1,84 @@
+extends Node
+## Puts the pieces together: window, travel, saves, the party, and the test robot.
+var w: World; var ui: UI; var snd: Snd; var view: TextureRect; var net: Net; var party_say := ""; var bot := false; var gc: GC; var last_party := 0; var save_t := 0.0; var arg := {}; var shard: Shard; var zone := {}
+func _ready() -> void:
+	for a in OS.get_cmdline_user_args(): var p := a.trim_prefix("--").split("="); arg[p[0]] = p[1] if p.size() > 1 else "1"
+	P.boot(); w = World.new(); add_child(w); snd = Snd.new(); add_child(snd); w.snd = snd; shard = Shard.new(); shard.w = w; w.shard = shard; add_child(shard); shard.url = arg.get("server", FileAccess.get_file_as_string("res://server.txt").strip_edges() if FileAccess.file_exists("res://server.txt") else "")
+	shard.joined.connect(func(): w.moved_in(); placed()); shard.lost.connect(placed); shard.asked.connect(asked)
+	view = TextureRect.new(); view.texture = w.vp.get_texture(); view.stretch_mode = TextureRect.STRETCH_SCALE; view.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; view.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; view.mouse_filter = Control.MOUSE_FILTER_IGNORE; w.vm = ShaderMaterial.new(); w.vm.shader = load("res://shaders/view.gdshader"); view.material = w.vm; add_child(view)
+	ui = UI.new(); ui.w = w; ui.m = self; add_child(ui); gc = GC.new(); add_child(gc); get_viewport().size_changed.connect(fit); fit(); w.leveled.connect(P.save)
+	if snd: snd.music("hub")
+	gc.check(); seat(); if arg.has("test"): add_child(load("res://test/bot.gd").new())
+func asked(d: Dictionary) -> void:
+	if net == null and ui.ask.is_empty(): ui.ask = {"n": str(d.n).left(12), "l": int(d.l), "code": str(d.code)}; w.sfx("page")
+func fit() -> void:
+	var px := Vector2(get_viewport().get_visible_rect().size); var z := maxi(1, int(round(px.y / 415.0))); w.resize(px, z); view.size = w.vs * z; ui.fit(px, z)
+func _process(dt: float) -> void:
+	view.position = -((w.camf - w.camf.floor()) * w.Z).round() if w.L else Vector2.ZERO; view.visible = w.L != null
+	save_t += dt; if save_t > 25.0 and w.L and w.H.size(): save_t = 0.0; P.save()
+	var s := OS.get_environment("GH_GC_PARTY")
+	if s != "":
+		var j = JSON.parse_string(s); if j is Dictionary and int(j.get("n", 0)) != last_party: last_party = int(j.n); join("127.0.0.1", int(j.port), int(j.get("players", 2)))
+func _notification(n: int) -> void: if n in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_WM_GO_BACK_REQUEST, NOTIFICATION_WM_CLOSE_REQUEST, NOTIFICATION_APPLICATION_FOCUS_OUT] and w and w.L: P.save()
+func seat() -> void: # everyone you have made, sat round one fire
+	w.attract = true; w.H = P.blank("warrior", ""); w.H.eq["weapon"] = P.plain("weapon", "s", 1); w.refresh(); var l := Level.new().overworld(0); w.enter(l); w.guests.clear(); w.me.p = l.hub + Vector2(1.4, 1.4); w.camf = World.iso(w.me.p) - w.vs / 2; var hs: Array = P.d.heroes; var n := mini(hs.size(), 6)
+	for i in n: var a := PI * 0.25 + (i - (n - 1) / 2.0) * -0.52; var p := l.hub + Vector2(cos(a), sin(a)) * 3.1; w.guests.append({"p": p, "w": hs[i].eq.weapon.w if hs[i].eq.has("weapon") and (hs[i].eq.weapon as Dictionary).size() else D.CLS[hs[i].cls].w[0], "dir": 0, "an": "i", "on": false})
+	for i in l.props.size(): # clear a space round the fire
+		var q := Vector2(l.props[i][0], l.props[i][1]); if q.distance_to(l.hub) > 0.6 and w.guests.any(func(g): return absf((q.x - q.y) - (g.p.x - g.p.y)) < 2.2 and (q.x + q.y) - (g.p.x + g.p.y) > -1.0 and (q.x + q.y) - (g.p.x + g.p.y) < 4.5): l.props[i][0] = -90.0
+	for o in l.objs: if Vector2(o.x, o.y).distance_to(l.hub) < 5.0 and o.k == "flag": o.x = -90.0
+	ui.fade = 1.0; ui.bans.clear(); snd.music("hub")
+func start_game() -> void:
+	w.attract = false; w.guests.clear(); w.H = P.cur(); w.kills = 0; w.fury = 0.0; w.flask = 3.0; w.streak = 0; w.refresh(); go_area(int(w.H.area)); ui.open("")
+func to_title() -> void: party_leave(); shard.leave(); ui.scr = "title"; ui.confirm = ""; w.paused = true; seat()
+func can_lead() -> bool:
+	if net and not net.is_host(): w.feed.emit("Only the party leader can choose the road", UI.RED); return false
+	return true
+func go_area(i: int, from_dun := false) -> void: if can_lead(): load_zone({"k": "z", "kind": "over", "area": i, "tier": int(w.H.tier), "back": from_dun, "which": w.L.get_meta("which", 1) if from_dun and w.L else 1})
+func go_dungeon(which: int) -> void:
+	if not can_lead(): return
+	var a: int = w.L.area
+	if which == 1 and a == int(w.H.area) and ui.done_n(a) < D.NEEDT: w.feed.emit("Sealed. %s wants five tasks done first." % D.AREAS[a].who, UI.RED); w.banner.emit("The door will not move", "Finish five tasks for %s" % D.AREAS[a].who, UI.RED); return
+	load_zone({"k": "z", "kind": "dun", "area": a, "which": which, "seed": randi() % 1000000, "tier": int(w.H.tier)})
+func load_zone(z: Dictionary) -> void:
+	var l := Level.new(); var p := Vector2.INF
+	if z.kind == "over":
+		l.overworld(clampi(int(z.area), 0, 3), int(z.tier))
+		if z.get("back", false):
+			var o: Vector2 = l.door_at if int(z.get("which", 1)) == 1 else l.door2_at
+			p = near_open(l, o + Vector2(3.0, 3.0))
+	else: l.dungeon(clampi(int(z.area), 0, 3), int(z.which), int(z.seed), int(z.tier)); l.set_meta("which", int(z.which))
+	if net: for k in net.mates: net.mates[k].net = Vector2(-50, -50); net.mates[k].p = Vector2(-50, -50)
+	zone = z; shard.leave(); w.enter(l, p); P.save()
+	if z.kind == "over" and shard.has(): shard.go(int(z.area), int(z.tier), int(z.get("room", -1)))
+	else: placed()
+func placed() -> void: # now we know which copy we are in; tell the party
+	if zone.is_empty(): return
+	if w.sh(): zone["room"] = shard.room
+	if net and net.is_host(): net.cur_zone = zone; net.send(zone)
+func near_open(l: Level, p: Vector2) -> Vector2:
+	for r in 12: for a in 12: var q := p + Vector2.from_angle(a * TAU / 12) * r * 0.5; if l.clear(q, 0.35): return q
+	return l.start
+# ------------------------------------------------------------ friends
+func gc_ok() -> bool: return GC.here()
+func party_invite() -> void:
+	party_say = "Asking Game Center..."
+	if not await gc.check(): await gc.ask("login"); party_say = "Sign in to Game Center, then invite again."; return
+	var r := await gc.ask("party"); party_say = "Pick up to three friends." if r.has("shown") else "Game Center did not answer. Try again."
+func join(addr: String, port: int, n: int) -> void: party_leave(); start_net(); net.dial(addr, port, n); party_say = "Friends are on their way..."
+func follow(z: Dictionary) -> void: # the leader has chosen a road
+	if z.kind == "over" and w.L and w.L.kind == "over" and w.L.area == int(z.area) and w.L.tier == int(z.tier) and (not w.sh() or int(z.get("room", -1)) == shard.room): zone = z; return
+	ui.open(""); load_zone(z)
+func start_net() -> void:
+	net = Net.new(); net.w = w; w.net = net
+	net.zone.connect(follow)
+	net.changed.connect(func(): party_say = "%d of you around the fire." % w.party(); if net and net.settled and net.is_host() and net.cur_zone.is_empty() and w.L: placed())
+	net.lost.connect(func(why): party_say = why; w.feed.emit(why, UI.GOLD); w.net = null; net = null)
+func invite_player(id: int) -> void: # someone you met out there
+	if net == null: start_net(); net.dial_ws(shard.url, code(), true)
+	if net.code == "": w.feed.emit("This party came through Game Center. Invite from there.", UI.RED); return
+	shard.to(id, {"k": "ask", "code": net.code, "n": w.H.n, "l": int(w.H.l)}); w.feed.emit("You wave them over", UI.GOLD); party_say = "Waiting for an answer..."
+func code() -> String:
+	var c := ""; for i in 10: c += "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[randi() % 32]
+	return c
+func join_code(c: String) -> void: party_leave(); start_net(); net.dial_ws(shard.url, c, false)
+func party_leave() -> void: if net: net.shut("You left the party.")

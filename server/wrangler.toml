@@ -1,0 +1,12 @@
+name = "grimholt"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+[[durable_objects.bindings]]
+name = "ZONE"
+class_name = "Zone"
+[[durable_objects.bindings]]
+name = "PARTY"
+class_name = "Party"
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Zone", "Party"]

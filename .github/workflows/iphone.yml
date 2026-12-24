@@ -1,0 +1,134 @@
+name: Grimholt iPhone build
+
+# Only ever started by hand: pushing code never sends anything to TestFlight.
+on:
+  workflow_dispatch:
+    inputs:
+      send:
+        description: Send it to TestFlight (off = only check that it builds)
+        type: boolean
+        default: false
+
+concurrency:
+  group: grimholt
+  cancel-in-progress: true
+
+env:
+  GODOT: 4.7-stable
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 45
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+      TEAM_ID: ${{ secrets.TEAM_ID }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Keep Godot between builds
+        id: kit
+        uses: actions/cache@v4
+        with:
+          path: kit
+          key: godot-${{ env.GODOT }}-ios
+
+      - name: Fetch Godot
+        if: steps.kit.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          mkdir -p kit
+          base="https://github.com/godotengine/godot-builds/releases/download/$GODOT/Godot_v${GODOT}"
+          curl -fsSL --retry 3 -o /tmp/godot.zip "${base}_macos.universal.zip"
+          curl -fsSL --retry 3 -o /tmp/templates.tpz "${base}_export_templates.tpz"
+          unzip -q /tmp/godot.zip -d kit
+          unzip -q -j /tmp/templates.tpz templates/ios.zip templates/version.txt -d kit
+
+      - name: Build the Game Center piece
+        run: |
+          set -euo pipefail
+          cd ios/plugins/gc
+          xcrun -sdk iphoneos clang++ -arch arm64 -miphoneos-version-min=15.0 -std=c++17 -fobjc-arc -fmodules -fcxx-modules -O2 -Wall -Wno-deprecated-declarations -c gc.mm -o gc.o
+          xcrun -sdk iphoneos libtool -static -o gc.a gc.o
+          nm gc.a | grep grim_gc
+
+      - name: Make the Xcode project
+        run: |
+          set -euo pipefail
+          t="$HOME/Library/Application Support/Godot/export_templates/$(cat kit/version.txt)"
+          mkdir -p "$t" build
+          cp kit/ios.zip kit/version.txt "$t/"
+          sed -i '' "s|^application/version=.*|application/version=\"$GITHUB_RUN_NUMBER\"|" export_presets.cfg
+          if [ -n "$TEAM_ID" ]; then sed -i '' "s|TEAMID0000|$TEAM_ID|" export_presets.cfg; fi
+          G=kit/Godot.app/Contents/MacOS/Godot
+          "$G" --headless --import || true
+          # fight a real battle and open every screen; stop here if any script is broken
+          "$G" --headless --path . --import > check.log 2>&1 || true
+          "$G" --headless --path . -- --test=ci >> check.log 2>&1 || true
+          if grep -q "SCRIPT ERROR" check.log || ! grep -q "CI OK" check.log; then grep -A2 "SCRIPT ERROR" check.log | head -20; echo "The game is broken, not uploading."; exit 1; fi
+          rm check.log
+          "$G" --headless --export-release "iOS" build/Grimholt.xcodeproj
+          test -d build/Grimholt.xcodeproj
+          test -s build/Grimholt.pck
+
+      - name: Build the app
+        run: |
+          set -euo pipefail
+          xcodebuild -version
+          xcodebuild archive -project build/Grimholt.xcodeproj -scheme Grimholt -configuration Release \
+            -destination "generic/platform=iOS" -archivePath build/Grimholt.xcarchive \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" -quiet
+          # an unsigned app forgets what it is allowed to do: write it back in, so the real signature keeps it
+          ent=$(find build -name '*.entitlements' -not -path '*/xcarchive/*' | head -1)
+          plutil -p "$ent"
+          grep -q com.apple.developer.game-center "$ent"
+          codesign --force --sign - --entitlements "$ent" build/Grimholt.xcarchive/Products/Applications/Grimholt.app
+          # the names are stripped, so look for the words only our own piece holds, and for its start in the project
+          strings -a build/Grimholt.xcarchive/Products/Applications/Grimholt.app/Grimholt > build/words.txt
+          grep -nE "GH_GC_HERE|GH_GC_CMD|^GrimGC$" build/words.txt
+          grep -rn "grim_gc_init" build/Grimholt --include=*.cpp --include=*.mm --include=*.m --include=*.swift
+          otool -L build/Grimholt.xcarchive/Products/Applications/Grimholt.app/Grimholt | grep GameKit
+          rm -rf Payload && mkdir Payload
+          cp -R build/Grimholt.xcarchive/Products/Applications/*.app Payload/
+          zip -qry Grimholt.ipa Payload
+          ls -la Grimholt.ipa
+          app=Payload/Grimholt.app
+          lipo -info "$app/Grimholt"
+          ls -la "$app"
+          test -s "$app/Grimholt.pck"
+          for k in CFBundleIdentifier CFBundleShortVersionString CFBundleVersion MinimumOSVersion DTSDKName CFBundleIcons UISupportedInterfaceOrientations NSMicrophoneUsageDescription NSCameraUsageDescription NSPhotoLibraryUsageDescription; do
+            echo "$k = $(/usr/libexec/PlistBuddy -c "Print :$k" "$app/Info.plist" 2>&1 | tr '\n' ' ')"
+          done
+
+      - name: Is the Apple key here yet?
+        run: |
+          for k in TEAM_ID ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8; do
+            if [ -n "${!k}" ]; then echo "$k: set"; else echo "$k: missing"; fi
+          done
+
+      - name: Send to TestFlight
+        if: inputs.send && env.ASC_KEY_ID != '' && env.TEAM_ID != ''
+        run: |
+          set -euo pipefail
+          key="$RUNNER_TEMP/AuthKey_$ASC_KEY_ID.p8"
+          printf '%s\n' "$ASC_KEY_P8" > "$key"
+          trap 'rm -f "$key"' EXIT
+          plist=build/upload.plist
+          plutil -create xml1 "$plist"
+          plutil -insert method -string app-store-connect "$plist"
+          plutil -insert destination -string upload "$plist"
+          plutil -insert signingStyle -string automatic "$plist"
+          plutil -insert teamID -string "$TEAM_ID" "$plist"
+          # sign it here first and look: does Apple's signature allow Game Center?
+          sed 's|<string>upload</string>|<string>export</string>|' "$plist" > build/look.plist
+          xcodebuild -exportArchive -archivePath build/Grimholt.xcarchive -exportPath build/look \
+            -exportOptionsPlist build/look.plist -allowProvisioningUpdates \
+            -authenticationKeyPath "$key" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" -quiet
+          mkdir -p build/seen && unzip -q build/look/*.ipa -d build/seen
+          codesign -d --entitlements - --xml build/seen/Payload/Grimholt.app 2>/dev/null | plutil -convert json -o - - | tr ',' '\n' | grep -E "game-center|beta-reports"
+          codesign -d --entitlements - --xml build/seen/Payload/Grimholt.app 2>/dev/null | grep -q com.apple.developer.game-center
+          xcodebuild -exportArchive -archivePath build/Grimholt.xcarchive -exportPath build/out \
+            -exportOptionsPlist "$plist" -allowProvisioningUpdates \
+            -authenticationKeyPath "$key" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID"

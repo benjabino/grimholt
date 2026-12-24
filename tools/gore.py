@@ -1,0 +1,206 @@
+import math
+"""The dark cast: one jointed body wearing different gear, posed and rendered from 8 directions."""
+from px import *
+from math import sin,cos,pi
+import random,px
+px.SAT=.70
+P30=math.radians(30)
+STEEL='#5a6069';RUST='#5e3d2c';LEA='#4c3727';FUR='#5f4c3a';BONE='#b8a888';BRZ='#9a7434';DARK='#24222a'
+def lerp(a,b,t):return tuple(a[i]+(b[i]-a[i])*t for i in range(3))
+def aim(s,pos,d):
+    n=math.sqrt(sum(x*x for x in d))+1e-6;d=[x/n for x in d];return s.push(pos,rx=math.degrees(math.acos(max(-1,min(1,d[1])))),ry=math.degrees(math.atan2(d[0],d[2])))
+def ik(a,b,L1,L2,pole):
+    d=[b[i]-a[i] for i in range(3)];n=math.sqrt(sum(x*x for x in d))+1e-6
+    if n>(L1+L2)*.995:k=(L1+L2)*.995/n;d=[x*k for x in d];n*=k;b=tuple(a[i]+d[i] for i in range(3))
+    u=[x/n for x in d];c=(L1*L1-L2*L2+n*n)/(2*n);h=math.sqrt(max(L1*L1-c*c,0));p=[pole[i]-u[i]*sum(pole[j]*u[j] for j in range(3)) for i in range(3)];q=math.sqrt(sum(x*x for x in p))+1e-6
+    return tuple(a[i]+u[i]*c+p[i]/q*h for i in range(3)),b
+def weapon(s,w,t=1,col=None):
+    st=s.mat(col or ['',STEEL,'#8d99a8','#a08a6a','#7a86b8','#c8a860'][t],'none',3,1,0,.95);h=s.mat('#3a281c','logs',1.6);g=s.mat(BRZ,spec=.8)
+    if w=='sword':s.cyl(.9,4,h,(0,-1,0));s.ell(1.4,g,(0,-5.6,0));s.box((4.6,.8,1.1),g,(0,3.4,0),rd=.4);s.blade(1.9,31,.8,7,st,(0,4,0));s.box((.4,10,.95),s.mat('#3a3e48'),(0,14,0))
+    elif w=='axe':
+        s.cyl(.95,15,h,(0,8,0));s.box((1.7,2.9,1.5),st,(0,20,0),rd=.5);[s.tor(1.25,.35,g,(0,y,0)) for y in(15.6,24.2)]
+        def R_(a):return 9.4+max(0,-a)*.055+max(0,a)*.02
+        for k in range(8): # one bearded blade, forged wide at the edge
+            a=-50+k*12;R=R_(a);s.box((R*.44,R*.125,.62),st,(R*.52*math.cos(math.radians(a)),20.4+R*.52*math.sin(math.radians(a)),0),rz=a,rd=.15)
+        ed=s.mat('#a9b0b6','fur',2,.5,0,.95);P_=[(R_(a)*math.cos(math.radians(a)),20.4+R_(a)*math.sin(math.radians(a)),0) for a in range(-56,44,11)]
+        for p,q in zip(P_,P_[1:]):s.limb(p,q,.72,.72,ed)
+        s.cone(1.5,.2,5.2,st,(-1,20.4,0),rz=90)
+    elif w=='staff':
+        s.cyl(.95,24,s.mat('#4a3624','thatch',2,.8),(0,4,0));[s.limb((0,27,0),(x,34,0),.9,.5,s.mat('#4a3624')) for x in(-3.4,3.4)];s.cry(2.2,4,4,s.mat(col or ['','#58b8e8','#5ad8a0','#ff7a3a','#b060e0','#ffd870'][t],emis=.8),(0,33,0),n=6)
+    elif w=='wand':s.cone(1,.6,13,s.mat(BONE,'thatch',2,.7),(0,-2,0));s.cry(1.6,3,2,s.mat(col or ['','#58b8e8','#5ad8a0','#ff7a3a','#b060e0','#ffd870'][t],emis=.85),(0,13,0),n=6)
+    elif w=='dagger':s.cyl(.8,2.4,h);s.box((2.4,.6,.9),g,(0,2.6,0));s.blade(1.4,12,.7,6,st,(0,3,0))
+    elif w=='claw':s.box((2.2,1.4,1.6),h,(0,1,0));[s.cone(.75,.1,12,st,(x,1.5,0),rz=-x*3.4) for x in(-1.8,0,1.8)]
+    elif w=='bow':
+        c=s.mat('#5a3c22','logs',3,.7,0,.3)
+        for q in(1,-1):s.limb((0,0,0),(0,10*q,1.6),1.1,1,c);s.limb((0,10*q,1.6),(0,17*q,-2.4),1,.6,c);s.limb((0,17*q,-2.4),(0,19*q,-1),.6,.4,g)
+        s.cyl(1.3,2.6,h);s.cyl(.22,17,s.mat('#a89a7c'),(0,0,-2.8))
+    elif w=='xbow':s.box((1.1,8.6,1.1),s.mat('#4a3422','planks',2),(0,4,0));c=s.mat(STEEL,spec=.6);[s.limb((0,11,0),(x,7.6,0),1.1,.6,c) for x in(-9,9)];[s.limb((x,7.6,0),(0,3,.8),.25,.25,s.mat('#a89a7c')) for x in(-9,9)];s.blade(.7,8,.5,2,st,(0,6,1.4));s.box((1.6,1.2,1.8),g,(0,11,0))
+def shield(s,c):
+    s.cyl(8,.8,s.mat(c,'planks',3,.7),rx=90);s.tor(8,.8,s.mat(STEEL,spec=.6),rx=90);s.ell((2.6,2.6,1.8),s.mat(STEEL,spec=.8),(0,0,1.2));[s.ell(.7,s.mat(BRZ,spec=.7),(6*sin(a*pi/3),6*cos(a*pi/3),1)) for a in range(6)]
+# hand R, weapon dir R, hand L, lean, twist
+SW=dict(
+ idle=[((-9,25,6),(.15,.75,.65),(9,26,4),3,0)],
+ slash=[((-9,40,-6),(-.3,.9,-.6),(5,38,2),-6,-24),((-8,52,-5),(.1,.5,-.9),(3,48,4),-10,-34),((-4,44,13),(.2,.75,.8),(6,36,10),8,8),((5,26,15),(.75,-.25,.75),(8,30,9),16,34),((9,24,8),(.9,-.3,-.1),(9,28,4),10,30),((-4,26,8),(.4,.6,.6),(9,27,4),4,8)],
+ stab=[((-9,30,-5),(0,.1,1),(8,32,10),2,-26),((-8,33,-7),(0,.1,1),(7,34,11),-2,-34),((-3,37,16),(0,.05,1),(8,30,-3),12,24),((4,34,12),(0,.1,1),(3,38,17),14,-20),((7,30,3),(0,.2,1),(0,36,18),10,-30),((-8,28,5),(0,.3,1),(8,28,6),4,0)],
+ cast=[((-9,32,4),(0,.9,.3),(9,32,5),0,-8),((-8,40,2),(-.1,1,-.1),(8,41,4),-6,-12),((-7,48,4),(-.1,1,.1),(8,49,5),-10,0),((-6,40,14),(.1,.8,.7),(7,42,14),10,10),((-6,37,15),(.1,.75,.7),(7,38,15),8,6),((-9,28,6),(.1,.9,.3),(9,28,5),2,0)],
+ shoot=[((-5,36,10),(0,.1,1),(4,38,12),0,34),((-9,40,-1),(0,.05,1),(2,40,16),-2,50),((-10,41,-5),(0,.05,1),(1,41,17),-4,58),((-11,41,-7),(0,.05,1),(1,41,17),-3,58),((-13,40,-9),(0,.3,1),(1,40,17),-5,54),((-7,30,6),(0,.4,1),(6,32,10),2,20)])
+def human(s,G,an,ph):
+    """G: gear. an: idle walk atk die"""
+    g=G.get;Sk=s.mat(g('skin','#a8785a'),'fur',3,.4);cl=s.mat(g('cloth','#4a2020'),'thatch',2.6,.8);cl2=s.mat(g('cloth2','#33302e'),'thatch',2.6,.7);ar=s.mat(g('armor',STEEL),'fur',2.6,g('grime',.5),0,g('spec',.7));lea=s.mat(LEA,'fur',2.4,.6,0,.2);fur=s.mat(g('fur',FUR),'thatch',1.7,1.1);tr=s.mat(BRZ,spec=.7);eye=g('eyes');B=g('bulk',1);W=g('w')
+    st=g('style','slash');K=SW[st]
+    lean=g('hunch',0)+3;tw=0;p2=ph*2*pi;fl=0
+    hR,dR,hL,l0,t0=SW['idle'][0]
+    if W in('bow',):hR,hL,dR=(-8,26,3),(9,27,8),(0,.6,.8)
+    if W=='xbow':hR,hL,dR=(-5,28,8),(4,30,12),(.1,.3,1)
+    if W=='staff':hR,dR=(-11,30,8),(-.02,1,.08)
+    if an=='walk':
+        q=sin(p2);hR=(hR[0],hR[1]+abs(q),hR[2]-q*(4 if W else 7));hL=(hL[0],hL[1]+abs(q),hL[2]+q*6);lean+=g('run',9);tw=q*9
+    elif an=='idle':hR=(hR[0],hR[1]+.6*sin(p2),hR[2]);hL=(hL[0],hL[1]+.6*sin(p2),hL[2])
+    elif an=='atk':
+        f=ph*len(K);i=int(f);a=K[i%len(K)];hR,dR,hL,l1,tw=a;lean+=l1
+        if W=='staff' and st=='cast':dR=(dR[0],1,dR[2]*.5)
+    hy=27;bob=0
+    if an=='walk':bob=-1.2+abs(cos(p2))*2
+    if an=='die':fl=[14,44,78,90][int(ph*4)%4]
+    s.push((0,[0,0,1,2.4][int(ph*4)%4] if an=='die' else 0,0),rx=-fl)
+    hip=hy+bob-g('hunch',0)*.12
+    for x,k in((-1,1),(1,-1)):
+        q=sin(p2)*k;fz=0;fy=2.2
+        if an=='walk':fz=10*q;fy=2.2+max(0,cos(p2)*k)*5
+        elif an=='atk':fz=(5 if x>0 else -5);
+        else:fz=2 if x>0 else -2
+        if an=='die':fz=x*2
+        h=(x*3.6*B,hip,0);kn,ft=ik(h,(x*(4.6*B),fy+1,fz),12.6,12.8,(x*.25,0,1))
+        if g('robe'):s.limb(kn,ft,2.4,2,cl2);s.ell((2.2,1.9,3.8),lea,(ft[0],ft[1]-.8,ft[2]+1.4));continue
+        s.limb(h,kn,3.7*B,2.9*B,cl2 if not g('bone') else s.mat(BONE,'fur',2,.7));s.limb(kn,ft,2.8*B,2.1*B,lea if not g('bone') else s.mat(BONE,'fur',2,.7));s.ell((2.4*B,2.1,4.3*B),lea,(ft[0],ft[1]-.9,ft[2]+1.6))
+        if g('plate'):s.ell((3*B,3,3),ar,(kn[0],kn[1],kn[2]+.6));s.limb((kn[0],kn[1]-2,kn[2]+.8),(ft[0],ft[1]+2,ft[2]+.8),2.9*B,2.5*B,ar)
+        if g('furboot'):s.ell((3.4*B,2.4,3.4*B),fur,(lerp(kn,ft,.35)))
+    # skirts and robe
+    sway=sin(p2)*2.6 if an=='walk' else 0
+    if g('robe'):
+        s.cone(8.4*B,5,18,cl,(0,8+bob,-1.4-(3 if an=='walk' else 0)),rx=6 if an=='walk' else 0,k=2);s.fru(9.6*B,5.4*B,24,cl,(0,3+bob*.5,-(2 if an=='walk' else 0)));s.box((2.6,11,1),tr if g('trim') else lea,(sway*.3,15+bob,7.6*B),rx=-14)
+    elif g('tabard',1):
+        for z,r in((1,-1),(-1,1)):s.box((4*B,8,.6),cl,(0,hip-7,z*(4.6*B)+(sway*.7 if z<0 else -sway*.2)),rx=r*(6+(10 if an=='walk' else 0)),rd=.3)
+        for x in(-1,1):s.box((.7,5.4,3.6),lea if not g('plate') else ar,(x*6*B,hip-4,0),rz=x*12,rd=.3)
+    with s.push((0,hip,0),rx=lean,ry=tw):
+        if g('bone'):
+            b=s.mat(BONE,'fur',2,.7);s.limb((0,0,-1),(0,18,-1),1.5,1.5,b);[s.arc(5.4,.85,2.5,.6,b,(0,7+i*2.7,0),rx=-90) for i in range(4)];s.ell((4.6,2.6,3.2),b,(0,0,0));s.cone(5,4,5,cl,(0,-2,0))
+        else:s.cone(5.2*B,6.7*B,11,ar if g('plate') else cl,(0,2,0),k=1);s.ell((8*B,6.6,5.6*B),ar if g('plate') else (cl if g('robe') else lea),(0,13.5,.3),k=2)
+        s.tor(5.7*B,1.3,lea,(0,1.4,0));s.box((2,1.8,.9),tr,(0,1.4,6*B),rd=.4)
+        if g('strap',1):s.limb((-5.6*B,18,3.4),(5*B,4,5),.9,.9,lea);s.ell((1.3,1.3,.7),tr,(-.6,11.4,6.4*B))
+        if g('plate'):s.box((.7,5.5,.8),tr,(0,11,6.1*B));s.box((5,.6,.8),tr,(0,16,5.6*B))
+        if g('cape'):
+            c=s.mat(g('cape'),'thatch',3.4,.9);a=(12 if an=='walk' else 3)
+            cd=s.mat(g('cape'),'thatch',2.2,1.3)
+            with s.push((0,17,-4.8),rx=a-lean*.9): # cloth: a row of hanging folds, each its own length
+                for i in range(7):
+                    u=(i-3)/3.;L=[21,26,23,28,24,27,20][i]+(1.5*sin(p2+i) if an=='walk' else 0);zz=-.8-1.5*(i%2)-1.4*(1-u*u);x0=u*6.4*B;x1=u*8.6*B
+                    s.limb((x0,0,zz+1),(x1,-L,zz-2.4-(1.8*sin(p2+i*.8) if an=='walk' else 0)),1.9,1.25 if i%2 else .7,c if i%2 else cd,k=1.1)
+                s.ell((7.2*B,2.4,2.6),c,(0,.4,0),k=1.4)
+        if g('mantle'):[s.ell((4.4*B,3,4),fur,(5.6*B*sin(a),16.6,4.2*cos(a)-.6)) for a in(0,.9,1.8,2.7,3.6,4.5,5.4)]
+        # head
+        with s.push((0,g('neck',23.4),.8+g('hunch',0)*.1),rx=-lean*.55,ry=-tw*.7,sc=g('head',1)):
+            s.cyl(2.2,3,Sk if not g('bone') else s.mat(BONE),(0,-4.6,-.4));hr=s.mat(g('hair','#4a3222'),'thatch',1.5,1)
+            if g('skull'):
+                b=s.mat(g('skullc',BONE),'fur',2,.6);s.ell((3.9,4.1,4.4),b,(0,.6,-.2));s.box((2.4,1.9,2),b,(0,-3,2),rd=.7);[s.ell((1.25,1.35,1.2),s.mat('#120d0c'),(x*1.6,.4,3.6)) for x in(-1,1)];s.ell((.6,.9,.8),s.mat('#120d0c'),(0,-1.4,4));[s.box((.25,.9,.5),s.mat('#1c1410'),(x,-3,4)) for x in(-1.2,-.4,.4,1.2)]
+            else:s.ell((3.7,4.3,4),Sk);s.ell((.8,1.1,1.1),Sk,(0,-.4,4));[s.ell((.75,.5,.5),s.mat('#17120f'),(x*1.5,.4,3.5)) for x in(-1,1)];s.box((2.8,.5,.6),hr,(0,1.2,3.5),rd=.2)
+            if eye:[s.ell((.7,.6,.7),s.mat(eye,emis=1),(x*1.6,.4,4.2)) for x in(-1,1)]
+            hd=g('hat')
+            if hd=='hood':h=s.mat(g('cloth'),'thatch',2.4,.8);s.ell((5,5.2,4.9),h,(0,.8,-1.4));s.cone(3,.7,5.6,h,(0,2.6,-3.6),rx=-64);s.tor(4.1,1.1,h,(0,.2,1.8),rx=78);s.ell((3.4,3.8,1.6),s.mat('#1a120f'),(0,-.2,2.2));s.cone(5,3,5,h,(0,-6.4,-.8),k=1);s.box((2.6,.9,1),Sk,(0,.6,3.4),rd=.4);[s.ell((.5,.45,.5),s.mat('#17120f'),(x*1.4,.6,4.4)) for x in(-1,1)]
+            elif hd=='helm':s.ell((4.6,4.7,4.8),ar,(0,1.3,-.2));s.tor(4.5,.75,tr,(0,.9,0));s.box((.6,2.6,.8),tr,(0,-.8,4.7));s.box((.7,3,4.4),tr,(0,4,0),rd=.4);[s.box((.7,2.6,1.9),ar,(x*3.7,-1.8,1.4),rd=.3) for x in(-1,1)]
+            elif hd=='horns':s.ell((4.6,4.7,4.8),ar,(0,1.3,-.2));s.tor(4.5,.9,tr,(0,.9,0));[(s.limb((x*4,2,0),(x*8,3.6,0),1.7,1.3,s.mat(BONE,'logs',1.6)),s.limb((x*8,3.6,0),(x*9.6,8.6,1),1.3,.3,s.mat(BONE,'logs',1.6))) for x in(-1,1)]
+            elif hd=='crown':s.tor(4.6,1,tr,(0,2.6,0));[s.cry(1.1,5,1,tr,(4.6*sin(a),2.8,4.6*cos(a)),n=4) for a in(0,1.05,2.1,3.15,4.2,5.25)]
+            elif hd=='antler':
+                for x in(-1,1):b=s.mat('#8d7a5c','logs',2);s.limb((x*2.4,3.4,0),(x*6.6,9,-1),1,.8,b);s.limb((x*6.6,9,-1),(x*6,16,1),.8,.3,b);s.limb((x*6.6,9,-1),(x*11,13,0),.8,.25,b);s.limb((x*4.6,6.4,0),(x*7.4,6.6,3),.7,.25,b)
+            elif hd=='spikes':[s.cone(1.2,.2,6,s.mat(BONE,'logs',1.6),(x*3,2.4,-.4),rz=-x*34) for x in(-1,1)]
+            else:s.ell((4.2,3.9,4.2),hr,(0,1.7,-1.1),k=1);s.cone(3,1.6,8,hr,(0,-6,-3),k=1)
+            if g('beard'):s.cone(2.5,.6,8,hr,(0,-2.4,2.6),rx=168,k=1);s.ell((2.8,1.2,1.4),hr,(0,-1.8,3))
+        # arms, given in body space around the hips
+        def loc(p):return (p[0]*(.6+.4*B),p[1]-27,p[2])
+        for x,h in((-1,hR),(1,hL)):
+            if an=='die':h=(x*(12+ph*4),34+ph*8,-2)
+            a=(x*7.4*B,15.4,0);el,h2=ik(a,loc(h),9.6*g('arm',1),9.6*g('arm',1),(x*.8,-.7,-.5));bm=s.mat(BONE,'fur',2,.7)
+            s.limb(a,el,2.9*B,2.4*B,bm if g('bone') else (cl if g('robe') else (Sk if g('bare') else cl2)));s.limb(el,h2,2.3*B+(1.4 if g('robe') else 0)*.7,2*B+(1.6 if g('robe') else 0),bm if g('bone') else (cl if g('robe') else lea));s.ell(1.9*B,bm if g('bone') else Sk,h2)
+            if g('plate'):s.ell((4.4*B,3.6,4.3*B),ar,(x*8.6*B,16.4,0));s.ell((3.9*B,2,3.8*B),ar,(x*9.4*B,13.8,0));s.limb(lerp(el,h2,.15),lerp(el,h2,.8),2.8*B,2.6*B,ar)
+            if g('spk') :s.cone(1.5,.2,6,s.mat(BONE,'logs',1.6),(x*9.4*B,18,0),rz=-x*26)
+            if g('furarm'):s.ell((4*B,3.2,4*B),fur,(x*8*B,16,0))
+            if an!='die' or ph<.5:
+                if x<0 and W and W not in('bow',):
+                    with aim(s,h2,dR):weapon(s,W,g('tier',1),g('wcol'))
+                if x>0:
+                    if W=='bow':
+                        with s.push(h2,rx=0,ry=0,rz=-8):
+                            weapon(s,'bow')
+                            if an=='atk' and ph<.6:s.limb((0,0,-10),(0,0,8),.35,.35,s.mat('#a89a7c'));s.cone(.8,.1,3,s.mat(STEEL,spec=.8),(0,0,8),rx=90)
+                    if W in('dagger','claw'):
+                        with aim(s,h2,(0,.3,1)):weapon(s,W,g('tier',1),g('wcol'))
+                    if g('shield'):
+                        with s.push((h2[0]+1.6,h2[1],h2[2]+2),ry=22):shield(s,g('shield'))
+                    if g('orb') :s.ell(2.2,s.mat(g('orb'),emis=.95),(h2[0],h2[1]+2,h2[2]+1))
+    s.pop()
+HERO=dict(
+ sword=dict(w='sword',armor=STEEL,plate=1,cloth='#6a1f1c',cape='#4a1614',mantle=1,hat='horns',beard=1,hair='#6e4a28',bulk=1.12),
+ axe=dict(w='axe',armor='#70747c',plate=1,cloth='#6a1f1c',cape='#4a1614',mantle=1,hat='horns',beard=1,hair='#6e4a28',bulk=1.12),
+ staff=dict(w='staff',style='cast',robe=1,trim=1,cloth='#2c3a66',cloth2='#1f2338',mantle=1,fur='#8a8478',hair='#c8c0ac',beard=1,bulk=.94,orb='#ff9a40',strap=0),
+ wand=dict(w='wand',style='cast',robe=1,trim=1,cloth='#2c3a66',cloth2='#1f2338',mantle=1,fur='#8a8478',hair='#c8c0ac',beard=1,bulk=.94,orb='#58b8ff',strap=0),
+ dagger=dict(w='dagger',style='stab',cloth='#3a3440',cloth2='#26232c',hat='hood',cape='#2b2632',bulk=.92,run=14,skin='#b08468'),
+ claw=dict(w='claw',style='stab',cloth='#3a3440',cloth2='#26232c',hat='hood',cape='#2b2632',bulk=.92,run=14,skin='#b08468'),
+ bow=dict(w='bow',style='shoot',cloth='#39482c',cloth2='#3a2e22',cape='#2f3a24',hair='#a8602c',bulk=.92,furboot=1,furarm=1,skin='#c08e6e'),
+ xbow=dict(w='xbow',style='shoot',cloth='#39482c',cloth2='#3a2e22',cape='#2f3a24',hair='#a8602c',bulk=.92,furboot=1,furarm=1,skin='#c08e6e'))
+def quadr(s,an,ph,c='#6a625a',c2='#2a2628',eye='#ffb030',L=15,R=6.4,H=17,big=1):
+    p2=ph*2*pi;B=s.mat(c,'thatch',1.8,1.1);D=s.mat(c2,'thatch',1.8,1);fl=[10,40,75,90][int(ph*4)%4] if an=='die' else 0;lu=0;hd=0
+    if an=='atk':i=int(ph*4)%4;lu=[-4,-6,8,4][i];hd=[-6,-18,20,8][i]
+    s.push((0,0 if fl<70 else R*.5,0),rz=fl)
+    b=sin(p2) if an=='walk' else 0
+    for z,k0 in((L*.62,0),(-L*.62,1.4)):
+        for x in(-1,1):
+            q=sin(p2+k0+(.7 if x>0 else 0)) if an=='walk' else (.4 if z>0 else -.2);h=(x*R*.62,H-2,z+lu);kn,ft=ik(h,(x*R*.66,1.4+max(0,cos(p2+k0+(.7 if x>0 else 0)) if an=='walk' else 0)*4,z+q*8+lu*.3),8.4,8.4,(0,0,1 if z>0 else -1));s.limb(h,kn,3.4,2.1,B);s.limb(kn,ft,1.9,1.4,D);s.ell((1.7,1.3,2.5),D,(ft[0],ft[1]-.2,ft[2]+.8))
+    y=H+b*.8;s.cone(R*.8,R*1.1,L*1.1,B,(0,y,-L*.6+lu*.6),rx=88,k=3);[s.cone(2.7,.4,5.6,D,(0,y+R*.72,L*.62-i*3.6+lu*.7),rx=-48) for i in range(6)];s.ell((R*.95,R*1.05,R),D,(0,y+.6,L*.7+lu),k=2)
+    with s.push((0,y+4,L*.98+lu),rx=hd+8):
+        s.ell((3.9,4,5),B,(0,1.6,2.6),k=2);s.cone(2.7,1.6,7,B,(0,.4,5.6),rx=98,k=1);s.cone(1.8,1,5.4,D,(0,-2.2-(hd<0)*1.4,5),rx=108);s.ell((1.1,.9,.9),s.mat('#0e0c0c'),(0,.6,13));[s.cone(1.5,.2,4.6,B,(x*2.6,4.2,.6),rz=-x*16) for x in(-1,1)];[s.ell((.7,.55,.8),s.mat(eye,emis=1),(x*2,2.4,6.4)) for x in(-1,1)];[s.cone(.42,.08,1.9,s.mat(BONE),(x*1.2,-.6,11),rx=180) for x in(-1,1)]
+    s.limb((0,y+1,-L*.75+lu*.5),(0,y-3-b,-L*1.5),2,2.6,B);s.limb((0,y-3-b,-L*1.5),(0,y-7,-L*1.85),2.6,.6,D);s.pop()
+def spider(s,an,ph,c='#4a3a38',c2='#8a3a28',eye='#ff4a30'):
+    p2=ph*2*pi;B=s.mat(c,'fur',2.2,1,0,.4);D=s.mat(c2,'fur',2,.9,0,.4);dead=an=='die';up=[0,4,2,1][int(ph*4)%4] if dead else 0;h=[0,7,-2,0][int(ph*4)%4] if an=='atk' else 0
+    s.push((0,0,0),rz=[20,90,150,180][int(ph*4)%4] if dead else 0);s.push((0,-14*(ph if dead else 0),0))
+    s.ell((9.4,8,11),B,(0,12,-10));[s.ell((1.8,1.2,3),D,(x*3,18.4,-10+z)) for x,z in((-1,2),(1,2),(-.7,-3),(.7,-3))];s.ell((5.8,4.6,6.4),B,(0,10+h*.4,3));s.ell((3.6,3,3),D,(0,10+h*.6,9))
+    for x in(-1,1):
+        s.cone(1.2,.15,6,s.mat(BONE,spec=.4),(x*1.8,8.6+h*.6,11),rx=160);[s.ell(.75,s.mat(eye,emis=1),(x*(1+i*.8),11.4+h*.6-i*.5,11.4-i*.6)) for i in range(2)]
+        for k in range(4):
+            a=(38+k*32)*pi/180;q=sin(p2+k*pi/2*1.0+(pi if x>0 else 0)) if an=='walk' else 0;f=h if k==0 else 0;cu=.45 if dead and ph>.4 else 1
+            k1=(x*15*sin(a)*cu,19+max(0,q)*3+f,3+13*cos(a)*cu);ft=(x*25*sin(a)*cu,max(0,q)*4+f*1.7,3+(22+q*4)*cos(a)*cu);s.limb((x*4,10,3+(1.5-k)*2),k1,1.5,1.2,B);s.limb(k1,ft,1.2,.4,D)
+    s.pop();s.pop()
+def wight(s,an,ph,c='#8c9c9a',eye='#b0ffe8'):
+    p2=ph*2*pi;C=s.mat(c,'thatch',2,1.2);y=8+1.4*sin(p2);h=[2,14,4,0][int(ph*4)%4] if an=='atk' else 0;k=1-ph*.9 if an=='die' else 1;ln=[-6,-14,20,8][int(ph*4)%4] if an=='atk' else 8
+    with s.push((0,y*k,0),rx=ln,sc=max(.2,k)):
+        s.fru(7.6,4.6,24,C,(0,4,-2));[s.cone(1.9,.2,9+(i*5%7),C,(6.4*sin(i*.7),6,6.4*cos(i*.7)-2),rx=180) for i in range(9)];s.ell((7,5,4.6),C,(0,29,0),k=2);b=s.mat('#a8b0a4','fur',2,.6);s.ell((5,5.8,5),C,(0,38,-.6),k=2);s.ell((3.4,4,3),b,(0,37.4,2.6));[s.ell((1,1.2,1),s.mat(eye,emis=1),(x*1.4,38,5)) for x in(-1,1)];s.ell((1,1.7,.8),s.mat('#0c1010'),(0,34.8,5.2))
+        for x in(-1,1):e=(x*12,27+h*.4,4);w=(x*9,27+h,14);s.limb((x*6,30,0),e,2.4,2.2,C);s.limb(e,w,2.4,2.8,C);[s.limb((w[0]+q,w[1],w[2]),(w[0]+q*2,w[1]-1.6,w[2]+6),.6,.2,b) for q in(-1.2,0,1.2)]
+def M(G,sc=1,**k):
+    def f(s,an,ph):
+        with s.push(sc=sc):human(s,{**G,**k},an,ph)
+    return f
+DR=dict(w='axe',skin='#7c8a74',bone=0,skull=1,skullc='#a8a488',armor='#54453c',grime=1.5,spec=.45,plate=1,cloth='#274048',cloth2='#4a5548',hat='helm',eyes='#8ae4ff',hunch=15,arm=1.18,run=2,shield='#6a2e22',spk=1,mantle=1,fur='#3a3026',tier=1)
+MOBS=[('draugr',M(DR),96),('hunter',M(dict(w='bow',style='shoot',bone=1,skull=1,cloth='#6a4a26',cloth2='#2e2a28',hat='hood',eyes='#ffb040',hunch=5,run=2)),96),('wolf',lambda s,a,p:quadr(s,a,p),96),
+ ('shaman',M(dict(w='staff',style='cast',robe=1,skull=1,cloth='#6a2c20',cloth2='#2a2020',mantle=1,fur='#8a7c64',trim=1,hat='antler',eyes='#ff6a30',hunch=11,wcol='#ff6a2a',run=2,strap=0)),104),
+ ('troll',M(dict(w=None,skin='#7a8464',bare=1,bulk=1.46,arm=1.62,hunch=24,neck=21,head=1.12,cloth='#5a4028',cloth2='#3a3a30',hair='#24201a',mantle=1,fur='#4a3a2a',beard=1,spk=1,eyes='#ffd040',run=2,strap=1),1.22),136),
+ ('spider',lambda s,a,p:spider(s,a,p),96),('wight',lambda s,a,p:wight(s,a,p),96),('nisse',M(dict(w='dagger',style='stab',skin='#8a3e30',bare=1,hat='spikes',eyes='#ffe060',hunch=22,head=1.6,cloth='#4a3222',cloth2='#6a3226',arm=1.1,run=6,strap=0),.68),72)]
+def jarl(s,an,ph):
+    with s.push(sc=1.75):human(s,dict(DR,w='sword',style='slash',hat='crown',shield=None,armor='#4c5a58',cloth='#24443e',cape='#1f3a38',mantle=1,fur='#3a4a34',spk=1,bulk=1.25,eyes='#5affc8',tier=1,wcol='#5a8a80',beard=1,hair='#4a5a48',run=2),an,ph)
+def rimeg(s,an,ph):
+    with s.push(sc=2.05):
+        human(s,dict(w='axe',skin='#7f97ae',bare=1,bulk=1.5,arm=1.2,hunch=10,head=1.05,cloth='#3a4658',cloth2='#4a586c',beard=1,hair='#d8e4ec',mantle=1,fur='#aeb8c0',spk=1,eyes='#a0f0ff',wcol='#9ad8f0',run=2,hat='horns',armor='#5a6a80'),an,ph)
+def hel(s,an,ph):
+    with s.push(sc=1.8):human(s,dict(w='staff',style='cast',robe=1,trim=1,skull=1,skullc='#c8c0b0',cloth='#38203e',cloth2='#1c1420',cape='#2a162e',mantle=1,fur='#1c1a1e',hat='antler',eyes='#e070ff',wcol='#d060ff',orb='#d060ff',hunch=4,run=2,strap=0),an,ph)
+def surt(s,an,ph):
+    with s.push(sc=2.1):human(s,dict(w='sword',skin='#3a2420',bare=1,bulk=1.55,arm=1.15,hunch=8,head=1.05,armor='#3a3236',plate=1,cloth='#5a1c10',cloth2='#2a1c1a',cape='#4a140c',spk=1,hat='horns',eyes='#ffcc40',wcol='#ff6a1c',beard=1,hair='#ff7a20',run=2,skull=0),an,ph)
+def broodm(s,an,ph):
+    with s.push(sc=2.1):spider(s,an,ph,'#33302c','#5c4a2a','#b0ff50')
+BOSS=[('jarl',jarl),('brood',broodm),('rimeg',rimeg),('hel',hel),('surt',surt)]
+def fr(f,yaw,an,ph,W,sc=1,ay=None,q=2):
+    s=Sc()
+    with s.push(ry=yaw):f(s,an,ph)
+    ay=ay or int(W*.76);return s.img(W,W,W//2,ay,sc,q,P30)
+if __name__=='__main__':
+    H=[(lambda G:(lambda s,a,p:human(s,G,a,p)))(HERO[w]) for w in HERO]
+    a=[fr(h,y,'idle',0,96) for h in H for y in(20,-120)]+[fr(H[0],35,'walk',k/8,96) for k in range(8)]+[fr(H[1],35,'atk',k/6,96) for k in range(6)]+[fr(H[0],35,'die',k/4,96) for k in(1,3)]
+    a+=[fr(f,30,an,p,W) for n,f,W in MOBS for an,p in(('walk',.2),('atk',.4))]
+    sheet(a,16,'/tmp/g1.png',2,(52,48,42,255));sheet([fr(f,25,an,p,210) for n,f in BOSS for an,p in(('idle',0),)],5,'/tmp/g2.png',2,(52,48,42,255))

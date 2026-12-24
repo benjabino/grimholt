@@ -1,0 +1,43 @@
+name: TestFlight status
+
+on: workflow_dispatch
+
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+    steps:
+      - name: Look (reads only, prints no names or addresses)
+        run: |
+          pip install -q pyjwt cryptography
+          python3 - <<'PY'
+          import os, time, json, collections, urllib.request, urllib.parse, urllib.error, jwt
+          t = jwt.encode({"iss": os.environ["ASC_ISSUER_ID"], "iat": int(time.time()), "exp": int(time.time()) + 600, "aud": "appstoreconnect-v1"}, os.environ["ASC_KEY_P8"], algorithm="ES256", headers={"kid": os.environ["ASC_KEY_ID"]})
+          def get(p, **q):
+              u = "https://api.appstoreconnect.apple.com/v1/" + p + ("?" + urllib.parse.urlencode(q) if q else "")
+              try:
+                  return json.load(urllib.request.urlopen(urllib.request.Request(u, headers={"Authorization": "Bearer " + t})))
+              except urllib.error.HTTPError as e:
+                  print("SAY", p.split("?")[0], e.code, e.read()[:300]); return {"data": []}
+          app = get("apps", **{"filter[bundleId]": "com.bengames1.grimholt"})["data"][0]["id"]
+          names = {}
+          for b in get("builds", **{"filter[app]": app, "sort": "-uploadedDate", "limit": 10})["data"]:
+              a = b["attributes"]
+              v = get("builds/%s/preReleaseVersion" % b["id"])["data"]
+              d = get("builds/%s/buildBetaDetail" % b["id"])["data"]
+              r = get("builds/%s/betaAppReviewSubmission" % b["id"])["data"]
+              names[b["id"]] = "%s (%s)" % (v["attributes"]["version"] if v else "?", a["version"])
+              print("SAY build", names[b["id"]], a["uploadedDate"], a["processingState"], "expired", a["expired"], "encryption", a["usesNonExemptEncryption"], "| inside:", d and d["attributes"]["internalBuildState"], "| outside:", d and d["attributes"]["externalBuildState"], "| review:", r and r["attributes"].get("betaReviewState"))
+          for k, g in enumerate(get("apps/%s/betaGroups" % app)["data"]):
+              a = g["attributes"]
+              bs = get("betaGroups/%s/builds" % g["id"], limit=50)["data"]
+              ts = get("betaGroups/%s/betaTesters" % g["id"], limit=100)["data"]
+              print("SAY group", k + 1, "internal" if a["isInternalGroup"] else "EXTERNAL", "all builds:", a.get("hasAccessToAllBuilds"), "public link:", a.get("publicLinkEnabled"), "| builds", [names.get(b["id"], "?") for b in bs], "| testers", len(ts), dict(collections.Counter(x["attributes"].get("state") for x in ts)))
+          us = get("users", limit=100)["data"]
+          print("SAY people on the team:", len(us), "roles", dict(collections.Counter("+".join(x["attributes"].get("roles") or []) for x in us)))
+          print("SAY team invitations not accepted yet:", len(get("userInvitations", limit=100)["data"]))
+          PY

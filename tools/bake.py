@@ -1,0 +1,96 @@
+"""python3 bake.py [part]  -> atlases + atlas json. Parts: h0 h1 mob boss env ui"""
+import sys,json,os,subprocess
+P=sys.argv[1] if len(sys.argv)>1 else None
+O=os.path.dirname(os.path.abspath(__file__))+'/../art/'
+PARTS=['boss0','boss1','h0','h1','mob0','mob1','env','ui','doll']
+if P is None:
+    run=[];todo=PARTS[:]
+    while todo or run:
+        while todo and len(run)<2:n=todo.pop(0);run.append((n,subprocess.Popen([sys.executable,__file__,n])))
+        run[0][1].wait() if len(run)==2 and run[0][1].poll() is None and not todo else __import__('time').sleep(.3)
+        run=[r for r in run if r[1].poll() is None]
+    J={}
+    for n in PARTS:J.update(json.load(open(f'/tmp/j_{n}.json')))
+    json.dump(J,open(O+'atlas.json','w'),separators=(',',':'));print('done',len(J));sys.exit()
+from gore import *
+from bake0 import crop
+import numpy as np
+J={}
+class At:
+    def __init__(s,W,f):s.W=W;s.L=[];s.f=f
+    def add(s,n,im,ax,ay):s.L.append((n,)+crop(im,ax,ay))
+    def save(s):
+        x=y=1;rh=0;pos={}
+        for n,i,ax,ay in sorted(s.L,key=lambda q:-q[1].shape[0]):
+            h,w=i.shape[:2]
+            if x+w+1>s.W:x=1;y+=rh+1;rh=0
+            pos[n]=(x,y);x+=w+1;rh=max(rh,h)
+        o=np.zeros((y+rh+1,s.W,4),np.uint8)
+        for n,i,ax,ay in s.L:X,Y=pos[n];h,w=i.shape[:2];o[Y:Y+h,X:X+w]=i;J[n]=[s.f,X,Y,w,h,ax,ay]
+        # one shared 256-colour palette per sheet, like the old hardware
+        a=o[...,3]>0;px=o[a][:,:3];q=Image.fromarray(px.reshape(1,-1,3)).quantize(255,Image.Quantize.MEDIANCUT,dither=Image.Dither.NONE);pal=np.array(q.getpalette()[:765]+[0]*(765-len(q.getpalette()[:765]))).reshape(-1,3).astype(np.uint8)
+        ix=np.full(a.shape,255,np.uint8);ix[a]=np.array(q).reshape(-1);im=Image.fromarray(ix,'P');im.putpalette(np.concatenate([pal,[[0,0,0]]]).astype(np.uint8).tobytes());im.save(O+s.f+'.png',transparency=255);print(s.f,s.W,o.shape[0],len(s.L),flush=True)
+AN8=[k*45 for k in range(8)]
+CODE=dict(sword='s',axe='a',staff='t',wand='n',dagger='d',claw='c',bow='b',xbow='x')
+if P[0]=='h':
+    A=At(2048,P)
+    for w in(('sword','axe','staff','wand') if P=='h0' else ('dagger','claw','bow','xbow')):
+        f=lambda s,a,p,G=HERO[w]:human(s,G,a,p)
+        for d in range(8):
+            for an,n in(('idle',2),('walk',8),('atk',6)):
+                for k in range(n):A.add(f'H{CODE[w]}_{an[0]}{d}_{k}',fr(f,AN8[d],an,k/n+(.25 if an=='idle' else 0),112),56,85)
+            if w in('sword','staff','dagger','bow'):
+                for k in range(4):A.add(f'H{CODE[w]}_d{d}_{k}',fr(f,AN8[d],'die',k/4,140),70,106)
+elif P[:3]=='mob':
+    A=At(2048,P)
+    for i,(n,f,W) in enumerate(MOBS):
+        if i//4!=int(P[3]):continue
+        W=int(W*1.34)
+        for d in range(8):
+            for an,c in(('walk',8 if n in('wolf','draugr') else 6),('atk',6),('die',4)):
+                for k in range(c):A.add(f'M{i}_{an[0]}{d}_{k}',fr(f,AN8[d],an,k/c,W),W//2,int(W*.76))
+elif P[:4]=='boss':
+    A=At(4096 if P=='boss1' else 2048,P)
+    for i,(n,f) in enumerate(BOSS):
+        if (i>1)!=(P=='boss1'):continue
+        for d in range(8):
+            for an,c in(('walk',6),('atk',6)):
+                for k in range(c):A.add(f'B{i}_{an[0]}{d}_{k}',fr(f,AN8[d],an,k/c,250,1.0),125,190)
+            if d in(1,7):
+                for k in range(4):A.add(f'B{i}_d{d}_{k}',fr(f,AN8[d],'die',k/4,320,1.0),160,243)
+elif P=='env':
+    import env
+    A=At(2048,P)
+    for n,f in env.PROPS.items():
+        big=n in('barrow','cavern','longhouse');sc={'dead1':1.35,'dead2':1.35,'dead3':1.35,'char1':1.3,'char2':1.3}.get(n,1.15 if n[:3] in('aut','moo') else 1)
+        W=300;A.add(n,env.bk(f,env.YA.get(n,0),W,300,230,sc),W//2,230)
+    for n,y in(('palx',45),('paly',-45)):A.add(n,env.bk(env.PROPS['pal1'],y,300,300,230),150,230)
+    for st in(0,1):
+        for v in range(9 if st==0 else 3):A.add(f'W{st}_{v}',env.bk(env.wall(st,v),grad=20),100,180)
+        for v in range(3 if st==0 else 2):A.add(f'L{st}_{v}',env.bk(env.wall(st,v,1),grad=8),100,180)
+    NP=[('elder',dict(w='staff',style='idle',robe=1,trim=1,cloth='#4a4238',cloth2='#2c2822',mantle=1,hair='#b8b0a0',beard=1,strap=0,wcol='#ffb050')),('smith',dict(w='axe',bare=1,bulk=1.25,cloth='#3a2c20',cloth2='#33291f',beard=1,hair='#5a2c18',tabard=1)),('gamb',dict(w=None,robe=1,trim=1,cloth='#46244c',cloth2='#241828',hat='hood',strap=0,orb='#c070ff')),('elder2',dict(w='sword',plate=1,armor='#5c5a58',cloth='#5a2a1a',cape='#3a2418',mantle=1,hair='#8a5a2c',beard=1,bulk=1.1)),('elder3',dict(w='staff',robe=1,cloth='#50606c',cloth2='#30383f',mantle=1,fur='#b0b4b8',hat='antler',hair='#d0d0cc',beard=1,strap=0,wcol='#90e0ff')),('elder4',dict(w='axe',plate=1,armor='#3a3436',cloth='#6a2a14',mantle=1,hat='horns',beard=1,hair='#a03c14',bulk=1.15,spk=1))]
+    for n,G in NP:
+        G=dict(G);G.pop('style',None)
+        for k in range(4):A.add(f'N{n}_{k}',fr(lambda s,a,p:human(s,G,a,p),24 if n!='gamb' else -24,'idle',k/4,112),56,85)
+    import items
+    A.add('goldpile',items.fr_(items.goldpile,30,.8,30),15,15)
+elif P=='x':pass
+elif P=='doll':
+    A=At(2048,P)
+    for w,c in CODE.items():
+        for k in range(4):A.add(f'D{c}_{k}',fr(lambda s,a,p,G=HERO[w]:human(s,G,a,p),18,'idle',k/4,240,2.55,200),120,200)
+elif P=='ui':
+    import items
+    A=At(1024,P)
+    for md,pre,o in(('bag','I',23),('ground','g',17)):
+        items.MODE=md
+        for w,c in CODE.items():
+            for t in range(1,6):A.add(f'{pre}{c}{t}',items.wp(w,t),o,o)
+        for i,k in enumerate(('helm','armor','gloves','boots','ring','amulet')):
+            for t in range(1,6):A.add(f'{pre}{k}{t}',items.ar(k,t),o,o)
+        items.MODE='bag'
+    for n,f in items.IC.items():A.add('i_'+n,items.fr_(f,61),30,30)
+    for i,f in enumerate(items.relics.RELICS):
+        A.add(f'R{i}',items.grade(f().img(48,48,24,24,1.10,2,math.radians(18)),sat=.62,gam=1.35,gain=1.10),24,24);A.add(f'gR{i}',items.grade(f().img(34,34,17,17,.72,2,math.radians(30)),sat=.62,gam=1.3,gain=1.15),17,17)
+    for i,f in enumerate(items.CUR):(A.add(f'C{i}',items.fr_(f,44,1.15),22,22),A.add(f'gC{i}',items.fr_(f,26,.70),13,13))
+if P!='x':A.save();json.dump(J,open(f'/tmp/j_{P}.json','w'))

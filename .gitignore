@@ -1,0 +1,11 @@
+.godot/
+build/
+kit/
+Payload/
+*.ipa
+ios/plugins/gc/*.o
+ios/plugins/gc/*.a
+server/node_modules/
+server/.wrangler/
+__pycache__/
+*.so

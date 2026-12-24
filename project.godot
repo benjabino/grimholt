@@ -1,0 +1,22 @@
+config_version=5
+[application]
+config/name="Grimholt"
+config/version="0.1.0"
+run/main_scene="res://main.tscn"
+config/features=PackedStringArray("4.7", "Mobile")
+config/icon="res://icon.png"
+boot_splash/bg_color=Color(0.02, 0.016, 0.014, 1)
+boot_splash/show_image=false
+[display]
+window/size/viewport_width=1434
+window/size/viewport_height=660
+window/handheld/orientation=4
+window/vsync/vsync_mode=1
+[input_devices]
+pointing/emulate_touch_from_mouse=true
+[rendering]
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="mobile"
+textures/vram_compression/import_etc2_astc=true
+textures/canvas_textures/default_texture_filter=0
+environment/defaults/default_clear_color=Color(0, 0, 0, 1)

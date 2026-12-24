@@ -1,0 +1,218 @@
+class_name P
+## Heroes, items, the shared stash and the save file.
+const FILE := "user://grimholt.json"
+static var d := {}          # {gold, stash[], heroes[], cur, seen, opt}
+static var persist := true
+static var rng := RandomNumberGenerator.new()
+static func fresh() -> Dictionary: return {"v": 1, "cur_": [0, 0, 0, 0, 0, 0], "gold": 0, "stash": [], "heroes": [], "cur": -1, "opt": {"snd": 1.0, "mus": 0.7, "shake": 1.0}}
+static func boot() -> void:
+	rng.randomize(); d = fresh()
+	for f in [FILE, FILE + ".bak"]:
+		if not FileAccess.file_exists(f): continue
+		var j = JSON.parse_string(FileAccess.get_file_as_string(f))
+		if j is Dictionary and j.has("heroes"): d.merge(j, true); break
+	for h in d.heroes: fix(h)
+static func fix(h: Dictionary) -> void:
+	var b := blank(h.get("cls", "warrior"), h.get("n", "Nameless"))
+	for k in b: if not h.has(k): h[k] = b[k]
+static func save() -> void:
+	if not persist: return
+	var s := JSON.stringify(d); var f := FileAccess.open(FILE + ".tmp", FileAccess.WRITE)
+	if f == null: return
+	f.store_string(s); f.close()
+	var dir := DirAccess.open("user://")
+	if dir.file_exists("grimholt.json"): dir.rename("grimholt.json", "grimholt.json.bak")
+	dir.rename("grimholt.json.tmp", "grimholt.json")
+static func blank(c: String, n: String) -> Dictionary:
+	return {"cls": c, "n": n, "l": 1, "xp": 0, "sp": 0, "tree": {}, "bar": [], "wl": {}, "eq": {}, "bag": [], "area": 0, "open": 1, "tier": 0, "tasks": {}, "kills": 0, "found": 0, "time": 0.0, "best": 0}
+static func create(c: String, n: String) -> Dictionary:
+	var h := blank(c, n)
+	h.eq["weapon"] = plain("weapon", D.CLS[c].w[0], 1); h.bag.append(plain("weapon", D.CLS[c].w[1], 1)); h.eq["armor"] = plain("armor", "", 1); h.sp = 1
+	d.heroes.append(h); d.cur = d.heroes.size() - 1
+	return h
+static func cur() -> Dictionary: return d.heroes[int(d.cur)]
+# ------------------------------------------------------------ items
+static func tier(l: int) -> int: return clampi(1 + int(l / 9.0), 1, 5)
+static func plain(k: String, w: String, l: int) -> Dictionary:
+	var it := {"k": k, "w": w, "l": l, "r": 0, "t": tier(l), "a": [], "id": rng.randi()}
+	it["n"] = D.BASE[w if k == "weapon" else k][int(it.t) - 1]; it["b"] = base(k, w, l); return it
+static func base(k: String, w: String, l: int) -> float:
+	var v := rng.randf_range(0.92, 1.08)
+	if k == "weapon": return snappedf(D.wd_at(l) * v, 0.1)
+	return round({"helm": 5.0, "armor": 11.0, "gloves": 3.5, "boots": 3.5}.get(k, 0.0) * pow(1.085, l) * v)
+static func affv(s: String, l: int, m: float) -> float:
+	var a: Array = D.AFF[s]
+	if s == "sk": return 1.0 if l < 24 or m < 1.0 else 2.0
+	var v: float = (a[1] * 0.55 + a[2] * l * 0.42) * m
+	if s in ["flat", "hp", "arm", "thorn", "reg"]: v *= pow(1.055, l)
+	return snappedf(v, 0.1) if v < 10 else round(v)
+static func roll(l: int, r: int, cls: String, k := "", w := "") -> Dictionary:
+	if r == 4: return relic(l)
+	if r == 3:
+		var o := []
+		for e in D.LEG: if (k == "" or k == e[0] or (k == "weapon" and D.WPN.has(e[0]))) and (not D.WPN.has(e[0]) or cls == "" or D.WPN[e[0]].c == cls) and (w == "" or w == e[0] or not D.WPN.has(e[0])): o.append(e)
+		if o.is_empty(): r = 2
+		else:
+			var e = o[rng.randi() % o.size()]; var wp: bool = D.WPN.has(e[0]); var it := plain("weapon" if wp else e[0], e[0] if wp else "", l); it.r = 3; it.n = e[1]; it.b = snappedf(it.b * 1.25, 0.1)
+			for a in e[2]: it.a.append([a[0], affv(a[0], l, a[1] * rng.randf_range(0.85, 1.1))])
+			var ex := pick(it.k, it.a); if ex != "": it.a.append([ex, affv(ex, l, 1.2)])
+			if e[3] != "": it["g"] = e[3]
+			return it
+	if k == "": k = ["weapon", "weapon", "weapon", "helm", "armor", "gloves", "boots", "ring", "ring", "amulet"][rng.randi() % 10]
+	if k == "weapon" and w == "":
+		var ws: Array = D.CLS[cls].w if cls != "" else D.WPN.keys(); w = ws[rng.randi() % ws.size()]
+	var it := plain(k, w if k == "weapon" else "", l)
+	if k in ["ring", "amulet"] and r == 0: r = 1
+	it.r = r
+	var n: int = [0, rng.randi_range(1, 2), rng.randi_range(3, 5)][r]
+	for i in n:
+		var s := pick(k, it.a)
+		if s != "": it.a.append([s, affv(s, l, rng.randf_range(0.7, 1.15) * (1.0 if r == 1 else 1.18))])
+	if r == 2: it.n = D.PRE[rng.randi() % D.PRE.size()] + D.SUF[rng.randi() % D.SUF.size()] if rng.randf() < 0.6 else D.PRE[rng.randi() % D.PRE.size()] + " " + (D.SUF[rng.randi() % D.SUF.size()] as String).capitalize()
+	elif r == 1: it.n = ["Fine ", "Runed ", "Blessed ", "Cruel ", "Seasoned "][rng.randi() % 5] + it.n
+	return it
+static func pick(k: String, has: Array) -> String:
+	var o := []
+	for s in D.POOL.get(k, []):
+		var u := false
+		for a in has: if a[0] == s: u = true
+		if not u and not (s == "sk" and rng.randf() < 0.75): o.append(s)
+	return o[rng.randi() % o.size()] if o.size() else ""
+static func relic(l: int) -> Dictionary:
+	var i := rng.randi() % D.RELIC.size(); var e: Array = D.RELIC[i]
+	var it := {"k": "relic", "w": "", "l": l, "r": 4, "t": 1, "a": [], "id": rng.randi(), "n": e[0], "b": 0, "rel": i, "g": e[3], "say": e[1]}
+	for a in e[2]: it.a.append([a[0], affv(a[0], l, a[1] * rng.randf_range(0.9, 1.15))])
+	return it
+## Diablo's old rule: magic find helps the best tiers less and less
+static func drop_rar(mf: float, luck: float) -> int:
+	var m := mf / 100.0; var u := 0.0032 * (1.0 + m * 2.5 / (m + 2.5)) * luck; var ra := 0.032 * (1.0 + m * 6.0 / (m + 6.0)) * luck; var ma := 0.19 * (1.0 + m) * luck; var x := rng.randf()
+	if x < u: return 4 if rng.randf() < 0.28 else 3
+	if x < u + ra: return 2
+	if x < u + ra + ma: return 1
+	return 0
+static func price(it: Dictionary) -> int: return int((6 + it.l * 1.8) * pow(1.035, it.l) * [1, 3, 8, 26, 40][int(it.r)])
+static func icon(it: Dictionary) -> String:
+	if it.k == "relic": return "R%d" % int(it.rel)
+	return "I%s%d" % [it.w if it.k == "weapon" else it.k, int(it.t)]
+static func score(it: Dictionary, h: Dictionary) -> float:
+	if it.is_empty(): return 0.0
+	var v := 0.0
+	if it.k == "weapon": v += it.b / D.wd_at(int(h.l)) * 100.0 * D.WPN[it.w].m * D.WPN[it.w].rate / 1.4
+	else: v += it.b / pow(1.085, int(h.l)) * 1.2
+	for a in it.a: v += a[1] / maxf(affv(a[0], int(h.l), 1.0), 0.01) * 14.0
+	return v + (22.0 if it.has("g") else 0.0)
+static func can(it: Dictionary, cls: String) -> bool: return it.k != "weapon" or D.WPN[it.w].c == cls
+# ------------------------------------------------------------ carving runes: the currency
+const CNAME := ["Iron Rune", "Ember Rune", "Raven Rune", "Blood Rune", "Star Rune", "Hel Rune"]
+const CEL := [0, 2, 3, 1, 7, 5]
+const CDROP := [0.060, 0.026, 0.013, 0.0060, 0.0026, 0.0010]
+const CTEXT := ["Cuts a magic item's lines anew.", "Raises a worn item to magic, or a magic one to rare.", "Cuts a rare item's lines anew.", "Carves one more line into a rare or legendary, up to six.", "Lifts every number on an item, up to five times.", "Give it to Hel. It comes back changed for good, or not at all."]
+static func craft(it: Dictionary, c: int, cls: String) -> String: # "" when it worked, "gone" when Hel kept it
+	if int(d.cur_[c]) <= 0: return "You have none of those"
+	if it.has("hel"): return "Hel has already touched it"
+	if it.k == "relic" and c != 4: return "Relics will not take a rune"
+	match c:
+		0: if it.r != 1: return "Only for magic items"
+		1: if it.r > 1: return "Only for worn or magic items"
+		2: if it.r != 2: return "Only for rare items"
+		3: if it.r < 2 or it.a.size() >= 6: return "Only for rare or legendary items with fewer than six lines"
+		4: if it.a.is_empty() or int(it.get("st", 0)) >= 5: return "It cannot shine any brighter"
+	d.cur_[c] = int(d.cur_[c]) - 1
+	match c:
+		0, 2: it.a = roll(int(it.l), int(it.r), cls, it.k, it.w).a
+		1: var n := roll(int(it.l), int(it.r) + 1, cls, it.k, it.w); it.r = int(it.r) + 1; it.a = n.a; it.n = n.n
+		3: var s := pick(it.k, it.a); if s != "": it.a.append([s, affv(s, int(it.l), rng.randf_range(0.9, 1.3))])
+		4:
+			it["st"] = int(it.get("st", 0)) + 1; it.b = snappedf(it.b * 1.04, 0.1)
+			for a in it.a: if a[0] != "sk": a[1] = snappedf(a[1] * rng.randf_range(1.04, 1.12), 0.1) if a[1] < 10 else ceilf(a[1] * rng.randf_range(1.04, 1.12))
+		5:
+			if rng.randf() < 0.25: return "gone"
+			it["hel"] = 1; it.b = snappedf(it.b * 1.18, 0.1); for a in it.a: if a[0] != "sk": a[1] = snappedf(a[1] * 1.22, 0.1)
+			if not it.has("g"): var ks: Array = D.SK.keys(); it["g"] = ks[rng.randi() % ks.size()]
+	return ""
+static func clean(x) -> Dictionary: # never trust an item that came down a wire
+	if not x is Dictionary or not x.get("k") is String or not (x.k in D.SLOTS): return {}
+	var l := clampi(int(x.get("l", 1)), 1, 400); var it := {"k": x.k, "w": "", "l": l, "r": clampi(int(x.get("r", 0)), 0, 4), "t": clampi(int(x.get("t", 1)), 1, 5), "a": [], "id": rng.randi(), "n": str(x.get("n", "Thing")).left(40), "b": 0.0}
+	if x.k == "weapon": if not D.WPN.has(x.get("w", "")): return {}
+	if x.k == "weapon": it.w = x.w; it.b = clampf(float(x.get("b", 0)), 0, D.wd_at(l) * 2.0)
+	elif x.k != "relic": it.b = clampf(float(x.get("b", 0)), 0, 24.0 * pow(1.085, l))
+	else: it["rel"] = clampi(int(x.get("rel", 0)), 0, 19); it["say"] = D.RELIC[it.rel][1]; it.n = D.RELIC[it.rel][0]; it.r = 4
+	for a in (x.get("a", []) as Array).slice(0, 6): if a is Array and a.size() == 2 and D.AFF.has(a[0]): it.a.append([a[0], clampf(float(a[1]), 0, maxf(affv(a[0], l, 1.0) * 6.0, 3.0))])
+	if D.SK.has(x.get("g", "")): it["g"] = x.g
+	for k in ["st", "hel", "rr"]: if x.has(k): it[k] = clampi(int(x[k]), 0, 20)
+	return it
+# ------------------------------------------------------------ levels
+static func gain_xp(h: Dictionary, v: float) -> int:
+	h.xp += v; var up := 0
+	while h.xp >= D.need(int(h.l)) and h.l < 60: h.xp -= D.need(int(h.l)); h.l += 1; h.sp += 1; up += 1
+	return up
+static func gain_w(h: Dictionary, w: String, v: float) -> int:
+	if not h.wl.has(w): h.wl[w] = [1, 0.0]
+	var e: Array = h.wl[w]; e[1] += v; var up := 0
+	while e[1] >= D.wneed(int(e[0])) and e[0] < 60: e[1] -= D.wneed(int(e[0])); e[0] += 1; up += 1
+	return up
+static func wl(h: Dictionary, w: String) -> int: return int(h.wl[w][0]) if h.wl.has(w) else 1
+static func spent(h: Dictionary, b: int) -> int:
+	var n := 0
+	for i in 9: n += int(h.tree.get("%d_%d" % [b, i], 0))
+	return n
+static func rank(h: Dictionary, b: int, i: int) -> int: return int(h.tree.get("%d_%d" % [b, i], 0))
+static func why_not(h: Dictionary, b: int, i: int) -> String:
+	var x: Array = D.TREE[h.cls][b].x[i]
+	if rank(h, b, i) >= D.RMAX[x[0]]: return "Mastered"
+	if spent(h, b) < D.NEED[i]: return "Needs %d points in this branch" % D.NEED[i]
+	if int(h.sp) <= 0: return "No points to spend"
+	return ""
+static func learn(h: Dictionary, b: int, i: int) -> bool:
+	if why_not(h, b, i) != "": return false
+	var k := "%d_%d" % [b, i]; h.tree[k] = int(h.tree.get(k, 0)) + 1; h.sp -= 1
+	var x: Array = D.TREE[h.cls][b].x[i]
+	if x[0] == "s" and not h.bar.has(x[1]) and h.bar.size() < 5: h.bar.append(x[1])
+	return true
+static func skill_rank(h: Dictionary, s: String) -> int:
+	for b in 3:
+		for i in 9:
+			var x: Array = D.TREE[h.cls][b].x[i]
+			if x[0] == "s" and x[1] == s: return rank(h, b, i)
+	return 0
+static func skill_branch(h: Dictionary, s: String) -> Dictionary:
+	for b in 3: for x in D.TREE[h.cls][b].x: if x[0] == "s" and x[1] == s: return D.TREE[h.cls][b]
+	return {}
+static func respec_cost(h: Dictionary) -> int: return 40 * int(h.l) * int(h.l)
+static func respec(h: Dictionary) -> void:
+	for k in h.tree: h.sp += int(h.tree[k])
+	h.tree = {}; h.bar = []
+## every number the fight needs, from class, gear, tree and weapon level
+static func stats(h: Dictionary) -> Dictionary:
+	var c: Dictionary = D.CLS[h.cls]; var s := {}
+	for k in D.AFF: s[k] = 0.0
+	s.arm = c.arm + 1.6 * h.l
+	var arm := 0.0; var gr := []
+	for k in h.eq:
+		var it: Dictionary = h.eq[k]
+		if it.is_empty(): continue
+		if k != "weapon": arm += it.b
+		for a in it.a: s[a[0]] += a[1]
+		if it.has("g"): gr.append([it.g, 1 + int(it.l / 10.0), it.k])
+	s["keys"] = {}
+	for b in 3:
+		for i in 9:
+			var r := rank(h, b, i); if r == 0: continue
+			var x: Array = D.TREE[h.cls][b].x[i]
+			if x[0] == "p": s[x[2]] += x[3] * r
+			elif x[0] == "k": s.keys[x[1]] = 1
+	var w: String = h.eq.weapon.w if not (h.eq.get("weapon", {}) as Dictionary).is_empty() else c.w[0]; var ml := wl(h, w); var wb: float = h.eq.weapon.b if not (h.eq.get("weapon", {}) as Dictionary).is_empty() else 3.0
+	match w:
+		"s", "c", "b": s.as += 0.5 * (ml - 1)
+		"a", "x": s.critd += 2.0 * (ml - 1)
+		"t": s.area += 0.6 * (ml - 1)
+		"n": s.cdr += 0.5 * (ml - 1)
+		"d": s.crit += 0.4 * (ml - 1)
+	s["w"] = w; s["ml"] = ml; s["grant"] = gr
+	s["wd"] = (wb + s.flat) * (1.0 + s.dmg / 100.0) * (1.0 + 0.03 * (ml - 1)) * (1.0 + 0.012 * (h.l - 1))
+	s["maxhp"] = (c.hp + c.hpl * (h.l - 1) * pow(1.045, h.l - 1) + s.hp) * (1.0 + s.life / 100.0)
+	s["armor"] = (s.arm + arm); s["mit"] = clampf(s.armor / (s.armor + 60.0 + 14.0 * h.l * pow(1.04, h.l)), 0.0, 0.75)
+	s["critc"] = clampf(0.05 + s.crit / 100.0, 0.0, 0.85); s["critm"] = 1.6 + s.critd / 100.0
+	s["rate"] = D.WPN[w].rate * (1.0 + s.as / 100.0); s["spd"] = c.spd * (1.0 + minf(s.ms, 60.0) / 100.0); s["cd"] = 1.0 / (1.0 + s.cdr / 100.0); s["ar"] = sqrt(1.0 + s.area / 100.0)
+	return s
+static func dps(h: Dictionary) -> float: var s := stats(h); return s.wd * D.WPN[s.w].m * s.rate * (1.0 + s.critc * (s.critm - 1.0))

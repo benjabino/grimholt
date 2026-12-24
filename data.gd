@@ -1,0 +1,165 @@
+class_name D
+## Everything Grimholt is made of, as plain tables.
+const EL := ["steel", "blood", "fire", "ice", "storm", "void", "venom", "gold"]
+const ECOL := [Color("c4ccd6"), Color("d02a1e"), Color("ff7a24"), Color("7cc8ff"), Color("9aa8ff"), Color("b860e8"), Color("8cd038"), Color("f0b840")]
+const RAR := ["Worn", "Magic", "Rare", "Legendary", "Relic"]
+const RCOL := [Color("b8b0a4"), Color("6f86ff"), Color("f0dc50"), Color("d08a3c"), Color("e8503c")]
+const CLS := {
+	"warrior": {"n": "Warrior", "w": ["s", "a"], "hp": 120, "hpl": 17, "arm": 14, "spd": 4.15, "d": "Plate, horn and fury. Wades into the pack and leaves it in pieces."},
+	"sorcerer": {"n": "Sorcerer", "w": ["t", "n"], "hp": 78, "hpl": 10, "arm": 4, "spd": 4.1, "d": "Burns, freezes and unmakes whole fields of the dead."},
+	"rogue": {"n": "Rogue", "w": ["d", "c"], "hp": 104, "hpl": 14, "arm": 10, "spd": 4.6, "d": "A shadow with too many knives. Fast, venomous, gone."},
+	"archer": {"n": "Archer", "w": ["b", "x"], "hp": 86, "hpl": 11, "arm": 7, "spd": 4.35, "d": "Fills the sky with arrows and the moor with wolves."}}
+## weapon kinds: rate = swings a second, m = damage per swing
+const WPN := {
+	"s": {"n": "Longsword", "c": "warrior", "r": 2.3, "rate": 1.35, "m": 1.0, "arc": 2.1, "el": 0, "gain": "+3% damage, +0.5% attack speed"},
+	"a": {"n": "Axe", "c": "warrior", "r": 2.1, "rate": 1.05, "m": 1.4, "arc": 2.9, "el": 1, "gain": "+3% damage, +2% critical damage"},
+	"t": {"n": "Staff", "c": "sorcerer", "r": 7.5, "rate": 1.05, "m": 1.15, "arc": 0.0, "el": 2, "gain": "+3% damage, +0.6% area"},
+	"n": {"n": "Wand", "c": "sorcerer", "r": 7.0, "rate": 1.8, "m": 0.72, "arc": 0.0, "el": 4, "gain": "+3% damage, +0.5% faster casting"},
+	"d": {"n": "Dagger", "c": "rogue", "r": 1.85, "rate": 2.3, "m": 0.86, "arc": 1.5, "el": 0, "gain": "+3% damage, +0.4% critical chance"},
+	"c": {"n": "Claw", "c": "rogue", "r": 1.9, "rate": 1.95, "m": 1.0, "arc": 1.9, "el": 6, "gain": "+3% damage, +0.5% attack speed"},
+	"b": {"n": "Bow", "c": "archer", "r": 8.5, "rate": 1.55, "m": 1.05, "arc": 0.0, "el": 0, "gain": "+3% damage, +0.5% attack speed"},
+	"x": {"n": "Crossbow", "c": "archer", "r": 9.0, "rate": 0.95, "m": 1.75, "arc": 0.0, "el": 0, "gain": "+3% damage, +2% critical damage"}}
+const SHEET := {"s": "s", "a": "a", "t": "t", "n": "n", "d": "d", "c": "c", "b": "b", "x": "x"}
+const DIE := {"s": "s", "a": "s", "t": "t", "n": "t", "d": "d", "c": "d", "b": "b", "x": "b"}
+## abilities. a = how it behaves, m = damage of weapon hit, cd seconds, then shape numbers
+const SK := {
+	"harvest": {"n": "Red Harvest", "a": "whirl", "el": 1, "m": 0.62, "cd": 7.0, "r": 2.7, "dur": 2.4, "d": "Spin through the pack in a storm of edges and blood."},
+	"skull": {"n": "Skullsplitter", "a": "cleave", "el": 1, "m": 3.1, "cd": 4.2, "r": 3.4, "arc": 2.6, "d": "One huge cut. Strikes the wounded for far more."},
+	"ragna": {"n": "Wrathfall", "a": "slam", "el": 2, "m": 4.2, "cd": 9.0, "r": 3.6, "d": "Leap into the thickest of them and break the ground open."},
+	"sunder": {"n": "Sundering Wave", "a": "volley", "el": 7, "m": 1.9, "cd": 3.6, "n_": 1, "wave": 1, "sp": 11.0, "pierce": 99, "r": 1.3, "d": "The swing leaves the sword and keeps on going."},
+	"shieldw": {"n": "Shields of the Fallen", "a": "orbit", "el": 7, "m": 0.8, "cd": 10.0, "n_": 3, "r": 2.2, "dur": 6.0, "d": "Dead kinsmen's shields circle you and crush what they touch."},
+	"einher": {"n": "Call the Einherjar", "a": "summon", "el": 7, "m": 0.75, "cd": 16.0, "n_": 2, "dur": 11.0, "kind": "ghost", "d": "Golden dead rise and fight at your side."},
+	"verdict": {"n": "Thunder Verdict", "a": "rain", "el": 4, "m": 1.7, "cd": 5.2, "n_": 4, "r": 1.5, "kind": "bolt", "d": "Lightning picks out your enemies one by one."},
+	"fissure": {"n": "Storm Fissure", "a": "line", "el": 4, "m": 2.4, "cd": 5.6, "len": 8.0, "r": 1.3, "d": "Split the earth in a line and let the sky fill it."},
+	"stride": {"n": "Stormstride", "a": "dash", "el": 4, "m": 2.0, "cd": 7.0, "n_": 4, "r": 1.3, "d": "Become the bolt. Strike four foes before the thunder."},
+	"lances": {"n": "Fire Lances", "a": "volley", "el": 2, "m": 1.35, "cd": 3.0, "n_": 3, "sp": 10.0, "pierce": 0, "boom": 1.5, "spread": 0.28, "d": "Spears of flame that burst on the first thing they meet."},
+	"cinder": {"n": "Wall of Cinders", "a": "zone", "el": 2, "m": 0.5, "cd": 8.0, "r": 2.5, "dur": 4.5, "kind": "fire", "d": "The ground catches, and stays caught."},
+	"muspel": {"n": "Fall of Muspel", "a": "rain", "el": 2, "m": 3.4, "cd": 9.5, "n_": 5, "r": 2.1, "kind": "meteor", "d": "Pieces of a burning world come down."},
+	"shards": {"n": "Ice Shards", "a": "volley", "el": 3, "m": 0.75, "cd": 2.6, "n_": 7, "sp": 12.0, "pierce": 2, "spread": 0.8, "slow": 1.0, "d": "A fan of razored ice that goes through and through."},
+	"nova": {"n": "Frostbite Nova", "a": "nova", "el": 3, "m": 2.0, "cd": 6.5, "r": 4.4, "freeze": 1.7, "d": "Everything near you stops."},
+	"fimbul": {"n": "Fimbulwinter", "a": "zone", "el": 3, "m": 0.55, "cd": 12.0, "r": 4.0, "dur": 6.0, "kind": "ice", "slow": 1.0, "follow": 1, "d": "Drag the last winter along behind you."},
+	"hex": {"n": "Hex Lightning", "a": "chain", "el": 5, "m": 1.5, "cd": 3.2, "n_": 7, "d": "A curse that leaps from throat to throat."},
+	"maelst": {"n": "Soul Maelstrom", "a": "zone", "el": 5, "m": 0.5, "cd": 11.0, "r": 3.4, "dur": 4.0, "kind": "void", "pull": 1, "d": "Tear a hole. Everything falls towards it."},
+	"serpent": {"n": "World Serpent", "a": "orbit", "el": 5, "m": 0.95, "cd": 10.0, "n_": 5, "r": 3.2, "dur": 6.5, "d": "Coils of violet light devour whatever comes close."},
+	"shadow": {"n": "Shadowstep", "a": "dash", "el": 5, "m": 1.9, "cd": 5.5, "n_": 3, "r": 1.2, "d": "Three throats, one breath."},
+	"twin": {"n": "Twin Shade", "a": "summon", "el": 5, "m": 0.7, "cd": 14.0, "n_": 2, "dur": 10.0, "kind": "ghost", "d": "Your shadow stands up and draws its knives."},
+	"mark": {"n": "Death Mark", "a": "rain", "el": 5, "m": 3.3, "cd": 7.0, "n_": 3, "r": 1.7, "kind": "mark", "d": "Brand them. A moment later the brand goes off."},
+	"viper": {"n": "Viper Flurry", "a": "cleave", "el": 6, "m": 1.0, "cd": 3.0, "r": 2.6, "arc": 2.4, "n_": 4, "poison": 1.0, "d": "Four strikes, each one venomed."},
+	"miasma": {"n": "Miasma", "a": "zone", "el": 6, "m": 0.45, "cd": 8.0, "r": 3.1, "dur": 6.0, "kind": "venom", "poison": 1.0, "d": "A green fog that nothing living walks out of."},
+	"plague": {"n": "Plague Burst", "a": "nova", "el": 6, "m": 2.3, "cd": 7.0, "r": 4.0, "poison": 2.0, "d": "Let it all out at once."},
+	"knives": {"n": "Fan of Knives", "a": "volley", "el": 0, "m": 0.85, "cd": 3.4, "n_": 14, "sp": 11.0, "pierce": 1, "spread": 6.28, "d": "Every knife you own, in every direction."},
+	"vortex": {"n": "Blade Vortex", "a": "orbit", "el": 0, "m": 0.55, "cd": 9.0, "n_": 6, "r": 1.9, "dur": 6.0, "fast": 1, "d": "Steel that will not come down."},
+	"cuts": {"n": "Thousand Cuts", "a": "rain", "el": 0, "m": 1.0, "cd": 5.5, "n_": 9, "r": 1.3, "kind": "slash", "d": "They only notice once you have stopped."},
+	"split": {"n": "Splitshot", "a": "volley", "el": 0, "m": 0.95, "cd": 2.8, "n_": 5, "sp": 14.0, "pierce": 1, "spread": 0.5, "d": "Five arrows off one string."},
+	"arain": {"n": "Rain of Arrows", "a": "zone", "el": 0, "m": 0.5, "cd": 6.5, "r": 2.8, "dur": 2.6, "kind": "arrows", "d": "Darken the sky over them."},
+	"valk": {"n": "Valkyrie's Spear", "a": "volley", "el": 7, "m": 4.4, "cd": 8.0, "n_": 1, "sp": 16.0, "pierce": 99, "wave": 2, "r": 1.1, "d": "One golden shot that does not stop for anyone."},
+	"bomb": {"n": "Bombard Bolt", "a": "volley", "el": 2, "m": 2.5, "cd": 3.8, "n_": 1, "sp": 12.0, "pierce": 0, "boom": 2.4, "d": "A bolt with a barrel's worth of fire in it."},
+	"impale": {"n": "Impaler", "a": "line", "el": 0, "m": 3.2, "cd": 5.5, "len": 10.0, "r": 1.0, "d": "Iron stakes burst up in a line."},
+	"mines": {"n": "Powder Mines", "a": "rain", "el": 2, "m": 2.6, "cd": 7.0, "n_": 5, "r": 1.9, "kind": "mine", "d": "Scatter them. Wait. Smile."},
+	"fenrir": {"n": "Fenrir's Kin", "a": "summon", "el": 3, "m": 0.7, "cd": 14.0, "n_": 3, "dur": 12.0, "kind": "wolf", "d": "Spirit wolves run down whatever runs."},
+	"raven": {"n": "Raven Swarm", "a": "volley", "el": 5, "m": 0.9, "cd": 4.5, "n_": 7, "sp": 8.0, "pierce": 2, "spread": 3.0, "home": 1, "d": "They always find the eyes."},
+	"snare": {"n": "Thornsnare", "a": "nova", "el": 6, "m": 1.9, "cd": 7.0, "r": 4.0, "freeze": 1.5, "poison": 1.0, "d": "Black roots take hold and squeeze."}}
+## one more big hit per class, spent from the Fury globe
+const ULT := {"warrior": ["Valhalla's Gate", 7], "sorcerer": ["Twilight of the Gods", 2], "rogue": ["Night Eats All", 5], "archer": ["The Sky Falls", 0]}
+const KEY := {
+	"frenzy": ["Blood Frenzy", "Every kill quickens you by 4%, up to ten times. At full frenzy your blows burst with blood."],
+	"unbroken": ["Unbroken", "Every fifth wound you take erupts as a golden shockwave."],
+	"static": ["Static Heart", "Critical strikes throw a lightning chain through the pack."],
+	"kindle": ["Kindling", "Whatever dies to you goes up in a blast of fire."],
+	"shatter": ["Shatter", "Frozen or slowed enemies burst into flying ice when they die."],
+	"echo": ["Echo", "One cast in four happens twice."],
+	"firstb": ["First Blood", "Unhurt enemies always take a critical strike, and it opens a rift beneath them."],
+	"contag": ["Contagion", "The poisoned dead leave a cloud that poisons the living."],
+	"dance": ["Knife Dance", "Every few steps you throw a ring of knives without slowing down."],
+	"skyfall": ["Skyfall", "Every sixth shot calls a rain of arrows on its target."],
+	"demol": ["Demolisher", "Kills set off a powder blast."],
+	"pack": ["Pack Bond", "One more wolf always runs with you, and never leaves."]}
+## branches: s = ability, p = passive [name, stat, per rank], k = keystone
+const TREE := {
+	"warrior": [
+		{"n": "Berserker", "w": "a", "el": 1, "x": [["s", "harvest"], ["p", "Butcher's Grip", "dmg", 6], ["p", "Bloodrush", "as", 4], ["s", "skull"], ["p", "Deep Wounds", "critd", 14], ["k", "frenzy"], ["p", "Red Thirst", "ls", 0.6], ["s", "ragna"], ["p", "Carnage", "area", 6]]},
+		{"n": "Jarlsguard", "w": "s", "el": 7, "x": [["s", "sunder"], ["p", "Oathsteel", "dmg", 6], ["p", "Iron Hide", "arm", 10], ["s", "shieldw"], ["p", "Oxheart", "life", 6], ["k", "unbroken"], ["p", "Old Tactics", "cdr", 4], ["s", "einher"], ["p", "Warlord", "dmg", 8]]},
+		{"n": "Thunderborn", "w": "sa", "el": 4, "x": [["s", "verdict"], ["p", "Conductor", "e4", 9], ["p", "Quick Hands", "as", 4], ["s", "fissure"], ["p", "Keen Eye", "crit", 2], ["k", "static"], ["p", "Stormcaller", "cdr", 4], ["s", "stride"], ["p", "Overcharge", "e4", 12]]}],
+	"sorcerer": [
+		{"n": "Pyre", "w": "t", "el": 2, "x": [["s", "lances"], ["p", "Ember Tongue", "e2", 9], ["p", "Bellows", "area", 6], ["s", "cinder"], ["p", "White Heat", "critd", 14], ["k", "kindle"], ["p", "Ashen Skin", "life", 6], ["s", "muspel"], ["p", "Inferno", "e2", 12]]},
+		{"n": "Rime", "w": "tn", "el": 3, "x": [["s", "shards"], ["p", "Cold Blood", "e3", 9], ["p", "Frost Ward", "arm", 10], ["s", "nova"], ["p", "Brittle", "crit", 2], ["k", "shatter"], ["p", "Long Night", "cdr", 4], ["s", "fimbul"], ["p", "Absolute Cold", "e3", 12]]},
+		{"n": "Seidr", "w": "n", "el": 5, "x": [["s", "hex"], ["p", "Whispers", "e5", 9], ["p", "Fluent Tongue", "as", 4], ["s", "maelst"], ["p", "Bargain", "cdr", 4], ["k", "echo"], ["p", "Soul Tithe", "ls", 0.6], ["s", "serpent"], ["p", "Unmaking", "e5", 12]]}],
+	"rogue": [
+		{"n": "Nightblade", "w": "d", "el": 5, "x": [["s", "shadow"], ["p", "Dark Edge", "e5", 9], ["p", "Killer's Eye", "crit", 2], ["s", "mark"], ["p", "Vital Points", "critd", 14], ["k", "firstb"], ["p", "Smoke", "ms", 2], ["s", "twin"], ["p", "Eclipse", "e5", 12]]},
+		{"n": "Venomfang", "w": "c", "el": 6, "x": [["s", "viper"], ["p", "Toxins", "e6", 9], ["p", "Quick Claws", "as", 4], ["s", "miasma"], ["p", "Thick Blood", "life", 6], ["k", "contag"], ["p", "Spread", "area", 6], ["s", "plague"], ["p", "Black Bile", "e6", 12]]},
+		{"n": "Bladedancer", "w": "dc", "el": 0, "x": [["s", "knives"], ["p", "Honed", "dmg", 6], ["p", "Light Feet", "ms", 2], ["s", "vortex"], ["p", "Flurry", "as", 4], ["k", "dance"], ["p", "Bleed Dry", "ls", 0.6], ["s", "cuts"], ["p", "Edge of Edges", "dmg", 8]]}],
+	"archer": [
+		{"n": "Stormbow", "w": "b", "el": 0, "x": [["s", "split"], ["p", "Strong Draw", "dmg", 6], ["p", "Rapid Nock", "as", 4], ["s", "arain"], ["p", "Hawk Eye", "crit", 2], ["k", "skyfall"], ["p", "Second Quiver", "cdr", 4], ["s", "valk"], ["p", "Valkyrie's Gift", "dmg", 8]]},
+		{"n": "Siegebolt", "w": "x", "el": 2, "x": [["s", "bomb"], ["p", "Black Powder", "e2", 9], ["p", "Wide Blast", "area", 6], ["s", "impale"], ["p", "Heavy Heads", "critd", 14], ["k", "demol"], ["p", "Dug In", "arm", 10], ["s", "mines"], ["p", "Grand Siege", "e2", 12]]},
+		{"n": "Wildcaller", "w": "bx", "el": 3, "x": [["s", "raven"], ["p", "Old Songs", "dmg", 6], ["p", "Thick Pelt", "life", 6], ["s", "snare"], ["p", "Fleet", "ms", 2], ["k", "pack"], ["p", "Moon Hunger", "ls", 0.6], ["s", "fenrir"], ["p", "Alpha", "dmg", 8]]}]}
+const NEED := [0, 1, 3, 6, 9, 13, 16, 20, 25]
+const RMAX := {"s": 5, "p": 5, "k": 1}
+## stat: [text, per-level growth weight, base, colour group]
+const AFF := {
+	"dmg": ["+%s%% damage", 8, 1.1], "flat": ["+%s weapon damage", 2, 1.0], "as": ["+%s%% attack speed", 4, 0.28], "crit": ["+%s%% critical chance", 2, 0.12], "critd": ["+%s%% critical damage", 12, 0.9],
+	"hp": ["+%s life", 9, 3.4], "life": ["+%s%% life", 3, 0.3], "arm": ["+%s armor", 6, 2.2], "res": ["+%s%% resistances", 4, 0.5], "ls": ["+%s%% life per kill", 0.4, 0.03], "reg": ["+%s life each second", 0.6, 0.35],
+	"ms": ["+%s%% movement speed", 3, 0.16], "mf": ["+%s%% magic find", 7, 0.85], "gf": ["+%s%% gold found", 12, 1.4], "cdr": ["+%s%% faster abilities", 3, 0.22], "area": ["+%s%% ability area", 4, 0.3], "sk": ["+%s to all abilities", 1, 0.0],
+	"e1": ["+%s%% blood damage", 9, 1.2], "e2": ["+%s%% fire damage", 9, 1.2], "e3": ["+%s%% ice damage", 9, 1.2], "e4": ["+%s%% storm damage", 9, 1.2], "e5": ["+%s%% void damage", 9, 1.2], "e6": ["+%s%% venom damage", 9, 1.2], "e7": ["+%s%% radiant damage", 9, 1.2], "thorn": ["Attackers take %s damage", 5, 2.6], "xp": ["+%s%% experience", 3, 0.2]}
+const POOL := {
+	"weapon": ["dmg", "flat", "as", "crit", "critd", "ls", "cdr", "area", "sk", "e1", "e2", "e3", "e4", "e5", "e6", "e7"],
+	"helm": ["hp", "life", "arm", "res", "cdr", "sk", "mf", "xp", "crit"], "armor": ["hp", "life", "arm", "res", "thorn", "reg", "dmg", "area"], "gloves": ["as", "crit", "critd", "dmg", "hp", "arm", "gf", "ls"],
+	"boots": ["ms", "hp", "arm", "res", "mf", "gf", "reg"], "ring": ["dmg", "crit", "critd", "hp", "mf", "gf", "ls", "res", "e1", "e2", "e3", "e4", "e5", "e6", "e7", "as"], "amulet": ["sk", "dmg", "cdr", "area", "life", "mf", "crit", "xp", "e1", "e2", "e3", "e4", "e5", "e6", "e7"]}
+const SLOTS := ["weapon", "helm", "armor", "gloves", "boots", "ring", "amulet", "relic"]
+const BASE := {
+	"s": ["Rusted Longsword", "Bearded Blade", "Rune Longsword", "Jarl's Longsword", "Godsteel Sword"], "a": ["Notched Axe", "Bearded Axe", "Skull Axe", "Jotun Axe", "Godsteel Axe"], "t": ["Gnarled Staff", "Seer's Staff", "Ember Staff", "Hel Staff", "World-Root Staff"], "n": ["Bone Wand", "Carved Wand", "Raven Wand", "Grave Wand", "Star Wand"],
+	"d": ["Chipped Dagger", "Skinning Knife", "Seax", "Black Seax", "Godsteel Seax"], "c": ["Iron Claws", "Hooked Claws", "Wolf Claws", "Troll Claws", "Fenrir Claws"], "b": ["Short Bow", "Hunter's Bow", "Yew Longbow", "Horn Bow", "Valkyrie Bow"], "x": ["Light Crossbow", "War Crossbow", "Siege Crossbow", "Dvergr Crossbow", "Godsteel Arbalest"],
+	"helm": ["Leather Cap", "Horned Helm", "Ridge Helm", "Jarl's Helm", "Godsteel Helm"], "armor": ["Hide Coat", "Fur Mail", "Lamellar", "Jotun Plate", "Godsteel Plate"], "gloves": ["Wraps", "Mail Gloves", "Spiked Gauntlets", "Troll Grips", "Godsteel Grips"], "boots": ["Worn Boots", "Fur Boots", "Mail Boots", "Spiked Greaves", "Godsteel Greaves"], "ring": ["Iron Ring", "Silver Ring", "Gold Ring", "Rune Ring", "Star Ring"], "amulet": ["Tooth Charm", "Silver Torc", "Sun Amulet", "Rune Amulet", "World Amulet"]}
+const PRE := ["Grim", "Bloody", "Howling", "Ashen", "Frozen", "Raven", "Wolf", "Doom", "Hollow", "Storm", "Black", "Bitter", "Drowned", "Oath", "Skull", "Iron"]
+const SUF := ["bite", "song", "bane", "reaver", "ward", "fall", "grip", "maw", "brand", "shard", "howl", "mark", "toll", "wake", "thorn", "oath"]
+## legendaries: base, name, affixes (stat, strength), ability it grants or ""
+const LEG := [
+	["s", "Tyrfing, the Oathbreaker", [["dmg", 2.2], ["crit", 2.0], ["ls", 1.5]], "sunder"], ["s", "Gramr", [["dmg", 1.8], ["e4", 2.4], ["as", 1.6]], "verdict"], ["a", "Widow's Harvest", [["critd", 2.6], ["dmg", 1.8], ["e1", 2.0]], "harvest"], ["a", "Jotunsbane", [["flat", 2.8], ["area", 2.2], ["dmg", 1.6]], "fissure"],
+	["t", "Cinderroot", [["e2", 2.8], ["area", 2.0], ["cdr", 1.6]], "muspel"], ["t", "Winter's Spine", [["e3", 2.8], ["cdr", 2.0], ["sk", 1.0]], "nova"], ["n", "The Ninth Whisper", [["e5", 2.8], ["as", 2.0], ["crit", 1.8]], "hex"], ["n", "Ormr", [["dmg", 2.0], ["cdr", 2.2], ["ls", 1.6]], "serpent"],
+	["d", "Nattmara", [["crit", 2.4], ["critd", 2.4], ["e5", 2.0]], "shadow"], ["d", "Thousandth Cut", [["as", 2.6], ["dmg", 1.8], ["ls", 1.4]], "cuts"], ["c", "Garmr's Teeth", [["e6", 2.8], ["as", 1.8], ["dmg", 1.6]], "miasma"], ["c", "Kinslayers", [["crit", 2.2], ["ls", 2.0], ["dmg", 1.8]], "viper"],
+	["b", "Skuld's Last Word", [["dmg", 2.2], ["crit", 2.0], ["as", 1.8]], "arain"], ["b", "Moonstring", [["as", 2.4], ["critd", 2.2], ["ms", 1.6]], "raven"], ["x", "Bifrost's Bolt", [["critd", 2.6], ["e2", 2.4], ["area", 1.8]], "bomb"], ["x", "Nailmaker", [["flat", 2.8], ["dmg", 2.0], ["arm", 2.0]], "impale"],
+	["helm", "Crown of the Drowned Jarl", [["life", 2.2], ["sk", 1.0], ["res", 2.0]], ""], ["helm", "One-Eye's Hood", [["xp", 2.4], ["mf", 2.4], ["cdr", 1.8]], ""], ["armor", "Hide of Nidhogg", [["hp", 2.4], ["thorn", 3.0], ["arm", 2.2]], ""], ["armor", "Shroud of Hel", [["life", 2.4], ["dmg", 1.8], ["reg", 2.6]], ""],
+	["gloves", "Hands of the Strangler", [["as", 2.6], ["critd", 2.2], ["ls", 1.6]], ""], ["boots", "Sleipnir's Tread", [["ms", 2.8], ["mf", 2.0], ["hp", 1.8]], ""], ["ring", "Andvari's Debt", [["mf", 3.2], ["gf", 3.4], ["crit", 1.6]], ""], ["ring", "Draupnir", [["dmg", 2.2], ["crit", 2.2], ["critd", 2.0]], ""], ["amulet", "Tears of the Norns", [["sk", 1.0], ["cdr", 2.2], ["area", 2.0]], ""]]
+## relics: name, line, affixes, ability cast on its own every few seconds
+const RELIC := [["Emberheart", "Still beating. Still furious.", [["e2", 2.0], ["life", 1.5]], "muspel"], ["Frostbell", "Rings once for each of the dead.", [["e3", 2.0], ["res", 1.8]], "nova"], ["The Drowned Compass", "It never points north.", [["mf", 2.6], ["ms", 1.6]], "sunder"], ["Eye of the Storm", "It blinks before lightning.", [["e4", 2.2], ["crit", 1.6]], "verdict"], ["Briar Crown", "Worn by the last king of nothing.", [["thorn", 3.0], ["hp", 2.0]], "snare"], ["Hourglass of Dusk", "The sand falls up.", [["cdr", 2.6], ["xp", 1.8]], "maelst"], ["Dragon's Tooth", "Pulled, not found.", [["dmg", 2.0], ["critd", 2.2]], "lances"], ["Moonwell Lantern", "Lights only what hunts you.", [["area", 2.0], ["reg", 2.4]], "fenrir"], ["Grave Chalice", "Drink, and owe.", [["ls", 2.4], ["life", 1.6]], "miasma"], ["Raven Mask", "It remembers faces.", [["crit", 2.0], ["e5", 2.0]], "raven"], ["Star Astrolabe", "Charts a sky that burned.", [["sk", 1.0], ["area", 1.8]], "valk"], ["Golem Core", "Warm to the touch.", [["arm", 3.0], ["hp", 2.4]], "shieldw"], ["Phoenix Feather", "Cannot be burned twice.", [["e2", 2.0], ["reg", 3.0]], "cinder"], ["Tidehorn", "Blow it and something answers.", [["res", 2.4], ["life", 1.8]], "sunder"], ["Witch's Key", "Opens people.", [["sk", 1.0], ["e5", 1.8]], "hex"], ["Rune Tablet", "The last line is your name.", [["cdr", 2.0], ["dmg", 1.8]], "fissure"], ["Serpent Ring", "It has already eaten its tail.", [["e6", 2.4], ["ls", 1.6]], "plague"], ["Void Cube", "Heavier every night.", [["e5", 2.4], ["critd", 1.8]], "maelst"], ["Windrunner's Boot", "The other one got away.", [["ms", 3.0], ["as", 1.8]], "knives"], ["World Seed", "Plant it when all this is over.", [["life", 2.4], ["xp", 2.0]], "einher"]]
+## the dead and the living. hp, dmg, speed, reach, style, size, gore
+const MOB := [
+	{"n": "Draugr", "hp": 1.25, "dm": 1.0, "sp": 1.9, "r": 1.35, "st": "m", "rate": 1.5, "fr": [8, 6, 4], "gore": "b", "rad": 0.42, "h": 58},
+	{"n": "Bone Hunter", "hp": 0.8, "dm": 0.9, "sp": 1.8, "r": 7.0, "st": "a", "rate": 2.1, "fr": [6, 6, 4], "gore": "o", "rad": 0.36, "h": 58},
+	{"n": "Dire Wolf", "hp": 0.85, "dm": 0.85, "sp": 3.5, "r": 1.4, "st": "m", "rate": 1.15, "fr": [8, 6, 4], "gore": "b", "rad": 0.45, "h": 34},
+	{"n": "Grave Shaman", "hp": 0.9, "dm": 1.2, "sp": 1.6, "r": 6.5, "st": "c", "rate": 2.4, "fr": [6, 6, 4], "gore": "b", "rad": 0.4, "h": 64},
+	{"n": "Troll", "hp": 3.6, "dm": 2.0, "sp": 1.7, "r": 1.8, "st": "h", "rate": 2.3, "fr": [6, 6, 4], "gore": "b", "rad": 0.7, "h": 74},
+	{"n": "Crypt Spider", "hp": 0.7, "dm": 0.75, "sp": 2.9, "r": 1.35, "st": "m", "rate": 1.2, "fr": [6, 6, 4], "gore": "v", "rad": 0.5, "h": 26},
+	{"n": "Barrow Wight", "hp": 1.0, "dm": 1.1, "sp": 2.2, "r": 1.5, "st": "m", "rate": 1.6, "fr": [6, 6, 4], "gore": "o", "rad": 0.4, "h": 56},
+	{"n": "Nisse", "hp": 0.42, "dm": 0.6, "sp": 2.9, "r": 1.2, "st": "m", "rate": 1.1, "fr": [6, 6, 4], "gore": "b", "rad": 0.3, "h": 38}]
+const BOSSES := [
+	{"n": "Halvard, the Drowned Jarl", "hp": 34.0, "dm": 2.0, "sp": 1.9, "r": 2.4, "rad": 0.9, "h": 100, "gore": "b", "el": 6, "say": "The tide took my hall. It will take you too."},
+	{"n": "Grimulda, Mother of Broods", "hp": 40.0, "dm": 1.9, "sp": 2.3, "r": 2.6, "rad": 1.3, "h": 60, "gore": "v", "el": 6, "say": "The eggs above you stir."},
+	{"n": "Thrymgar, Who Holds the Winter", "hp": 48.0, "dm": 2.3, "sp": 1.7, "r": 2.8, "rad": 1.1, "h": 118, "gore": "b", "el": 3, "say": "Small. Warm. Not for long."},
+	{"n": "Hel's Regent", "hp": 60.0, "dm": 2.3, "sp": 1.7, "r": 7.0, "rad": 0.9, "h": 104, "gore": "o", "el": 5, "say": "You are early. The dead do not mind."},
+	{"n": "Surtr's Last Son", "hp": 62.0, "dm": 2.6, "sp": 2.0, "r": 3.0, "rad": 1.2, "h": 122, "gore": "b", "el": 2, "say": "Everything you love is kindling."}]
+const ELITE := {"swift": ["Fleetfoot", 4], "ember": ["Emberblood", 2], "ward": ["Runewarded", 7], "leech": ["Bloodfed", 1], "storm": ["Stormtouched", 4], "frost": ["Rimebound", 3], "plague": ["Pestilent", 6], "brute": ["Oxen-strong", 0]}
+const ENAME := ["Skarde", "Ulfgrim", "Ragnfast", "Hakon", "Bloodgutter", "Ysolf", "Knut the Grey", "Brynhollow", "Gorm", "Svart", "Eitri", "Vidkun", "Thralla", "Old Asbjorn", "Kettil", "Hrafnkel"]
+const EEPI := ["Bonechewer", "the Unburied", "Oathless", "Childless", "Eye-Eater", "the Patient", "Hollowheart", "Ninefingers", "the Late", "Marrowlick", "Kin-Eater", "the Loud"]
+const AREAS := [
+	{"n": "Skarnmoor", "lv": [1, 8], "base": 0, "alt": 7, "amb": [0.50, 0.50, 0.58], "trees": ["dead1", "dead2", "moor1", "fir1"], "rocks": ["rock1", "rock2", "rock3"], "rune": "rune", "mobs": [0, 7, 2, 1], "tint": "ffffff", "zones": ["Gallows Heath", "The Weeping Stones", "Barrow Down"], "seed": 11, "elder": "elder", "who": "Hrolf Ashbeard", "hub": "Skarnholt", "talk": "The barrow is open and the Jarl walks. Pull your weight on the moor first. Pick your work, any of it, and then we talk about the door.", "dun": {"n": "Barrow of the Drowned Jarl", "lv": 9, "st": 0, "fl": 6, "boss": 0, "mobs": [0, 1, 6, 7], "ent": "barrow", "amb": [0.13, 0.13, 0.17], "tint": "c8d8c8", "seed": 101}},
+	{"n": "Hrafnwood", "lv": [10, 18], "base": 2, "alt": 0, "amb": [0.52, 0.45, 0.40], "trees": ["aut1", "aut2", "aut3", "dead3"], "rocks": ["rock1", "rock2", "rock3"], "rune": "rune", "mobs": [2, 5, 3, 0, 4], "tint": "ffe8d0", "zones": ["Crowfall", "The Red Eaves", "Widow's Hollow"], "seed": 27, "elder": "elder2", "who": "Sigurd Crow-Friend", "hub": "Hrafnholt", "talk": "Something has been spinning in these woods since the first frost. Thin it out. Then find the hollow and end what laid it.", "dun": {"n": "The Broodhollow", "lv": 20, "st": 1, "fl": 7, "boss": 1, "mobs": [5, 5, 7, 3], "ent": "cavern", "amb": [0.12, 0.14, 0.12], "tint": "d8e0b8", "seed": 102}, "dun2": {"n": "Hel's Undercroft", "lv": 32, "st": 0, "fl": 6, "boss": 3, "mobs": [6, 3, 0, 1], "ent": "barrow", "amb": [0.13, 0.09, 0.17], "tint": "d0b8e8", "seed": 105}},
+	{"n": "Jotunfell", "lv": [20, 27], "base": 3, "alt": 7, "amb": [0.50, 0.55, 0.68], "trees": ["sfir1", "sfir2", "dead2"], "rocks": ["srock1", "srock2"], "rune": "runef", "mobs": [2, 6, 4, 0, 1], "tint": "c8dcf4", "zones": ["The White Steps", "Trollgrave", "Breathless Pass"], "seed": 43, "elder": "elder3", "who": "Eyvind Frostlung", "hub": "Kaldrhus", "talk": "Talk little up here. It costs heat. The giants woke hungry. Do what you can on the slopes, then take the hall.", "dun": {"n": "Rimehall", "lv": 29, "st": 1, "fl": 3, "boss": 2, "mobs": [6, 4, 1, 2], "ent": "cavern", "amb": [0.14, 0.18, 0.26], "tint": "b8d4f8", "seed": 103}},
+	{"n": "Muspel's Scar", "lv": [30, 37], "base": 4, "alt": 7, "amb": [0.50, 0.38, 0.34], "trees": ["char1", "char2"], "rocks": ["arock1", "arock2"], "rune": "runea", "mobs": [7, 4, 3, 6, 0], "tint": "ffb89c", "zones": ["Cinder March", "The Bone Kilns", "Throat of the World"], "seed": 59, "elder": "elder4", "who": "Torgar Cinderhand", "hub": "Askheim", "talk": "End of the road. Past here there's fire and the thing that lights it. Earn the way in, same as everyone.", "dun": {"n": "The Cinder Throne", "lv": 39, "st": 0, "fl": 4, "boss": 4, "mobs": [3, 4, 0, 7], "ent": "barrow", "amb": [0.20, 0.11, 0.08], "tint": "ffb090", "seed": 104}}]
+## tasks per area. choose any five, then the dungeon. t: kill (mob), elite, zone, shrine, chest, item (drops from mob), bounty, any
+const TASKS := [
+	[["kill", 0, 45, "Lay the draugr down", "They get up. Put them back."], ["kill", 7, 70, "Rat-catching, with teeth", "Nisse in the grain, in the cribs, in the walls."], ["item", 2, 20, "Wolf pelts for the winter", "Good pelts. No holes, if you can help it."], ["elite", 0, 5, "Break the pack leaders", "Kill the champions. The rest scatter."], ["shrine", 0, 5, "Quiet the stones", "The runestones hum at night. Break the hum."], ["chest", 0, 6, "Graverobbers' leavings", "Open the old chests before someone worse does."], ["zone", 2, 70, "Clear Barrow Down", "Dead on the down. Any kind will do."], ["bounty", 0, 1, "Bounty: Ulfgrim Bonechewer", "He has my brother's axe. And some of my brother."]],
+	[["kill", 5, 160, "Burn out the nests", "Spiders. Boots on."], ["kill", 3, 40, "Silence the shamans", "Their chanting brings the others."], ["item", 5, 60, "Silk for the sails", "Clean spools only."], ["elite", 0, 16, "Cut off the heads", "The champions of the wood, one by one."], ["shrine", 0, 8, "Topple the rune circle", "Mind the last one."], ["kill", 4, 36, "Trolls at the ford", "Bring friends."], ["zone", 1, 220, "Walk the Red Eaves", "All the way, and slowly."], ["bounty", 1, 1, "Bounty: Brynhollow the Patient", "She waits by the hollow tree. Do not make her wait."]],
+	[["kill", 6, 240, "Unhaunt the pass", "Wights. They were climbers once."], ["kill", 4, 70, "Giant-kin", "Trolls, before they grow."], ["item", 2, 90, "White fangs", "For the charm, not for me."], ["elite", 0, 28, "The banners on the slope", "Champions hold the high ground. Take it."], ["shrine", 0, 10, "Wake the beacons", "Rime stones, dark too long."], ["chest", 0, 12, "Lost sledges", "Chests in the snow, and what is left of the drivers."], ["zone", 2, 360, "Hold the Breathless Pass", "Do not sit down."], ["bounty", 2, 1, "Bounty: Kettil Ninefingers", "He sold the pass. Get the price back."]],
+	[["kill", 7, 420, "Ash vermin", "They breed in the vents."], ["kill", 3, 110, "Kill the kindlers", "The shamans feed the throne."], ["item", 4, 60, "Troll hearts", "Still warm. Everything here is."], ["elite", 0, 40, "The sworn", "Champions who swore to the fire."], ["shrine", 0, 12, "Crack the fire-runes", "They hold the gate shut."], ["zone", 1, 480, "The Bone Kilns", "Count the bones."], ["zone", 2, 480, "Down the Throat", "More of the same, closer in."], ["bounty", 3, 1, "Bounty: Svart Kin-Eater", "The last of the old jarls. Be quick, he will not be."]]]
+const NEEDT := 5
+const DROPN := {2: "Pelt", 5: "Silk", 4: "Heart"}
+static func hp_at(l: int) -> float: return 11.0 * pow(1.162, l - 1) + 4.2 * l
+static func dm_at(l: int) -> float: return 6.4 * pow(1.112, l - 1) + 1.7 * l
+static func wd_at(l: int) -> float: return 6.2 * pow(1.118, l - 1) + 1.1 * l
+static func xp_at(l: int) -> float: return 7.0 * pow(1.115, l - 1) + 3.0 * l
+static func need(l: int) -> int: return int(xp_at(l) * (4.0 + 9.0 * pow(l, 1.52)))
+static func wneed(l: int) -> int: return int(24 + 20.0 * pow(l, 1.4))
+static func num(v: float) -> String:
+	if v >= 1e6: return "%.1fm" % (v / 1e6)
+	if v >= 1e4: return "%.1fk" % (v / 1e3)
+	return str(int(round(v)))
