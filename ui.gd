@@ -211,8 +211,10 @@ func world_text() -> void:
 		if o.has("gone"): continue
 		var nm: String = {"elder": w.L.def.get("who", ""), "smith": "Merchant", "gamb": "Gambler", "stash": "Stash", "flag": "Party", "gate": "Waygate", "exit": "Way Out", "deeper": "Way Down"}.get(o.k, ""); if nm == "" and o.k == "door": nm = w.L.def["dun" if o.to == 1 else "dun2"].n
 		if nm == "": continue
-		var s: Vector2 = World.iso(Vector2(o.x, o.y)) - w.camf - Vector2(0, {"flag": 92, "stash": 36, "gate": 44, "exit": 44, "deeper": 44, "door": 78}.get(o.k, 64)); if s.x > -40 and s.x < V.x + 40 and s.y > 0 and Vector2(o.x, o.y).distance_to(w.me.p) < 9 and not (s.x > V.x - 214 and s.y < 158) and not (s.x < 190 and s.y < 90): tx(s, nm, 12.5, GOLD, 1, fs)
+		var s: Vector2 = World.iso(Vector2(o.x, o.y)) - w.camf - Vector2(0, {"flag": 92, "stash": 36, "gate": 44, "exit": 44, "deeper": 44, "door": 78}.get(o.k, 64)); if s.x > -40 and s.x < V.x + 40 and s.y > 0 and Vector2(o.x, o.y).distance_to(w.me.p) < 9 and not (s.x > V.x - 214 and s.y < 158) and not (s.x < 190 and s.y < 90): plate(s, nm, 12.5); tx(s, nm, 12.5, GOLD, 1, fs)
 		if o.k == "elder" and (ready_turn() or int(w.H.area) == w.L.area and w.H.tasks.get(str(w.L.area), {}).is_empty()): tx(s - Vector2(0, 15 + sin(t * 4) * 2), "!", 24, Color("ffd040"), 1, ft)
+func plate(s: Vector2, nm: String, z: float) -> void: # a little dark behind a name, so it reads on snow and on fire
+	var ww := fs.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, int(z * u)).x / u; for i in 3: box(Rect2(s.x - ww / 2 - 7 + i * 2, s.y - z - 1 + i, ww + 14 - i * 4, z + 7 - i * 2), Color(0.02, 0.016, 0.012, 0.24))
 func glyph(n: String, c: Vector2, s: float, col := Color.WHITE) -> void: im(n, c, s, col)
 func skill_icon(s: String, r: Rect2, dark := 0.0) -> void:
 	nine("slot", r, 6); im("k_" + s, r.get_center(), (r.size.x - 8) / 44.0); if dark > 0.0: box(Rect2(r.position + Vector2(4, 4), Vector2(r.size.x - 8, (r.size.y - 8) * dark)), Color(0, 0, 0, 0.72))
@@ -308,6 +310,7 @@ func banners() -> void:
 	if foe_shown and not D.BOSSES.any(func(q): return q.say == bans[0][0]) and holdb < 6.0: holdb += get_process_delta_time(); bans[0][3] = minf(bans[0][3], 0.05); return # one name at a time up there
 	holdb = 0.0; var b: Array = bans[0]; if b[3] > 1.3 and bans.size() > 1: bans.pop_front(); return
 	var a: float = minf(b[3] * 6.0, 1.0) * clampf((3.0 - b[3]) * 2.0, 0, 1); var c: Color = b[2]; c.a = a; var y := 82.0 if w.L.kind == "dun" or w.me.p.distance_to(w.L.hub) > 13.0 else V.y * 0.665; var z := 23.0 * (1.0 + 0.35 * maxf(0, 0.18 - b[3]) / 0.18)
+	if w.L and w.L.area == 2: var bw := minf(V.x * 0.62, (b[0] as String).length() * z * 0.62 + 60.0); for q in 6: box(Rect2(V.x / 2 - bw * 0.5 * (1.0 - q * 0.10), y - 22 + q, bw * (1.0 - q * 0.10), 44 - q * 2), Color(0.03, 0.03, 0.045, 0.085 * a)) # gold does not read on snow
 	tx(Vector2(V.x / 2, y), b[0], z, c, 1, ft, V.x * 0.62); if b[1] != "": tx(Vector2(V.x / 2, y + 17), b[1], 13, Color(INK.r, INK.g, INK.b, a), 1, null, V.x * 0.7)
 func feedlist() -> void:
 	var y := V.y - 74.0

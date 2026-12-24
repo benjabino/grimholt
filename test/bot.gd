@@ -53,7 +53,7 @@ func shots() -> void:
 		if s == "gamble": ui.won = w.H.bag[3]; ui.won_t = 2.0
 		await get_tree().create_timer(0.25).timeout; await shot("ui_" + s)
 	ui.open(""); for i in 3: w.H.tasks[str(ar)] = {"0": 7, "1": 12, "3": 1}
-	var pk: Array = w.L.packs.filter(func(p): return p.mobs.size() > 5 and Vector2(p.x, p.y).distance_to(w.L.hub) > 25); w.me.p = Vector2(pk[0].x, pk[0].y) + Vector2(-2, 2)
+	var pk: Array = w.L.packs.filter(func(p): return Vector2(p.x, p.y).distance_to(w.L.hub) > 25); pk.sort_custom(func(a, b): return a.mobs.size() > b.mobs.size()); w.me.p = Vector2(pk[0].x, pk[0].y) + Vector2(-2, 2)
 	for i in 14: await get_tree().create_timer(0.22).timeout; await shot("fight%d_%02d" % [ar, i])
 	w.fury = 1.0; w.unleash(); await get_tree().create_timer(0.8).timeout; await shot("ult%d" % ar)
 	w.H["bd"] = 1; w.H.tasks[str(ar)] = {"0": 9999, "1": 9999, "2": 9999, "3": 9999, "4": 9999, "5": 9999}; m.go_dungeon(1); await get_tree().create_timer(1.2).timeout; await shot("dun%d_a" % ar)
@@ -279,7 +279,7 @@ func touch(i: int, p: Vector2, on: bool) -> void: var e := InputEventScreenTouch
 func hands() -> void:
 	set_process(false); await get_tree().create_timer(0.5).timeout; var bad := 0
 	P.create("sorcerer", "Hand"); m.start_game(); w.H.open = 4; gear(24); w.H.area = 2; m.go_area(2); await get_tree().create_timer(1.0).timeout; w.robot = false; ui.open("")
-	var pk: Array = w.L.packs.filter(func(p): return p.mobs.size() > 5 and Vector2(p.x, p.y).distance_to(w.L.hub) > 25); w.me.p = Vector2(pk[0].x, pk[0].y) + Vector2(-3, 3); w.me.inv = 99.0
+	var pk: Array = w.L.packs.filter(func(p): return p.mobs.size() > 3 and Vector2(p.x, p.y).distance_to(w.L.hub) > 25); w.me.p = Vector2(pk[0].x, pk[0].y) + Vector2(-3, 3); w.me.inv = 99.0
 	var A0 := Vector2(ui.V.x - 62 - ui.safe, ui.V.y - 58)
 	await get_tree().create_timer(2.5).timeout; var k0: int = w.kills; var idle: bool = w.me.cds.keys().all(func(k): return str(k).begins_with("g_") or w.me.cds[k] <= 0.0) and w.shotn == 0
 	print("HANDS untouched: no skill or attack fired by itself: ", idle); if not idle: bad += 1
