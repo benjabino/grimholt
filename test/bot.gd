@@ -25,6 +25,8 @@ func _process(dt: float) -> void:
 		"mmo": mmo()
 		"moves": moves()
 		"ci": ci()
+		"hubs": hubs()
+		"zones": zones()
 func nearest(r: float):
 	var b = null; var bd := r
 	for id in w.mobs:
@@ -47,9 +49,9 @@ func shots() -> void:
 	var pk: Array = w.L.packs.filter(func(p): return p.mobs.size() > 5 and Vector2(p.x, p.y).distance_to(w.L.hub) > 25); w.me.p = Vector2(pk[0].x, pk[0].y) + Vector2(-2, 2)
 	for i in 14: await get_tree().create_timer(0.22).timeout; await shot("fight%d_%02d" % [ar, i])
 	w.fury = 1.0; w.unleash(); await get_tree().create_timer(0.8).timeout; await shot("ult%d" % ar)
-	w.H["bd"] = 1; w.H.tasks[str(ar)] = {"0": 99, "1": 99, "2": 99, "3": 99, "4": 99, "5": 99}; m.go_dungeon(1); await get_tree().create_timer(1.2).timeout; await shot("dun%d_a" % ar)
+	w.H["bd"] = 1; w.H.tasks[str(ar)] = {"0": 9999, "1": 9999, "2": 9999, "3": 9999, "4": 9999, "5": 9999}; m.go_dungeon(1); await get_tree().create_timer(1.2).timeout; await shot("dun%d_a" % ar)
 	var q: Dictionary = w.L.packs[1]; w.me.p = Vector2(q.x - 2, q.y + 1); for i in 5: await get_tree().create_timer(0.25).timeout; await shot("dun%d_b%d" % [ar, i])
-	w.me.p = w.L.boss_at + Vector2(-3, 3); w.me.hp = w.S.maxhp; for i in 9: w.me.hp = w.S.maxhp; await get_tree().create_timer(0.35).timeout; await shot("boss%d_%d" % [ar, i])
+	w.me.dash = []; w.zones.clear(); w.me.erase("leap"); w.me.p = w.L.boss_at + Vector2(-3, 3); w.me.hp = w.S.maxhp; w.me.cds.clear(); for i in 9: w.me.hp = w.S.maxhp; await get_tree().create_timer(0.35).timeout; await shot("boss%d_%d" % [ar, i])
 	print("DONE"); get_tree().quit()
 func netrun() -> void:
 	set_process(false); var who: String = m.arg.role; P.create("warrior" if who == "host" else "archer", who.capitalize()); m.start_game(); gear(8); m.start_net()
@@ -62,8 +64,18 @@ func netrun() -> void:
 	for i in 12:
 		await get_tree().create_timer(1.0).timeout; w.me.hp = w.S.maxhp; if i == 3: await shot("net_" + who)
 		if i % 4 == 3: var o = w.others.values()[0] if w.others.size() else {}; print("NET %s t%d zone %s mobs %d kills %d loot %d other hp %s at %s an %s tasks %s bytes %d" % [who, i, w.L.def.n, w.mobs.size(), w.kills, w.loot.size(), o.get("hp"), o.get("p"), o.get("an"), w.H.xp, m.net.bytes if m.net else -1])
-	if who == "host": w.H.tasks["0"] = {"0": 99, "1": 99, "2": 99, "3": 99, "4": 99}; m.go_dungeon(1)
+	if who == "host": w.H.tasks["0"] = {"0": 9999, "1": 9999, "2": 9999, "3": 9999, "4": 9999}; m.go_dungeon(1)
 	await get_tree().create_timer(3.0).timeout; print("NET ", who, " now in ", w.L.def.n, " walls hash ", hash(w.L.walls), " party ", w.party())
+	if m.arg.has("handover"): # the leader walks out of the dungeon in the middle of a fight
+		var q8: Dictionary = w.L.packs[1]; w.me.p = Vector2(q8.x, q8.y) + Vector2(-1.5, 1.5); w.L.start = w.me.p
+		for i in 5: await get_tree().create_timer(0.6).timeout; w.me.hp = w.S.maxhp
+		print("NET ", who, " fighting beside ", w.party(), " mobs ", w.mobs.size(), " kills ", w.kills, " leader ", m.net.is_host() if m.net else "-")
+		if who == "host": m.party_leave(); print("NET host left")
+		else:
+			var k0: int = w.kills
+			for i in 9: await get_tree().create_timer(0.6).timeout; w.me.hp = w.S.maxhp
+			print("NET ", who, " after the leader left: in ", w.L.def.n, " party ", w.party(), " leader ", m.net.is_host() if m.net else "alone", " mobs ", w.mobs.size(), " still mine to fight ", w.mobs.values().filter(func(x): return w.owns(x)).size(), " new kills ", w.kills - k0, " packs left ", w.L.packs.filter(func(x): return x.t <= 0).size())
+		get_tree().quit(); return
 	if who == "guest": m.party_leave(); print("NET guest left, party ", w.party(), " playing on ", w.L != null)
 	await get_tree().create_timer(2.5).timeout; print("NET ", who, " end party ", w.party(), " net ", m.net != null); get_tree().quit()
 func mmo() -> void: # --role=0..3 : strangers on one moor
@@ -78,7 +90,7 @@ func mmo() -> void: # --role=0..3 : strangers on one moor
 		m.invite_player(k); await get_tree().create_timer(4.0).timeout; say.call("party %d friend %s" % [w.party(), w.friend(k)])
 		ui.trade = {"id": k, "n": "Brand", "st": "wait", "t": 0.0}; m.shard.to(k, {"k": "tr", "s": "ask", "n": "Alf"}); await get_tree().create_timer(1.5).timeout; var it: Dictionary = w.H.bag[0]; say.call("trade screen %s, gives %s and 300 gold" % [ui.scr, it.n]); w.H.bag.erase(it); ui.trade.mine.append(it); ui.trade.gold = 300; ui.put_out(); await get_tree().create_timer(1.0).timeout
 		ui.trade.l1 = true; m.shard.to(k, {"k": "tr", "s": "lock", "v": true}); await get_tree().create_timer(1.5).timeout; ui.trade.o1 = true; m.shard.to(k, {"k": "tr", "s": "ok"}); ui.trade_try(); await get_tree().create_timer(1.5).timeout; say.call("after: gold %d bag %d trade open %s" % [P.d.gold, w.H.bag.size(), ui.trade.size() > 0])
-		w.H.tasks["0"] = {"0": 99, "1": 99, "2": 99, "3": 99, "4": 99}; m.go_dungeon(1); await get_tree().create_timer(3.0).timeout; say.call("dungeon %s party %d sees %d" % [w.L.def.n, w.party(), w.others.size()]); m.go_area(0); await get_tree().create_timer(4.0).timeout; say.call("back on %s copy %d, sees %d" % [w.L.def.n, m.shard.room, w.others.size()])
+		w.H.tasks["0"] = {"0": 9999, "1": 9999, "2": 9999, "3": 9999, "4": 9999}; m.go_dungeon(1); await get_tree().create_timer(3.0).timeout; say.call("dungeon %s party %d sees %d" % [w.L.def.n, w.party(), w.others.size()]); m.go_area(0); await get_tree().create_timer(4.0).timeout; say.call("back on %s copy %d, sees %d" % [w.L.def.n, m.shard.room, w.others.size()])
 	elif r == 1:
 		await get_tree().create_timer(1.0).timeout; say.call("asked: %s" % str(ui.ask)); if ui.ask.size(): m.join_code(ui.ask.code); ui.ask = {}
 		await get_tree().create_timer(3.4).timeout; say.call("trade wish: %s" % str(ui.trade.get("st"))); if ui.trade.size(): ui.trade.st = "on"; m.shard.to(ui.trade.id, {"k": "tr", "s": "yes", "n": "Brand"}); ui.open("trade")
@@ -86,6 +98,23 @@ func mmo() -> void: # --role=0..3 : strangers on one moor
 		await get_tree().create_timer(1.6).timeout; if ui.trade.size(): ui.trade.o1 = true; m.shard.to(ui.trade.id, {"k": "tr", "s": "ok"}); ui.trade_try()
 		await get_tree().create_timer(1.0).timeout; say.call("after: gold %d bag %d" % [P.d.gold, w.H.bag.size()]); await get_tree().create_timer(3.0).timeout; say.call("followed into %s, party %d" % [w.L.def.n, w.party()]); await get_tree().create_timer(5.0).timeout; say.call("and back on %s copy %d sees %d" % [w.L.def.n, m.shard.room, w.others.size()])
 	else: await get_tree().create_timer(12.0).timeout; say.call("still here with %d others, sent %d KB" % [w.others.size(), m.shard.bytes / 1024])
+	get_tree().quit()
+func zones() -> void:
+	set_process(false); P.create("warrior", "Torvald"); m.start_game(); w.H.open = 4; ui.visible = false; w.auto_on = false
+	for a in 4:
+		w.H.area = a; m.go_area(a); await get_tree().create_timer(0.2).timeout; for k in w.L.packs: k.t = 999.0
+		for z in 3:
+			var best := Vector2.ZERO; var bs := -1.0
+			for tr in 900: var q := Vector2(w.R.randf_range(16, 112), w.R.randf_range(16, 112)); if w.L.zone_at(q) == z and w.L.clear(q, 0.6) and q.distance_to(w.L.hub) > 20:
+				var sc := 0.0
+				for p in w.L.props: var dd: float = Vector2(p[0], p[1]).distance_to(q); if dd < 9 and dd > 1.5: sc += 1.0
+				for o in w.L.objs: if Vector2(o.x, o.y).distance_to(q) < 6: sc += 3.0
+				if sc > bs and sc < 26: bs = sc; best = q
+			w.mobs.clear(); w.me.p = best; w.camf = World.iso(best) - w.vs / 2; w.skya.a = 0.0; await get_tree().create_timer(0.5).timeout; await shot("z%d%d" % [a, z])
+	get_tree().quit()
+func hubs() -> void:
+	set_process(false); P.create("warrior", "Torvald"); m.start_game(); w.H.open = 4; ui.visible = m.arg.has("ui")
+	for a in 4: w.H.area = a; m.go_area(a); await get_tree().create_timer(1.0).timeout; ui.bans.clear(); await shot("camp%d" % a)
 	get_tree().quit()
 func ci() -> void: # every class, every screen, every ability, a dungeon and its boss. Prints CI OK at the end
 	set_process(false); await get_tree().create_timer(0.3).timeout; var n := 0
@@ -95,7 +124,7 @@ func ci() -> void: # every class, every screen, every ability, a dungeon and its
 			ui.open(s)
 			if s in ["bag", "shop", "stash"]: ui.sel = w.H.bag[2]; ui.sel_from = "bag"
 			ui.queue_redraw(); await get_tree().process_frame; await get_tree().process_frame
-		w.H.tasks["0"] = {"0": 99, "1": 99, "2": 99, "3": 99, "4": 99}; m.go_dungeon(1); await get_tree().create_timer(0.2).timeout; w.me.p = w.L.boss_at + Vector2(-2, 2)
+		w.H.tasks["0"] = {"0": 9999, "1": 9999, "2": 9999, "3": 9999, "4": 9999}; m.go_dungeon(1); await get_tree().create_timer(0.2).timeout; w.me.p = w.L.boss_at + Vector2(-2, 2)
 		for br in 3:
 			for x in D.TREE[cls][br].x:
 				if x[0] == "s": w.me.hp = w.S.maxhp; w.cast_at(x[1], 5, w.me.p, w.me.p + Vector2(1.5, -1), 0.4); n += 1; await get_tree().create_timer(0.12).timeout
@@ -103,6 +132,14 @@ func ci() -> void: # every class, every screen, every ability, a dungeon and its
 		for k in 90:
 			w.me.hp = w.S.maxhp; w.sim(1.0 / 30.0); w.effects(1.0 / 30.0)
 			if k % 10 == 0: await get_tree().process_frame
+		for a in 4: # every country, every barrow, and the thing at the bottom of it
+			w.H.area = a; w.H.open = 4; m.go_area(a); await get_tree().process_frame; w.H.tasks[str(a)] = {"0": 9999, "1": 9999, "2": 9999, "3": 9999, "4": 9999}
+			for which in ([1, 2] if D.AREAS[a].has("dun2") else [1]):
+				w.H["bd%d_0" % a] = 1; w.H.l = 40; w.refresh(); m.go_dungeon(which); await get_tree().process_frame; var nm: String = w.L.def.n; w.me.p = w.L.boss_at + Vector2(-1.5, 1.5); w.me.dash = []; w.me.erase("leap")
+				for k in 60: w.me.hp = w.S.maxhp; w.sim(1.0 / 30.0); w.effects(1.0 / 30.0)
+				await get_tree().process_frame; if cls == "warrior": print("CI boss in ", nm, ": ", w.bosses_alive.size(), " alive, reachable ", w.L.clear(w.L.boss_at, 0.4))
+				if w.L.kind != "dun" or w.bosses_alive.is_empty(): print("CI BAD no boss in ", nm)
+				m.go_area(a); await get_tree().process_frame
 		m.go_area(0); await get_tree().create_timer(0.1).timeout; m.to_title(); await get_tree().process_frame
 	print("CI OK ", n, " abilities"); get_tree().quit()
 func moves() -> void: # film every blow: --only=harvest,skull  or all

@@ -4,12 +4,12 @@ var w: World; var m; var u := 3.0; var V := Vector2(956, 440); var A := {}
 var ft: Font; var fs: Font; var fb: Font
 var scr := "title"; var sel = null; var sel_from := ""; var page := 0; var scroll := 0.0; var sc_v := 0.0; var node := [0, 0]; var pick := "warrior"; var stock: Array = []; var stock_l := -1; var won = null; var won_t := 9.0; var confirm := ""; var t := 0.0; var opened := 0.0
 var touch := {}; var taps: Array = []; var downs: Array = []; var hot: Array = []; var hot2: Array = []; var stick_id := -1; var stick_o := Vector2.ZERO; var stick_p := Vector2.ZERO; var drag := 0.0
-var bans: Array = []; var feeds: Array = []; var orbs: Array = []; var mapimg: Image; var maptex: ImageTexture; var mapt := 0.0; var hurtv := 0.0; var pulse := {}; var fade := 1.0; var safe := 0.0; var keys := {}; var streak_f := 0.0; var streak_s := ""; var rsel := -1; var burst := 0.0; var trade := {}; var ask := {}; var who := -1; var shown_hp := 1.0; var shown_fu := 0.0
+var bans: Array = []; var feeds: Array = []; var orbs: Array = []; var mapimg: Image; var maptex: ImageTexture; var mapt := 0.0; var hurtv := 0.0; var pulse := {}; var fade := 1.0; var safe := 0.0; var keys := {}; var streak_f := 0.0; var streak_s := ""; var foe_shown := false; var holdb := 0.0; var rsel := -1; var burst := 0.0; var trade := {}; var ask := {}; var who := -1; var shown_hp := 1.0; var shown_fu := 0.0
 const EMO := ["", "Well met!", "Help me!", "Thank you", "Follow me", "Loot here", "Ha ha ha!"]
-const INK := Color("d8ccb4"); const DIM := Color("8f8674"); const GOLD := Color("e0b860"); const RED := Color("e04a30")
+const INK := Color("d8ccb4"); const DIM := Color("b9af96"); const GOLD := Color("e0b860"); const RED := Color("e04a30")
 func _ready() -> void:
 	set_anchors_preset(PRESET_FULL_RECT); mouse_filter = MOUSE_FILTER_IGNORE; A = w.A; texture_filter = TEXTURE_FILTER_NEAREST
-	ft = load("res://fonts/title.woff2"); fs = load("res://fonts/sc.woff2"); fb = load("res://fonts/body.woff2"); fs.fallbacks = [fb]
+	ft = load("res://fonts/title.woff2"); fs = load("res://fonts/sc.woff2"); var fv := FontVariation.new(); fv.base_font = load("res://fonts/body.woff2"); fv.opentype_features = {TextServerManager.get_primary_interface().name_to_tag("lnum"): 1}; fb = fv; fs.fallbacks = [fb]
 	for i in 2:
 		var o := ColorRect.new(); var sm := ShaderMaterial.new(); sm.shader = load("res://shaders/orb.gdshader"); sm.set_shader_parameter("noise", load("res://art/noise.png")); sm.set_shader_parameter("c1", [Vector3(0.22, 0.01, 0.01), Vector3(0.24, 0.10, 0.02)][i]); sm.set_shader_parameter("c2", [Vector3(0.86, 0.09, 0.06), Vector3(1.0, 0.62, 0.16)][i]); o.material = sm; o.show_behind_parent = true; o.mouse_filter = MOUSE_FILTER_IGNORE; add_child(o); orbs.append(o)
 	w.banner.connect(say_big)
@@ -75,6 +75,7 @@ func R4(r: Rect2) -> Rect2: return Rect2((r.position * u).round(), (r.size * u).
 func box(r: Rect2, c: Color) -> void: draw_rect(R4(r), c)
 func tx(p: Vector2, s: String, z: float, c := INK, al := 0, f: Font = null, mw := -1.0) -> float:
 	if f == null: f = fb
+	z = maxf(z, 11.0 if f == fb else 12.5)
 	var z2 := int(z * u); var ww := f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, z2).x
 	if mw > 0 and ww > mw * u: z2 = int(z2 * mw * u / ww); ww = f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, z2).x
 	var q := (p * u - Vector2([0.0, ww * 0.5, ww][al], 0)).round(); draw_string_outline(f, q, s, HORIZONTAL_ALIGNMENT_LEFT, -1, z2, int(maxf(3, u * 1.3)), Color(0.02, 0.015, 0.01, c.a)); draw_string(f, q, s, HORIZONTAL_ALIGNMENT_LEFT, -1, z2, c); return ww / u
@@ -90,6 +91,10 @@ var slab: Texture2D = load("res://art/slab.png")
 func im(n: String, c: Vector2, s := 1.0, col := Color.WHITE) -> void: # centred
 	var e = A.get(n); if e == null: return
 	var z: Vector2 = e[1].size * s; draw_texture_rect_region(e[0], R4(Rect2(c - z / 2, z)), e[1], col)
+func bust(n: String, q: Rect2, col := Color.WHITE) -> void: # head and shoulders in a frame
+	var e = A.get(n); if e == null: return
+	var hd: float = maxf(0.0, e[3] - 152.0); var rg := Rect2(e[1].position + Vector2(maxf(0.0, e[2] - q.size.x / 2 + 4), hd), Vector2(minf(q.size.x - 8, e[1].size.x), minf(q.size.y - 8, e[1].size.y))); nine("slot", q, 6); for i in 5: draw_circle((q.get_center() + Vector2(0, 8)) * u, minf(q.size.x, q.size.y) * (0.46 - i * 0.07) * u, Color(0.6, 0.4, 0.2, 0.05))
+	draw_texture_rect_region(e[0], R4(Rect2(Vector2(q.get_center().x - rg.size.x / 2, q.end.y - 4 - rg.size.y), rg.size)), rg, col)
 func foot(n: String, c: Vector2, s := 1.0, col := Color.WHITE) -> void:
 	var e = A.get(n); if e == null: return
 	draw_texture_rect_region(e[0], R4(Rect2(c - Vector2(e[2], e[3]) * s, e[1].size * s)), e[1], col)
@@ -100,6 +105,12 @@ func nine(n: String, r: Rect2, b: float, col := Color.WHITE) -> void:
 		var dk := n.begins_with("slot"); var k: Color = {"panel": Color(1, 1, 1), "btn": Color(1.18, 1.14, 1.08), "btng": Color(1.62, 1.16, 0.60), "btnr": Color(1.55, 0.50, 0.42)}.get(n, Color(0.42, 0.38, 0.36)); var z := r.size.min(Vector2(958, 446)); var at := ((r.position * Vector2(1.0, 0.9)).posmodv(Vector2(960, 448) - z + Vector2.ONE)).floor(); draw_texture_rect_region(slab, R4(r.grow(-2)), Rect2(at, z), k * col)
 		if not dk and n != "panel": for g in 5: box(Rect2(r.position + Vector2(4, 4 + g * 2), Vector2(r.size.x - 8, 2)), Color(1, 0.94, 0.8, 0.055 - g * 0.011)); box(Rect2(r.position + Vector2(4, r.size.y - 6 - g * 2), Vector2(r.size.x - 8, 2)), Color(0, 0, 0, 0.30 - g * 0.06))
 		elif dk: for g in 6: box(Rect2(r.position + Vector2(5, 5 + g * 3), Vector2(r.size.x - 10, 3)), Color(0, 0, 0, 0.42 - g * 0.07))
+	if big and n.begins_with("btn"): # a clean bevel, cut once
+		var ed: Color = {"btn": Color("8a7650"), "btng": Color("d8a84c"), "btnr": Color("c08a44")}[n] * col
+		draw_rect(R4(r), Color(0.04, 0.03, 0.025, col.a), false, 2.0 * u); draw_rect(R4(r.grow(-1.6)), ed, false, 1.4 * u); draw_rect(R4(r.grow(-3.2)), Color(0.05, 0.04, 0.03, 0.8 * col.a), false, 1.0 * u)
+		box(Rect2(r.position + Vector2(4, 4), Vector2(r.size.x - 8, 1.2)), Color(1, 0.95, 0.82, 0.30 * col.a)); box(Rect2(r.position + Vector2(4, r.size.y - 5.2), Vector2(r.size.x - 8, 1.2)), Color(0, 0, 0, 0.5 * col.a))
+		for q in [r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]: var c = (q as Vector2) + (r.get_center() - q).sign() * 1.6; draw_colored_polygon(PackedVector2Array([(c + Vector2(0, -3.2)) * u, (c + Vector2(3.2, 0)) * u, (c + Vector2(0, 3.2)) * u, (c + Vector2(-3.2, 0)) * u]), ed.lightened(0.25))
+		return
 	for j in 3: for i in 3: # the frame round it repeats, never stretches
 		if i == 1 and j == 1 and big: continue
 		var sw: float = sx[i + 1] - sx[i]; var sh: float = sy[j + 1] - sy[j]; var y: float = ys[j]
@@ -216,7 +227,7 @@ func hud() -> void:
 	var y := 0.0
 	if w.net: for id in w.net.mates: var o: Dictionary = w.net.mates[id]; var q := Vector2(12 + safe, 150 + y); tx(q, "%s  %d" % [o.n, int(o.l)], 11, INK); box(Rect2(q + Vector2(0, 3), Vector2(96, 5)), Color("120c0a")); box(Rect2(q + Vector2(0, 3), Vector2(96 * clampf(o.hp / maxf(o.mhp, 1), 0, 1), 5)), Color("a8241c")); y += 26
 	streak_f = maxf(0.0, streak_f - dt); if streak_f > 0.0: tx(Vector2(V.x - 82 - safe, 212), streak_s, 17 + 8 * maxf(0.0, streak_f - 1.7), Color(0.9, 0.35, 0.2, minf(streak_f, 1.0)), 1, ft, 140)
-	if w.streak >= 5: var z := 22.0 + minf(w.streak, 100) * 0.10 + 5.0 * maxf(0, w.streak_t - 3.0) * 5.0; tx(Vector2(V.x - 82 - safe, 168), str(w.streak), z, Color("ffd890").lerp(RED, minf(w.streak / 60.0, 1.0)), 1, ft); tx(Vector2(V.x - 82 - safe, 182), "kills", 10.5, DIM, 1, fs); box(Rect2(V.x - 112 - safe, 187, 60 * clampf(w.streak_t / 3.2, 0, 1), 2), RED)
+	if w.streak >= 5: var z := 22.0 + minf(w.streak, 100) * 0.10 + 5.0 * maxf(0, w.streak_t - 3.0) * 5.0; tx(Vector2(V.x - 82 - safe, 168), str(w.streak), z, Color("ffd890").lerp(RED, minf(w.streak / 60.0, 1.0)), 1, ft); tx(Vector2(V.x - 82 - safe, 182), "kills", 15, DIM, 1, fs); box(Rect2(V.x - 112 - safe, 187, 60 * clampf(w.streak_t / 3.2, 0, 1), 2), RED)
 	if stick_id >= 0: draw_arc(stick_o * u, 40 * u, 0, TAU, 40, Color(0.85, 0.75, 0.55, 0.22), 2 * u); draw_circle((stick_o + (stick_p - stick_o).limit_length(40)) * u, 17 * u, Color(0.85, 0.75, 0.55, 0.28))
 	if w.me.hp < w.S.maxhp * 0.3 or w.me.hit > 0: var a: float = 0.30 * (0.6 + 0.4 * sin(t * 7)) if w.me.hp < w.S.maxhp * 0.3 else 0.22; for i in 5: draw_rect(R4(Rect2(i * 3, i * 3, V.x - i * 6, V.y - i * 6)), Color(0.6, 0.02, 0.0, a * (1.0 - i / 5.0)), false, 3 * u)
 	if w.me.hp <= 0.0: tx(Vector2(cx, V.y * 0.36), "You have fallen", 32, RED, 1, ft); tx(Vector2(cx, V.y * 0.36 + 24), "The hearth calls you back", 14, DIM, 1)
@@ -239,12 +250,14 @@ func boss_bar() -> void: # what you are facing: the boss, or the nearest champio
 	for q in w.mobs.values():
 		if q.boss >= 0 and q.awake: b = q; break
 		if q.nm != "" and q.p.distance_to(w.me.p) < bd: bd = q.p.distance_to(w.me.p); b = q
+	foe_shown = b != null
 	if b == null: return
 	var hw := 150.0 if b.boss >= 0 else 96.0; var cx := V.x / 2; tx(Vector2(cx, 20), b.d().n if b.boss >= 0 else b.nm, 16 if b.boss >= 0 else 14, Color("e8c890") if b.boss >= 0 else Color("e8b04a"), 1, fs); nine("slotg", Rect2(cx - hw - 5, 26, hw * 2 + 10, 17), 6); var k: float = clampf(b.hp / b.mhp, 0, 1); box(Rect2(cx - hw, 31, hw * 2, 7), Color("100806")); box(Rect2(cx - hw, 31, hw * 2 * k, 7), Color("9a1a12")); box(Rect2(cx - hw, 31, hw * 2 * k, 2), Color("d84a38"))
 	if b.boss < 0 and b.el != "": tx(Vector2(cx, 55), "%s %s" % [D.ELITE[b.el][0], D.MOB[b.t].n], 10.5, D.ECOL[D.ELITE[b.el][1]].lightened(0.3), 1)
 func banners() -> void:
 	if bans.is_empty(): return
-	var b: Array = bans[0]; if b[3] > 1.3 and bans.size() > 1: bans.pop_front(); return
+	if foe_shown and not D.BOSSES.any(func(q): return q.say == bans[0][0]) and holdb < 6.0: holdb += get_process_delta_time(); bans[0][3] = minf(bans[0][3], 0.05); return # one name at a time up there
+	holdb = 0.0; var b: Array = bans[0]; if b[3] > 1.3 and bans.size() > 1: bans.pop_front(); return
 	var a: float = minf(b[3] * 6.0, 1.0) * clampf((3.0 - b[3]) * 2.0, 0, 1); var c: Color = b[2]; c.a = a; var y := 82.0; var z := 23.0 * (1.0 + 0.35 * maxf(0, 0.18 - b[3]) / 0.18)
 	tx(Vector2(V.x / 2, y), b[0], z, c, 1, ft, V.x * 0.62); if b[1] != "": tx(Vector2(V.x / 2, y + 17), b[1], 13, Color(INK.r, INK.g, INK.b, a), 1, null, V.x * 0.7)
 func feedlist() -> void:
@@ -287,7 +300,7 @@ func minimap(r: Rect2) -> void:
 func aline(a: Array) -> String: var s: String = D.AFF[a[0]][0]; return s % (str(snappedf(a[1], 0.1)) if a[1] < 10 and a[0] != "sk" and a[1] != floorf(a[1]) else D.num(a[1]))
 func card(r: Rect2, it: Dictionary, cmp := true) -> float:
 	var c: Color = D.RCOL[int(it.r)]; box(r, Color(0.02, 0.016, 0.014, 0.72)); draw_rect(R4(r), c.darkened(0.45), false, u); var x := r.get_center().x; var y := r.position.y + 17; var mw := r.size.x - 14; tx(Vector2(x, y), it.n, 15, c, 1, fs, mw); y += 13
-	var ty: String = D.WPN[it.w].n if it.k == "weapon" else (it.k as String).capitalize(); tx(Vector2(x, y), "%s %s,  level %d" % [D.RAR[int(it.r)], ty, int(it.l)], 10.5, DIM, 1); y += 6; im(P.icon(it), Vector2(x, y + 40), 2.0); y += 66
+	var ty: String = D.WPN[it.w].n if it.k == "weapon" else (it.k as String).capitalize(); tx(Vector2(x, y), "%s %s,  level %d" % [D.RAR[int(it.r)], ty, int(it.l)], 10.5, DIM, 1); y += 6; im(P.icon(it), Vector2(x, y + 40), 2.0); y += 98
 	if it.k == "weapon": tx(Vector2(x, y), "%s damage,  %.2f strikes a second" % [D.num(it.b * D.WPN[it.w].m), D.WPN[it.w].rate], 11.5, INK, 1, null, mw); y += 14
 	elif it.b > 0: tx(Vector2(x, y), "%s armor" % D.num(it.b), 11.5, INK, 1); y += 14
 	for a in it.a: tx(Vector2(x, y), aline(a), 11.5, Color("8fa4ff"), 1, null, mw); y += 13.5
@@ -371,6 +384,7 @@ func s_stash() -> void:
 	for i in 5: if btn(Rect2(o.x + i * 66, o.y + 212, 62, 34), str(i + 1), true, "btng" if i == page else "btn"): page = i; sel = null
 	purse(Vector2(o.x + 8, o.y + 272)); tx(Vector2(o.x + 328, o.y + 272), "%d / 200" % S.size(), 12, DIM, 2)
 	var gx := o.x + 344; tx(Vector2(gx, o.y - 8), "Bag", 13, GOLD, 0, fs); grid(Rect2(gx, o.y, 0, 0), w.H.bag, 7, 5, 41, "bag"); tx(Vector2(gx + 286, o.y - 8), "%d / 32" % w.H.bag.size(), 12, DIM, 2)
+	if not sel is Dictionary: var er := Rect2(gx + 300, o.y - 14, r.end.x - gx - 324, 280); nine("slot", er, 6); tx(er.get_center() + Vector2(0, -6), "Touch a thing", 14, DIM, 1, fs); tx(er.get_center() + Vector2(0, 12), "to look at it here", 12, DIM, 1)
 	if sel is Dictionary:
 		var cr := Rect2(gx + 300, o.y - 14, r.end.x - gx - 324, 280); card(cr, sel); var q := Rect2(cr.position.x, cr.end.y + 8, cr.size.x, 40)
 		if sel_from == "bag":
@@ -428,7 +442,7 @@ func s_tasks() -> void:
 	var a: int = w.L.area; var df: Dictionary = D.AREAS[a]; var r := frame_("%s, taskmaster of %s" % [df.who, df.hub]); if close_btn(r): open(""); return
 	if not w.H.tasks.has(str(a)): w.H.tasks[str(a)] = {}
 	var tk: Dictionary = w.H.tasks[str(a)]; var o := r.position + Vector2(30, 58); var n := done_n(a); var act := 0; for k in tk: if tk[k] >= 0 and tk[k] < D.TASKS[a][int(k)][2]: act += 1
-	para(o + Vector2(108, 2), "\"%s\"" % df.talk, 12.5, INK, r.size.x - 180); foot("N%s_%d" % [df.elder, int(t * 2.4) % 4], o + Vector2(48, 60), 1.5); tx(o + Vector2(108, 54), "Finish any %d,  then the dungeon.   %d done.   You can carry three at once." % [D.NEEDT, mini(n, D.NEEDT)], 12, GOLD)
+	para(o + Vector2(108, 2), "\"%s\"" % df.talk, 12.5, INK, r.size.x - 180); bust("Q%s" % df.elder, Rect2(o + Vector2(0, -10), Vector2(96, 74))); tx(o + Vector2(108, 54), "Finish any %d,  then the dungeon.   %d done.   You can carry three at once." % [D.NEEDT, mini(n, D.NEEDT)], 12, GOLD)
 	var cw := (r.size.x - 68) / 2
 	for i in D.TASKS[a].size():
 		var d: Array = D.TASKS[a][i]; var q := Rect2(o + Vector2((i % 2) * (cw + 8), 68 + (i / 2) * 50), Vector2(cw, 46)); var v: int = int(tk.get(str(i), -1)); var fin: bool = v >= d[2]; nine("btn" if v < 0 else "btng" if fin else "slotg", q, 9 if v < 0 or fin else 6, Color.WHITE if not fin else Color(0.7, 0.7, 0.7)); tx(q.position + Vector2(13, 19), d[3], 13.5, INK if not fin else DIM, 0, fs, cw - 110); tx(q.position + Vector2(13, 34), d[4], 11, DIM, 0, null, cw - 100)
@@ -446,7 +460,7 @@ func s_map() -> void:
 	var r := frame_("The waygate"); if close_btn(r): open(""); return
 	for i in D.AREAS.size():
 		var d: Dictionary = D.AREAS[i]; var cw := (r.size.x - 70) / 4; var q := Rect2(r.position + Vector2(29 + i * (cw + 4), 62), Vector2(cw, r.size.y - 100)); var on: bool = i < int(w.H.open); nine("slotg" if w.L.area == i else "slot", q, 6, Color.WHITE if on else Color(0.5, 0.5, 0.5)); var c := q.get_center().x
-		foot(d.trees[0], Vector2(c - 34, q.position.y + 120), 0.9, Color.WHITE if on else Color(0.1, 0.1, 0.1)); foot(d.trees[1], Vector2(c + 30, q.position.y + 126), 0.9, Color.WHITE if on else Color(0.1, 0.1, 0.1)); foot(d.rune, Vector2(c, q.position.y + 132), 0.9, Color.WHITE if on else Color(0.1, 0.1, 0.1))
+		foot(d.trees[0], Vector2(c - 34, q.position.y + 120), 0.9, Color.WHITE if on else Color(0.1, 0.1, 0.1)); foot(d.trees[1], Vector2(c + 30, q.position.y + 126), 0.9, Color.WHITE if on else Color(0.1, 0.1, 0.1)); foot(d.rune + "_0", Vector2(c, q.position.y + 132), 0.9, Color.WHITE if on else Color(0.1, 0.1, 0.1))
 		tx(Vector2(c, q.position.y + 160), d.n, 16, GOLD if on else DIM, 1, fs, cw - 10); tx(Vector2(c, q.position.y + 176), "Levels %d to %d" % [d.lv[0] + int(w.H.tier) * 38, d.lv[1] + int(w.H.tier) * 38], 11.5, INK if on else DIM, 1); var y := q.position.y + 198
 		for k in ["dun", "dun2"]: if d.has(k): tx(Vector2(c, y), d[k].n, 11, DIM, 1, null, cw - 12); tx(Vector2(c, y + 12), "dungeon, level %d" % (d[k].lv + int(w.H.tier) * 38), 10, DIM, 1); y += 28
 		if btn(Rect2(q.position.x + 10, q.end.y - 48, cw - 20, 40), "You are here" if w.L.area == i and w.L.kind == "over" else "Travel" if on else "Locked", on and not (w.L.area == i and w.L.kind == "over"), "btng"): open(""); m.go_area(i); return
@@ -455,13 +469,13 @@ func s_party() -> void:
 	var o := r.position + Vector2(34, 66); var n: int = w.party(); im("flag", o + Vector2(44, 70), 1.2); para(o + Vector2(110, 4), "Up to four fight together. The dead grow with you: each friend adds 80% enemy life and 16% enemy damage. Each friend also adds 35% magic find for everyone, and everyone finds their own loot.", 13, INK, r.size.x - 190)
 	for i in 4:
 		var q := Rect2(o + Vector2(i * ((r.size.x - 68) / 4), 150), Vector2((r.size.x - 84) / 4, 120)); nine("slotg" if i < n else "slot", q, 6)
-		if i < n: var c: Dictionary = {"n": w.H.n, "l": w.H.l, "w": w.S.w} if i == 0 else w.net.mates.values()[i - 1]; foot(w.hero_frame("H" + D.SHEET[c.w], c.w, "i", 0, t + i, 1), q.position + Vector2(q.size.x / 2, 92), 1.3); tx(q.position + Vector2(q.size.x / 2, 110), "%s,  level %d" % [c.n, int(c.l)], 12.5, INK, 1, fs, q.size.x - 10)
+		if i < n: var c: Dictionary = {"n": w.H.n, "l": w.H.l, "w": w.S.w} if i == 0 else w.net.mates.values()[i - 1]; bust("D%s_0" % c.w, Rect2(q.position + Vector2(q.size.x / 2 - 52, 8), Vector2(104, 88))); tx(q.position + Vector2(q.size.x / 2, 110), "%s,  level %d" % [c.n, int(c.l)], 12.5, INK, 1, fs, q.size.x - 10)
 		else: tx(q.get_center(), "Empty", 13, DIM, 1, fs)
-	tx(o + Vector2(0, 298), m.party_say, 12.5, GOLD, 0, null, r.size.x - 80)
+	tx(o + Vector2(0, 288), m.party_say, 12.5, GOLD, 0, null, r.size.x - 80)
 	if n == 1:
-		if btn(Rect2(o + Vector2(0, 312), Vector2(300, 44)), "Invite Game Center friends", m.gc_ok(), "btng"):
+		if btn(Rect2(o + Vector2(0, 294), Vector2(300, 42)), "Invite Game Center friends", m.gc_ok(), "btng"):
 			m.party_invite()
-	else: if btn(Rect2(o + Vector2(0, 312), Vector2(220, 44)), "Leave party", true, "btnr"): m.party_leave()
+	else: if btn(Rect2(o + Vector2(0, 294), Vector2(220, 42)), "Leave party", true, "btnr"): m.party_leave()
 # ------------------------------------------------------------ the tree
 func s_tree() -> void:
 	var H: Dictionary = w.H; var r := frame_("Abilities"); if close_btn(r): open(""); return

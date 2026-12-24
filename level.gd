@@ -76,16 +76,24 @@ func overworld(i: int, t := 0) -> Level:
 				elif dp > 1.5 and u < 0.029 and x > 40: prop(jx, jy, ["grave1", "grave2", "grave3"][R.randi() % 3], 1)
 				elif u < 0.034: objs.append({"k": "pot", "x": jx, "y": jy, "n": ["urn", "barrel"][R.randi() % 2]})
 	# the hub: a walled yard around one fire. Everything you need is on one screen
-	var pr := func(x: float, y: float, n: String, solid_ := 1, light := 0.0) -> void: prop(hub.x + x, hub.y + y, n, solid_, light)
-	pr.call(0, 0, "campfire", 1, 1.15); pr.call(-5.6, -7.4, "longhouse", 0); block(hub.x - 5.6, hub.y - 7.4, 2, 2); pr.call(-9.0, -1.6, "tent", 0); block(hub.x - 9.0, hub.y - 1.6, 1, 1); pr.call(-1.2, 8.8, "tent", 0); block(hub.x - 1.2, hub.y + 8.8, 1, 1); pr.call(7.6, 3.2, "tent", 0); block(hub.x + 7.6, hub.y + 3.2, 1, 1)
-	for e in [[-3.0, -3.6, "totem"], [-1.0, -5.2, "boxes"], [-4.6, -3.4, "table"], [-6.6, -3.6, "barrel"], [-2.6, -5.9, "barrel"], [-7.2, -4.3, "logs"], [1.4, -6.6, "hides"], [3.2, -7.6, "logs"], [4.4, -3.9, "boxes"], [2.4, -4.5, "barrel"], [6.9, -6.2, "rack"], [8.2, -3.4, "barrel"], [8.0, -1.2, "hay"], [5.4, 0.6, "boxes"], [7.2, 5.6, "hay"], [4.6, 6.6, "cauldron"], [6.4, 1.4, "barrel"], [2.0, 6.6, "table"], [-3.0, 6.8, "boxes"], [-5.6, 2.2, "barrel"], [-7.0, 1.2, "hides"], [-8.0, 3.4, "hay"], [-4.4, 1.2, "urn"], [-6.4, 5.4, "barrel"], [0.6, 7.8, "urn"], [-9.4, 1.4, "logs"], [-3.6, 9.4, "hay"], [3.4, 9.0, "boxes"]]: pr.call(e[0], e[1], e[2])
+	var flip := area % 2 == 1 # every camp is laid out its own way
+	var hx := func(x: float, y: float) -> float: return hub.x + (y if flip else x)
+	var hy := func(x: float, y: float) -> float: return hub.y + (x if flip else y)
+	var pr := func(x: float, y: float, n: String, solid_ := 1, light := 0.0) -> void: prop(hx.call(x, y), hy.call(x, y), n, solid_, light)
+	pr.call(0, 0, "campfire", 1, 1.15); pr.call(-5.6, -7.4, "longhouse", 0); block(hx.call(-5.6, -7.4), hy.call(-5.6, -7.4), 2, 2); pr.call(-9.0, -1.6, "tent", 0); block(hx.call(-9.0, -1.6), hy.call(-9.0, -1.6), 1, 1); pr.call(-1.2, 8.8, "tent", 0); block(hx.call(-1.2, 8.8), hy.call(-1.2, 8.8), 1, 1); pr.call(7.6, 3.2, "tent", 0); block(hx.call(7.6, 3.2), hy.call(7.6, 3.2), 1, 1)
+	pr.call(-3.4, 6.9, ["gallows", "roost", "prow", "idol"][area], 1, 0.6 if area == 3 else 0.0); block(hx.call(-3.4, 6.9), hy.call(-3.4, 6.9), 1, 1)
+	var stuff := [[-1.0, -5.2, "boxes"], [-4.6, -3.4, "table"], [-6.6, -3.6, "barrel"], [-2.6, -5.9, "barrel"], [-7.2, -4.3, "logs"], [1.4, -6.6, "hides"], [3.2, -7.6, "logs"], [4.4, -3.9, "boxes"], [2.4, -4.5, "barrel"], [6.9, -6.2, "rack"], [8.2, -3.4, "barrel"], [8.0, -1.2, "hay"], [5.4, 0.6, "boxes"], [7.2, 5.6, "hay"], [4.6, 6.6, "cauldron"], [6.4, 1.4, "barrel"], [2.0, 6.6, "table"], [-5.6, 2.2, "barrel"], [-7.0, 1.2, "hides"], [-8.0, 3.4, "hay"], [-4.4, 1.2, "urn"], [-7.6, 6.2, "barrel"], [0.6, 7.8, "urn"], [-9.4, 1.4, "logs"], [-0.2, -8.2, "hay"], [3.4, 9.0, "boxes"]]
+	for k in stuff.size(): var e: Array = stuff[k]; pr.call(e[0], e[1], stuff[(k + area * 7) % stuff.size()][2])
 	for e in [[-2.6, -1.4], [2.6, 2.0], [6.2, -2.6], [-3.0, 4.0]]: pr.call(e[0], e[1], "brazier", 1, 0.75)
-	for k in 72: # a palisade that follows the grid, open wherever a road goes through
-		var a := k / 72.0 * TAU; var q := hub + Vector2(cos(a), sin(a)) * 12.6; if dpath(q) < 2.9: continue
-		prop(q.x, q.y, "palx" if absf(sin(a)) > absf(cos(a)) else "paly", 1)
-		if k % 9 == 4: prop(q.x - cos(a) * 1.4, q.y - sin(a) * 1.4, "spike", 1)
-	objs.append({"k": "elder", "x": hub.x - 2.0, "y": hub.y - 2.4, "n": "N" + def.elder}); objs.append({"k": "stash", "x": hub.x + 2.8, "y": hub.y - 2.4, "n": "stash"}); objs.append({"k": "smith", "x": hub.x + 5.0, "y": hub.y - 4.9, "n": "Nsmith"}); pr.call(6.6, -4.8, "forge", 1, 0.8)
-	objs.append({"k": "gamb", "x": hub.x - 3.6, "y": hub.y + 3.0, "n": "Ngamb"}); pr.call(-5.6, 4.2, "wagon", 0); block(hub.x - 5.6, hub.y + 4.2, 1, 0); objs.append({"k": "flag", "x": hub.x + 4.4, "y": hub.y + 1.6, "n": "flag"}); objs.append({"k": "gate", "x": hub.x - 6.4, "y": hub.y - 0.8, "n": "gate"}); start = hub + Vector2(1.7, 1.7)
+	var hb := Vector2(floorf(hub.x), floorf(hub.y)); var E := 12 # a palisade on the grid, open only where a road goes through
+	for k in range(-E, E):
+		for sd in [-1, 1]:
+			for ax in 2:
+				var q := hb + (Vector2(k + 0.5, sd * E) if ax == 0 else Vector2(sd * E, k + 0.5)); if dpath(q) < 2.6: continue
+				prop(q.x, q.y, "palx" if ax == 0 else "paly", 1)
+				if k % 6 == 3 and sd == 1: prop(q.x + (0.0 if ax == 0 else 1.2), q.y + (1.2 if ax == 0 else 0.0), "spike", 1)
+	objs.append({"k": "elder", "x": hx.call(-2.0, -2.4), "y": hy.call(-2.0, -2.4), "n": "N" + def.elder}); objs.append({"k": "stash", "x": hx.call(2.8, -2.4), "y": hy.call(2.8, -2.4), "n": "stash"}); objs.append({"k": "smith", "x": hx.call(5.0, -4.9), "y": hy.call(5.0, -4.9), "n": "Nsmith"}); pr.call(6.6, -4.8, "forge", 1, 0.8)
+	objs.append({"k": "gamb", "x": hx.call(-3.6, 3.0), "y": hy.call(-3.6, 3.0), "n": "Ngamb"}); pr.call(-5.6, 4.2, "wagon", 0); block(hx.call(-5.6, 4.2), hy.call(-5.6, 4.2), 1, 0); objs.append({"k": "flag", "x": hx.call(4.4, 1.6), "y": hy.call(4.4, 1.6), "n": "flag"}); objs.append({"k": "gate", "x": hx.call(-6.4, -0.8), "y": hy.call(-6.4, -0.8), "n": "gate"}); start = hub + Vector2(2.9, 2.9)
 	for y in range(int(hub.y) - 13, int(hub.y) + 14): # trodden mud, with stone only where feet need it
 		for x in range(int(hub.x) - 13, int(hub.x) + 14):
 			var p := Vector2(x + 0.5, y + 0.5); var dh := p.distance_to(hub); if dh > 13.0: continue
@@ -97,8 +105,8 @@ func overworld(i: int, t := 0) -> Level:
 	for j in spots.size():
 		var s: Vector2 = spots[j]
 		for m in 5: var a := R.randf() * TAU; var q := s + Vector2(cos(a), sin(a)) * R.randf_range(2.5, 5.0); prop(q.x, q.y, ["grave1", "spike", "skulls", "brazier", "grave3"][m], 0 if m == 2 else 1, 0.8 if m == 3 else 0.0)
-		if j != 4 or not def.has("dun2"): objs.append({"k": "rune", "x": s.x, "y": s.y, "n": def.rune})
-	for k in 12: var q := spot(); objs.append({"k": "rune", "x": q.x, "y": q.y, "n": def.rune})
+		if j != 4 or not def.has("dun2"): objs.append({"k": "rune", "x": s.x, "y": s.y, "n": "%s_%d" % [def.rune, (j + 1) % 4]})
+	for k in 12: var q := spot(); objs.append({"k": "rune", "x": q.x, "y": q.y, "n": "%s_%d" % [def.rune, k % 4]})
 	for k in 13: var q := spot(); objs.append({"k": "chest", "x": q.x, "y": q.y, "n": "chest"})
 	for s in spots: packs.append(mkpack(s + Vector2(2, 1), R.randf() < 0.5))
 	for k in 62:
@@ -119,7 +127,7 @@ func mkpack(p: Vector2, el: bool) -> Dictionary:
 	return {"x": p.x, "y": p.y, "l": lv_at(p), "mobs": l, "elite": el, "zone": zone_at(p), "seed": R.randi(), "t": 0.0}
 func dungeon(i: int, which: int, seed_: int, t := 0) -> Level:
 	kind = "dun"; area = i; def = D.AREAS[i]["dun" if which == 1 else "dun2"]; tier = t; W = 112; H = 112; setup(seed_); lvl = def.lv + t * 38
-	solid.fill(1); var p := Vector2(16, 94); var cave: bool = def.st == 1; var horiz := true; rooms = [Rect2i(11, 89, 11, 11)]; var n := 0
+	solid.fill(1); var p := Vector2(16, 94); var cave: bool = def.st >= 1; var horiz := true; rooms = [Rect2i(11, 89, 11, 11)]; var n := 0
 	while n < 40:
 		n += 1; var last: Rect2i = rooms[-1]; var c := Vector2(last.get_center()); var step := R.randi_range(17, 21); var q := c + (Vector2(step, R.randi_range(-3, 3)) if horiz else Vector2(R.randi_range(-3, 3), -step)); horiz = not horiz if R.randf() < 0.75 else horiz
 		if q.x > W - 14 or q.y < 14:
@@ -154,8 +162,8 @@ func dungeon(i: int, which: int, seed_: int, t := 0) -> Level:
 		img.set_pixel(x, y, Color(0, 0, clampf(N2.get_noise_2d(x * 3, y * 3) * 2.2, 0, 0.75) if cave else 0.0, 0))
 		if solid[y * W + x] == 0: continue
 		var back := at(x + 1, y) == 0 or at(x, y + 1) == 0 or at(x + 1, y + 1) == 0; var front := at(x - 1, y) == 0 or at(x, y - 1) == 0 or at(x - 1, y - 1) == 0
-		if back: var u := R.randf(); walls[y * W + x] = 1 + ([0, 7, 8][R.randi() % 3] if u < 0.62 else 6 if (x + y) % 5 == 0 else 1 if u < 0.70 else 2 if u < 0.78 else 3 if u < 0.83 else 4 if u < 0.89 else 5) if not cave else 1 + (0 if u < 0.5 else 2 if u < 0.9 else 1)
-		elif front: walls[y * W + x] = 11 + R.randi() % (2 if cave else 3)
+		if back: var u := R.randf(); walls[y * W + x] = 1 + ([0, 7, 8][R.randi() % 3] if u < 0.62 else 6 if (x + y) % 5 == 0 else 1 if u < 0.70 else 2 if u < 0.78 else 3 if u < 0.83 else 4 if u < 0.89 else 5) if not cave else 1 + ([0, 3, 4][R.randi() % 3] if u < 0.66 else 2 if u < 0.86 else 1) if def.st == 1 else 1 + (0 if u < 0.55 else 2 if u < 0.95 else 1)
+		elif front: walls[y * W + x] = 11 + R.randi() % 3
 	for k in rooms.size():
 		var r: Rect2i = rooms[k]; var c := Vector2(r.get_center()) + Vector2(0.5, 0.5); var boss := k == main - 1
 		var cs := [Vector2(r.position) + Vector2(1.5, 1.5), Vector2(r.end.x - 1.5, r.position.y + 1.5), Vector2(r.position.x + 1.5, r.end.y - 1.5), Vector2(r.end) - Vector2(1.5, 1.5)]

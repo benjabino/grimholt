@@ -20,7 +20,7 @@ def ramp(h):
         s2*=SAT
         out.append(colorsys.hls_to_rgb(h2,max(.02,l2),s2))
     return out
-PAT=dict(none=0,planks=1,brick=2,shingle=3,cobble=4,leaf=5,thatch=6,fur=7,facet=8,logs=9,crack=10)
+PAT=dict(none=0,planks=1,brick=2,shingle=3,cobble=4,leaf=5,thatch=6,fur=7,facet=8,logs=9,crack=10,rock=11,ice=12)
 class Sc:
     def __init__(s):s.P=[];s.M=[];s.mk={};s.st=[np.eye(4)]
     def mat(s,c,pat='none',ps=3,pa=1,emis=0,spec=0):
@@ -40,11 +40,13 @@ class Sc:
         q=Prim();q.type=t;q.mat=m;q.blend=k;M=s.st[-1]@xf(pos,rx,ry,rz);sc=np.linalg.norm(M[:3,0]);R=M[:3,:3]/sc;I=np.eye(4);I[:3,:3]=R.T;I[:3,3]=-R.T@M[:3,3]
         for i in range(12):q.inv[i]=I[i//4,i%4]
         dim={3:2,4:3}.get(t,6)
-        for i,v in enumerate(p):q.p[i]=v*sc if not((t==4 and i==3)or(t==7 and i==3)or(t==8 and i==3)or(t==11 and i>=2)) else v
+        for i,v in enumerate(p):q.p[i]=v*sc if not((t==4 and i==3)or(t==7 and i==3)or(t==8 and i==3)or(t==11 and i>=2)or(t==12 and i>=4)) else v
         b=[abs(x)*sc for x in p[:3]];q.br=(math.sqrt(sum(x*x for x in b))+1)*1.05+(abs(p[0])+abs(p[1]))*sc*(1 if t==6 else 0);
         if t in(2,4,5,7,9,10):q.br=(sum(abs(v) for v in p[:3]))*sc+1
         if t==11:q.br=(p[0]+p[1])*sc+1
+        if t==12:q.br=(p[2]+max(p[0],p[1])+p[3]*3)*sc+1
         q.bc[:]=M[:3,3];s.P.append(q)
+    def cloth(s,w0,w1,L,amp,m,pos=(0,0,0),ph=0,tear=1,**k):s.add(12,(w0,w1,L,amp,ph,tear),m,pos,**k)
     def ell(s,r,m,pos=(0,0,0),**k):s.add(0,r if isinstance(r,(tuple,list)) else (r,r,r),m,pos,**k)
     def box(s,h,m,pos=(0,0,0),rd=0.,**k):s.add(1,(*h,rd),m,pos,**k)
     def cone(s,r1,r2,h,m,pos=(0,0,0),**k):s.add(2,(r1,r2,h),m,pos,**k)

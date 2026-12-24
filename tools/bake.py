@@ -16,6 +16,7 @@ from gore import *
 from bake0 import crop
 import numpy as np
 J={}
+NP=[('elder',dict(w='staff',style='idle',robe=1,trim=1,cloth='#4a4238',cloth2='#2c2822',mantle=1,hair='#b8b0a0',beard=1,strap=0,wcol='#ffb050')),('smith',dict(w='axe',bare=1,bulk=1.25,cloth='#3a2c20',cloth2='#33291f',beard=1,hair='#5a2c18',tabard=1)),('gamb',dict(w=None,robe=1,trim=1,cloth='#46244c',cloth2='#241828',hat='hood',strap=0,orb='#c070ff')),('elder2',dict(w='sword',plate=1,armor='#5c5a58',cloth='#5a2a1a',cape='#3a2418',mantle=1,hair='#8a5a2c',beard=1,bulk=1.1)),('elder3',dict(w='staff',robe=1,cloth='#50606c',cloth2='#30383f',mantle=1,fur='#b0b4b8',hat='antler',hair='#d0d0cc',beard=1,strap=0,wcol='#90e0ff')),('elder4',dict(w='axe',plate=1,armor='#3a3436',cloth='#6a2a14',mantle=1,hat='horns',beard=1,hair='#a03c14',bulk=1.15,spk=1))]
 class At:
     def __init__(s,W,f):s.W=W;s.L=[];s.f=f
     def add(s,n,im,ax,ay):s.L.append((n,)+crop(im,ax,ay))
@@ -62,13 +63,12 @@ elif P=='env':
     import env
     A=At(2048,P)
     for n,f in env.PROPS.items():
-        big=n in('barrow','cavern','longhouse');sc={'dead1':1.35,'dead2':1.35,'dead3':1.35,'char1':1.3,'char2':1.3}.get(n,1.15 if n[:3] in('aut','moo') else 1)
+        big=n in('barrow','cavern','longhouse');sc={'gallows':1.12,'roost':1.25,'prow':1.2,'idol':1.1,'dead1':1.35,'dead2':1.35,'dead3':1.35,'char1':1.3,'char2':1.3}.get(n,1.15 if n[:3] in('aut','moo') else 1)
         W=300;A.add(n,env.bk(f,env.YA.get(n,0),W,300,230,sc),W//2,230)
     for n,y in(('palx',45),('paly',-45)):A.add(n,env.bk(env.PROPS['pal1'],y,300,300,230),150,230)
-    for st in(0,1):
-        for v in range(9 if st==0 else 3):A.add(f'W{st}_{v}',env.bk(env.wall(st,v),grad=20),100,180)
-        for v in range(3 if st==0 else 2):A.add(f'L{st}_{v}',env.bk(env.wall(st,v,1),grad=8),100,180)
-    NP=[('elder',dict(w='staff',style='idle',robe=1,trim=1,cloth='#4a4238',cloth2='#2c2822',mantle=1,hair='#b8b0a0',beard=1,strap=0,wcol='#ffb050')),('smith',dict(w='axe',bare=1,bulk=1.25,cloth='#3a2c20',cloth2='#33291f',beard=1,hair='#5a2c18',tabard=1)),('gamb',dict(w=None,robe=1,trim=1,cloth='#46244c',cloth2='#241828',hat='hood',strap=0,orb='#c070ff')),('elder2',dict(w='sword',plate=1,armor='#5c5a58',cloth='#5a2a1a',cape='#3a2418',mantle=1,hair='#8a5a2c',beard=1,bulk=1.1)),('elder3',dict(w='staff',robe=1,cloth='#50606c',cloth2='#30383f',mantle=1,fur='#b0b4b8',hat='antler',hair='#d0d0cc',beard=1,strap=0,wcol='#90e0ff')),('elder4',dict(w='axe',plate=1,armor='#3a3436',cloth='#6a2a14',mantle=1,hat='horns',beard=1,hair='#a03c14',bulk=1.15,spk=1))]
+    for st in(0,1,2):
+        for v in range(9 if st==0 else 5 if st==1 else 3):A.add(f'W{st}_{v}',env.bk(env.wall(st,v),grad=20),100,180)
+        for v in range(3):A.add(f'L{st}_{v}',env.bk(env.wall(st,v,1),grad=8),100,180)
     for n,G in NP:
         G=dict(G);G.pop('style',None)
         for k in range(4):A.add(f'N{n}_{k}',fr(lambda s,a,p:human(s,G,a,p),24 if n!='gamb' else -24,'idle',k/4,112),56,85)
@@ -79,18 +79,21 @@ elif P=='doll':
     A=At(2048,P)
     for w,c in CODE.items():
         for k in range(4):A.add(f'D{c}_{k}',fr(lambda s,a,p,G=HERO[w]:human(s,G,a,p),18,'idle',k/4,240,2.55,200),120,200)
+    for n,G in NP:G=dict(G);G.pop('style',None);A.add(f'Q{n}',fr(lambda s,a,p:human(s,G,a,p),18,'idle',.1,240,2.3,200),120,200)
 elif P=='ui':
     import items
-    A=At(1024,P)
+    A=At(2048,P)
     for md,pre,o in(('bag','I',23),('ground','g',17)):
         items.MODE=md
         for w,c in CODE.items():
-            for t in range(1,6):A.add(f'{pre}{c}{t}',items.wp(w,t),o,o)
+            for t in range(1,6):
+                for v in range(2):A.add(f"{pre}{c}{t}{['','b'][v]}",items.wp(w,t,v),o,o)
         for i,k in enumerate(('helm','armor','gloves','boots','ring','amulet')):
-            for t in range(1,6):A.add(f'{pre}{k}{t}',items.ar(k,t),o,o)
+            for t in range(1,6):
+                for v in range(2 if k in('gloves','boots') else 4):A.add(f"{pre}{k}{t}{['','b','c','d'][v]}",items.ar(k,t,v),o,o)
         items.MODE='bag'
     for n,f in items.IC.items():A.add('i_'+n,items.fr_(f,61),30,30)
     for i,f in enumerate(items.relics.RELICS):
-        A.add(f'R{i}',items.grade(f().img(48,48,24,24,1.10,2,math.radians(18)),sat=.62,gam=1.35,gain=1.10),24,24);A.add(f'gR{i}',items.grade(f().img(34,34,17,17,.72,2,math.radians(30)),sat=.62,gam=1.3,gain=1.15),17,17)
+        A.add(f'R{i}',items.grade(f().img(46,46,23,23,.96,2,math.radians(18)),sat=.62,gam=1.35,gain=1.10),23,23);A.add(f'gR{i}',items.grade(f().img(34,34,17,17,.72,2,math.radians(30)),sat=.62,gam=1.3,gain=1.15),17,17)
     for i,f in enumerate(items.CUR):(A.add(f'C{i}',items.fr_(f,44,1.15),22,22),A.add(f'gC{i}',items.fr_(f,26,.70),13,13))
 if P!='x':A.save();json.dump(J,open(f'/tmp/j_{P}.json','w'))

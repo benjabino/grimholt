@@ -35,14 +35,20 @@ def fir(seed,c='#2c3e2c',sn=0,H=96):
                 if sn:s.limb((e[0]*.25,y+3-q*.05,e[2]*.25),(e[0]*.92,e[1]+2,e[2]*.92),1.9*(1-t*.5),.8,N)
     return f
 def boulder(seed,c='#5c574e',moss=None,n=6,sc=1):
-    def f(s):
-        R=random.Random(seed);m=s.mat(c,'crack',7,.9);m2=s.mat(c,'fur',3,1.2)
-        for i in range(n):w=R.uniform(6,13)*sc;s.box((w,w*R.uniform(.5,.95),w*R.uniform(.7,1)),m2 if i%2 else m,(R.uniform(-9,9)*sc,w*.35,R.uniform(-7,7)*sc),rd=2.4,ry=R.uniform(0,90),rz=R.uniform(-24,24),rx=R.uniform(-20,20),k=1.4)
+    def f(s): # split stone: slabs of one bed, leaning together
+        R=random.Random(seed);m=s.mat(c,'rock',5.5,1.05);m2=s.mat(c,'rock',3.6,1.2);tilt=R.uniform(-17,17)
+        for i in range(n):w=R.uniform(6,13)*sc;s.box((w,w*R.uniform(.34,.72),w*R.uniform(.6,.95)),m2 if i%2 else m,(R.uniform(-9,9)*sc,w*.32+i*.7*sc,R.uniform(-7,7)*sc),rd=R.uniform(.9,1.9)*sc,ry=R.uniform(-34,34)+(90 if i%3==0 else 0),rz=tilt+R.uniform(-15,15),rx=R.uniform(-19,19))
+        for i in range(5):w=R.uniform(1.6,3.4)*sc;a=R.uniform(0,6.28);s.box((w,w*.6,w*.8),m2,(17*sc*sin(a),w*.4,14*sc*cos(a)),rd=w*.45,ry=R.uniform(0,90),rz=R.uniform(-30,30))
         if moss:s.ell((12*sc,3,9*sc),s.mat(moss,'leaf',2.4,1),(-1,11*sc,0))
     return f
-def rune(s,c='#5a564e',g='#58c8ff'):
-    m=s.mat(c,'crack',9,.8);s.box((9,27,4.4),m,(0,24,0),rd=2.6,rz=3);s.box((7,6,3.8),m,(1,50,0),rd=2.4,rz=16);e=s.mat(g,emis=.95)
-    for a,b in(((0,42,4.6),(0,26,4.6)),((0,41,4.6),(4,36,4.6)),((0,35,4.6),(4,30,4.6)),((-3,20,4.6),(3,14,4.6)),((3,20,4.6),(-3,14,4.6)),((0,10,4.6),(0,4,4.6))):s.limb(a,b,.55,.55,e)
+def rune(s,c='#5a564e',g='#58c8ff',v=0): # four stones, four carvers
+    m=s.mat(c,'rock',5,.9);e=s.mat(g,emis=.95);T=4.7
+    if v==0:s.box((9,27,4.4),m,(0,24,0),rd=2.6,rz=3);s.box((7,6,3.8),m,(1,50,0),rd=2.4,rz=16);L=(((0,42),(0,26)),((0,41),(4,36)),((0,35),(4,30)),((-3,20),(3,14)),((3,20),(-3,14)),((0,10),(0,4)))
+    elif v==1:s.box((11,20,4.8),m,(0,18,0),rd=3.4,rz=-5);s.ell((9.4,9,4.4),m,(-1.6,38,0),k=2);L=(((-4,34),(-4,20)),((-4,34),(3,28)),((-4,27),(3,21)),((3,36),(3,20)),((-3,14),(0,9)),((0,9),(3,14)))
+    elif v==2:s.box((7,31,4),m,(0,28,0),rd=2,rz=7);s.box((6,3,4.6),m,(9,3,6),rd=1.6,ry=24,rz=12);L=(((-2,52),(-2,38)),((-2,50),(2,46)),((2,46),(-2,42)),((-1,33),(3,33)),((1,36),(1,24)),((0,18),(0,6)),((0,17),(4,13)),((0,17),(-4,13)))
+    else:s.box((10,15,4.6),m,(0,13,0),rd=2.4,rz=2);s.box((8,8,4.2),m,(15,7,3),rd=2.6,rz=74,ry=14);L=(((-3,24),(-3,10)),((3,24),(3,10)),((-3,19),(3,15)),((13,9),(18,6)))
+    R=random.Random(v);[s.ell((R.uniform(2,4),1.6,R.uniform(2,3.4)),m,(R.uniform(-12,12),.8,R.uniform(3,9))) for _ in range(4)]
+    for a,b in L:s.limb((a[0],a[1],T),(b[0],b[1],T),.55,.55,e)
 def grave(seed):
     def f(s):
         R=random.Random(seed);m=s.mat('#59564e','fur',3,1);s.ell((8,3,14),s.mat('#3a2e20','fur',2.4,1.2),(0,0,10))
@@ -58,11 +64,11 @@ def skulls(seed=1):
         for i in range(7):a=R.random()*6.28;x,z=R.uniform(-13,13),R.uniform(-9,9);s.limb((x,1,z),(x+8*sin(a),1.2,z+8*cos(a)),1,.8,b if i%2 else b2);s.ell(1.4,b,(x,1.2,z))
         for i in range(3):s.arc(5,.7,1.2,.3,b2,(R.uniform(-9,9),0,R.uniform(-6,6)),ry=R.uniform(0,180))
     return f
-def palis(seed):
+def palis(seed): # one grid square of wall, post against post, so a run of them has no gaps
     def f(s):
-        R=random.Random(seed)
-        for i in range(8):h=R.uniform(44,54);x=-21+i*6;w=s.mat(['#54402c','#4a3826','#5e4830'][i%3],'thatch',2.2,1.2);s.cyl(3,h/2,w,(x,h/2,R.uniform(-.8,.8)),rz=R.uniform(-2,2));s.cone(2.9,.3,8,w,(x,h-1,0))
-        r=s.mat('#7a6a48','logs',1,1);[s.cyl(3.5,1.6,r,(-21+i*6,y,0)) for i in range(8) for y in(14,38)];[s.limb((-24,y,3.4),(24,y,3.4),1.5,1.5,s.mat('#3e2e1e','thatch',2,1)) for y in(14,38)]
+        R=random.Random(seed);n=9;st=2*22.63/n
+        for i in range(n):h=R.uniform(45,57);x=-22.63+st*(i+.5);w=s.mat(['#54402c','#46341f','#5e4830','#3e2f20'][R.randrange(4)],'thatch',2.2,1.3);s.cyl(2.85,h/2,w,(x,h/2,R.uniform(-.9,.9)),rz=R.uniform(-1.4,1.4));s.cone(2.8,.25,8.5,w,(x,h-1,0))
+        rp=s.mat('#7a6a48','logs',1,1);[s.box((22.8,1.7,1.1),s.mat('#3e2e1e','planks',3,1),(0,y,3.5),rd=.5) for y in(15,37)];[s.tor(3.1,.7,rp,(-22.63+st*(i+.5),y,.2)) for i in range(0,n,2) for y in(15,37)]
     return f
 def rack(s):
     w=bark(s,'#54402c');[s.limb((x,0,z),(x*.9,30,0),1.3,1.1,w) for x in(-15,15) for z in(-7,7)];s.limb((-16,30,0),(16,30,0),1.2,1.2,w);s.limb((-15,14,3),(15,14,3),1,1,w)
@@ -156,7 +162,7 @@ def wall(style,v,low=0):
                 core=s.mat('#1c1916','fur',4,1);(s.box((E2-2.6,H-1,E2-2.6),core,(0,H,0)) if v!=4 else (s.box((E2-2.6,H*.5,E2-2.6),core,(0,H*.5,0)),s.box((E2-11,H-1,E2-11),s.mat('#3a342c','fur',3,1.6),(-2,H,-2))));cols=['#6a6256','#5a5348','#746a5a','#4e483f','#625a4e'];mm=[s.mat(q,'fur',2.6,1.3) for q in cols];top=s.mat('#39342d','fur',3,1.2)
                 courses=1 if low else 6;ch=(16 if low else 80)/courses
                 for f in(0,1):
-                    with s.push(ry=f*90):
+                    with s.push(ry=-f*90):
                         for r in range(courses):
                             x=-E2+(R.uniform(-9,0) if r%2 else -2)
                             while x<E2:
@@ -180,27 +186,97 @@ def wall(style,v,low=0):
                 if v==6:
                     tb=s.mat('#4a3420','planks',3,1.1)
                     for f in(0,1):
-                        with s.push(ry=f*90):s.box((3.4,41,2.6),tb,(-E2+4,41,E2+1.2),rd=.6);s.box((E2,2.8,2.4),tb,(0,70,E2+1),rd=.6);s.limb((-E2+5,50,E2+1.4),(-3,69,E2+1.4),2,2,tb)
+                        with s.push(ry=-f*90):s.box((3.4,41,2.6),tb,(-E2+4,41,E2+1.2),rd=.6);s.box((E2,2.8,2.4),tb,(0,70,E2+1),rd=.6);s.limb((-E2+5,50,E2+1.4),(-3,69,E2+1.4),2,2,tb)
                 if not low:
                     if v==1:
                         for a in(0,1):
-                            with s.push(ry=a*90):s.box((10,2.4,3),s.mat('#7a705e','fur',3,1),(0,8,E2+1),rd=.8);s.box((8.4,18,2.6),s.mat('#080606'),(0,28,E2+.6));s.cyl(8.4,2.6,s.mat('#080606'),(0,46,E2+.6),rx=90);[s.box((2.2,19,2.4),s.mat('#7a705e','fur',3,1),(x,28,E2+1.4),rd=.8) for x in(-10,10)];s.arc(10.4,2.4,1.5,1,s.mat('#7a705e','fur',3,1),(0,46,E2+1.4));bn=s.mat(BONE,'fur',2,.7);[(s.ell((3.2,3.3,3),bn,(x,y,E2+1.6)),s.ell((.9,1,.8),s.mat('#120d0c'),(x-1.2,y,E2+4.2)),s.ell((.9,1,.8),s.mat('#120d0c'),(x+1.2,y,E2+4.2))) for x,y in((-3.6,14),(3.4,14),(0,19))]
+                            with s.push(ry=-a*90):s.box((10,2.4,3),s.mat('#7a705e','fur',3,1),(0,8,E2+1),rd=.8);s.box((8.4,18,2.6),s.mat('#080606'),(0,28,E2+.6));s.cyl(8.4,2.6,s.mat('#080606'),(0,46,E2+.6),rx=90);[s.box((2.2,19,2.4),s.mat('#7a705e','fur',3,1),(x,28,E2+1.4),rd=.8) for x in(-10,10)];s.arc(10.4,2.4,1.5,1,s.mat('#7a705e','fur',3,1),(0,46,E2+1.4));bn=s.mat(BONE,'fur',2,.7);[(s.ell((3.2,3.3,3),bn,(x,y,E2+1.6)),s.ell((.9,1,.8),s.mat('#120d0c'),(x-1.2,y,E2+4.2)),s.ell((.9,1,.8),s.mat('#120d0c'),(x+1.2,y,E2+4.2))) for x,y in((-3.6,14),(3.4,14),(0,19))]
                     if v==2:
                         for a in(0,1):
-                            with s.push(ry=a*90):ir=s.mat('#3a3634','fur',2,.6,0,.7);s.box((3,5,1),ir,(0,40,E2+1.4),rd=.4);s.limb((0,38,E2+2),(0,43,E2+7),1.1,.9,ir);s.tor(3.4,.8,ir,(0,46,E2+7));s.tor(2.6,.7,ir,(0,43,E2+7));s.cone(1.6,2,12,s.mat('#4a3420','planks',2,1),(0,38,E2+7));s.cone(3,.3,13,s.mat('#ff8a28',emis=.95),(0,49,E2+7));s.cone(1.8,.3,8,s.mat('#ffe080',emis=1),(0,49,E2+8))
+                            with s.push(ry=-a*90):ir=s.mat('#3a3634','fur',2,.6,0,.7);s.box((3,5,1),ir,(0,40,E2+1.4),rd=.4);s.limb((0,38,E2+2),(0,43,E2+7),1.1,.9,ir);s.tor(3.4,.8,ir,(0,46,E2+7));s.tor(2.6,.7,ir,(0,43,E2+7));s.cone(1.6,2,12,s.mat('#4a3420','planks',2,1),(0,38,E2+7));s.cone(3,.3,13,s.mat('#ff8a28',emis=.95),(0,49,E2+7));s.cone(1.8,.3,8,s.mat('#ffe080',emis=1),(0,49,E2+8))
                     if v==3:
                         for a in(0,1):
-                            with s.push(ry=a*90):s.box((9,20,.6),s.mat('#5a1a16','thatch',3,1),(0,42,E2+1.6));s.box((10.4,1.2,1.4),s.mat(BRZ,spec=.7),(0,63,E2+1.8));e=s.mat('#c8a050');[s.limb(p,q,.8,.8,e) for p,q in(((0,54,E2+2.6),(0,30,E2+2.6)),((0,54,E2+2.6),(5,46,E2+2.6)),((0,54,E2+2.6),(-5,46,E2+2.6)))]
+                            with s.push(ry=-a*90):s.box((9,20,.6),s.mat('#5a1a16','thatch',3,1),(0,42,E2+1.6));s.box((10.4,1.2,1.4),s.mat(BRZ,spec=.7),(0,63,E2+1.8));e=s.mat('#c8a050');[s.limb(p,q,.8,.8,e) for p,q in(((0,54,E2+2.6),(0,30,E2+2.6)),((0,54,E2+2.6),(5,46,E2+2.6)),((0,54,E2+2.6),(-5,46,E2+2.6)))]
                 else:s.box((E2+.6,1.4,E2+.6),s.mat('#6a6458','fur',3,.8),(0,16.4,0))
-            else:
-                m=s.mat('#4a4238','crack',9,1);m2=s.mat('#544a3e','fur',3.4,1.4);s.box((E2+.5,H*.9,E2+.5),m,(0,H*.9,0),k=3)
-                for i in range(5 if low else 12):w=R.uniform(8,14);s.box((w,w*(.6 if low else 1.3),w*.8),m2 if i%2 else m,(R.uniform(-15,E2),R.uniform(3,H*(1.5 if low else 1.9)),R.uniform(-15,E2)),rd=3,ry=R.uniform(0,90),rz=R.uniform(-25,25),k=3)
-                if v==1 and not low:[s.cry(3,15-i*2,3,s.mat('#58c8e8',emis=.5,spec=1),(E2+2,22+i*3,-8+i*7),rx=20*i-20,rz=-38,n=6) for i in range(3)]
+            elif style==1: # the living rock: beds of stone, tilted, broken, no two alike
+                a_=s.mat('#544a3e','rock',6,1.1);b_=s.mat('#453c33','rock',4.2,1.25);c_=s.mat('#5f5548','rock',5,1.1);dk=s.mat('#1a1613','fur',4,1);top=H*2;s.box((E2-3,H*.94,E2-3),dk,(0,H*.94,0),rd=2);y=0;n=0;tl=R.uniform(-5,5)
+                while y<top:
+                    th=R.uniform(5,9.5) if not low else 6;ins=R.uniform(-2.4,2.2)+(1.6 if n==0 else 0)-max(0,y-top*.75)*.12
+                    for f in range(2):
+                        with s.push(ry=-f*90):
+                            x=-E2-2
+                            while x<E2:w=R.uniform(7,14);s.box((w,th*R.uniform(.86,1.12),8),(a_,b_,c_)[R.randrange(3)],(min(E2-w*.4,max(-E2+w*.4,x+w)),y+th*.9,E2-6.4+ins+R.uniform(-1.6,1.6)),rd=R.uniform(2.6,4.4),rz=tl+R.uniform(-5,5),ry=R.uniform(-9,9),rx=R.uniform(-7,5),k=.8);x+=w*1.75
+                    y+=th*1.72;n+=1
+                [s.box((R.uniform(7,11),R.uniform(3,5.5),R.uniform(7,11)),(a_,c_,b_)[i%3],(R.uniform(-12,12),top+R.uniform(-3,2.6),R.uniform(-12,12)),rd=2.8,ry=R.uniform(0,90),rz=R.uniform(-13,13)) for i in range(6)];[s.box((w,w*.7,w),b_,(R.uniform(-4,E2+4),w*.5,E2+R.uniform(1,5)),rd=w*.5,ry=R.uniform(0,90)) for w in(4,3,2.4)]
+                wb=s.mat('#b8b4a4','thatch',2,.6)
+                if v==1 and not low: # she has been here
+                    for f in(0,1):
+                        with s.push(ry=-f*90):
+                            for i in range(7):s.limb((-20+i*6,top-6-abs(i-3)*2,E2+2),(-6+i*2,34,E2+4),.35,.3,wb)
+                            for q in(0,1,2):[s.limb((-14+i*7+q*2,62-q*9-abs(i-2)*3,E2+3),(-7+i*7+q*2-3*q*.4,62-q*9-abs(i-1)*3,E2+3),.3,.3,wb) for i in range(4-q)]
+                    eg=s.mat('#c9c2a4','fur',2,.8,0,.4);[s.ell((r,r*1.25,r),eg,(x,y2,E2+3)) for x,y2,r in((8,14,5.4),(15,9,4.2),(3,8,3.8),(12,22,3.4),(19,17,2.8))]
+                if v==2 and not low:
+                    rt=s.mat('#4a3626','thatch',2.4,1.3)
+                    for i in range(6):
+                        f=i%2;x=R.uniform(-15,15);p=(x,top+2,E2+1);r=R.uniform(2.2,3.4)
+                        with s.push(ry=-f*90):
+                            for k in range(6):q=(p[0]+R.uniform(-8,8),p[1]-R.uniform(9,16),E2+2+R.uniform(-1,2.4));s.limb(p,q,r,r*.74,rt);p=q;r*=.74
+            else: # sawn blocks of old ice, wept over and frozen again
+                a_=s.mat('#3f6076','ice',8,.8,.03,.7);b_=s.mat('#2f4c62','ice',7,.8,.02,.7);c_=s.mat('#567c92','ice',6,.7,.04,.8);dk=s.mat('#1b2a38','fur',6,1);sn=s.mat('#8494a6','fur',4,1.0);s.box((E2-3,H-1,E2-3),dk,(0,H,0));cs=1 if low else 3;ch=(16 if low else 82)/cs
+                for f in(0,1):
+                    with s.push(ry=-f*90):
+                        for r in range(cs):
+                            x=-E2+(-9 if r%2 else 0)
+                            while x<E2-1:w=R.uniform(10,14.5);cx=max(-E2+3,min(E2-3,x+w));s.box((w-.5,ch/2-.5,5.4+R.uniform(-1,1.4)),(a_,b_,c_,a_)[R.randrange(4)],(cx,r*ch+ch/2,E2-5+R.uniform(-.8,1.2)),rd=2.6,rz=R.uniform(-1.8,1.8),ry=R.uniform(-3,3));x+=2*w
+                        if not low:
+                            for i in range(9):x=-20+i*5+R.uniform(-1.6,1.6);L=R.uniform(7,26);s.cone(R.uniform(1.3,2.4),.15,L,c_,(x,81,E2+1.6),rx=180)
+                s.box((E2+.6,2.2,E2+.6),sn,(0,(17 if low else 83),0),rd=1.8);[s.box((R.uniform(6,11),R.uniform(1.6,3),R.uniform(6,11)),sn,(R.uniform(-12,12),(18.4 if low else 84.6),R.uniform(-12,12)),rd=1.5,ry=R.uniform(0,90),k=2.4) for _ in range(6)]
+                if v==1 and not low:
+                    with s.push(ry=0): # someone is in there
+                        m2=s.mat('#2a2f36','fur',2,.8);s.ell((3.6,4.2,2),m2,(0,56,E2+1));s.box((6,11,1.6),m2,(0,40,E2+.8),rd=2);[s.limb((x*5,48,E2+1),(x*11,62,E2+1.4),1.8,1.4,m2) for x in(-1,1)];[s.ell(.7,s.mat('#8fe0ff',emis=.8),(x*1.4,56.6,E2+2.8)) for x in(-1,1)]
     return f
+# one landmark for each camp, so you always know where you are
+def gallows(s):
+    w=s.mat('#4a3826','planks',4,1.2);w2=s.mat('#33271b','planks',4,1.2);rp=s.mat('#8a7650','thatch',1.6,1);bn=s.mat(BONE,'fur',2,.8);cl=s.mat('#4a3a34','thatch',2,1.4)
+    s.box((4,54,4),w,(-26,54,0),rd=.8,rz=-1.5);s.box((4,54,4),w,(26,54,0),rd=.8,rz=1);s.box((38,3.6,4),w,(0,106,0),rd=.8,rz=1);[s.limb((x*26,84,0),(x*10,104,0),2.4,2.4,w2) for x in(-1,1)];s.box((34,2.4,17),w2,(0,16,0),rd=.6);[s.box((2.4,8,2.4),w,(x*28,8,z*12)) for x in(-1,1) for z in(-1,1)];[s.box((12,1.6,3),w,(0,4+k*4.4,20-k*3)) for k in range(3)]
+    for x,h,t in((-10,62,6),(11,70,-9)): # two who tried the door
+        s.limb((x,103,0),(x+t*.2,h+24,0),.8,.8,rp);s.tor(3,.8,rp,(x+t*.2,h+20,0));s.ell((4.2,4.8,4.2),bn,(x+t*.4,h+21,2),rz=18);[s.ell((1.1,1.3,.9),s.mat('#100c0a'),(x+t*.4+q*1.6,h+21.4,5.6)) for q in(-1,1)];s.fru(5.6,8.4,17,cl,(x+t*.4,h-1,0));[s.limb((x+t*.4+q*6,h+12,0),(x+t*.4+q*8,h-3,1),1.3,1,bn) for q in(-1,1)];[s.limb((x+t*.4+q*3,h-1,0),(x+t*.4+q*3,h-20,1),1.4,1.1,bn) for q in(-1,1)]
+def roost(s):
+    b=s.mat('#3a2e24','thatch',3.4,1.5);R=random.Random(8);s.cone(11,6,36,b,(0,0,0),k=3);s.limb((0,34,0),(5,72,-3),6.4,4.6,b,k=2);s.limb((5,72,-3),(-4,108,2),4.6,2,b)
+    [s.limb((0,2,0),(20*sin(a),-1,20*cos(a)),5,1.4,b,k=3) for a in(.4,1.7,3,4.2,5.4)];tips=[]
+    for y,a,l in((48,.9,40),(56,3.9,44),(68,2.0,36),(76,5.0,40),(88,.2,28),(92,3.2,26)):
+        p=(2,y,0);q=(l*.6*sin(a),y+13,l*.6*cos(a));t=(l*sin(a),y+17,l*cos(a));s.limb(p,q,3.2,2,b);s.limb(q,t,2,.8,b);tips.append(t);[s.limb(q,(q[0]+R.uniform(-12,12),q[1]+R.uniform(6,16),q[2]+R.uniform(-9,9)),1.2,.4,b) for _ in range(2)]
+    rv=s.mat('#15141c','fur',2,1.1)
+    for x,y,z in tips[:5]+[(12,64,8),(-9,84,6),(-4,111,2)]:s.ell((2.8,2.8,5),rv,(x,y+3.6,z),rx=-24);s.ell(2.1,rv,(x,y+7,z+4));s.cone(.8,.1,3.2,s.mat('#5a5242'),(x,y+6.8,z+6),rx=95);s.blade(2,8,.6,4,rv,(x,y+3,z-4),rx=-106)
+    ir=s.mat('#4a4c52','fur',2,.9,0,.6);x,y,z=tips[1];s.limb((x*.8,y,z*.8),(x*.8,y-15,z*.8),.5,.5,ir) # a cage, not empty
+    with s.push((x*.8,y-44,z*.8)):[s.tor(9,.9,ir,(0,h,0)) for h in(0,14,28)];[s.limb((9*sin(a),0,9*cos(a)),(9*sin(a),28,9*cos(a)),.6,.6,ir) for a in np.arange(0,6.2,.785)];s.ell((3.4,3.8,3.4),s.mat(BONE,'fur',2,.8),(2,5,3));[s.limb((-3+i*2,1,-2),(-2+i*2,2,5),.8,.8,s.mat(BONE)) for i in range(3)]
+def prow(s): # a longship that came up through the ice and stayed
+    w=s.mat('#4e3a28','planks',4,1.3);d=s.mat('#36281c','planks',4,1.3);g=s.mat(BRZ,'fur',2,.7,0,.7);sn=s.mat('#c4ccd6','fur',5,.6)
+    with s.push((0,-6,-8),rx=-13):
+        for i in range(8):
+            y=i*6.4
+            for x in(-1,1):s.limb((x*(1.5+i*.9),y,42-i*.6),(x*(10+i*3.4),y+2.5,-30),3.5,3.5,w if i%2 else d)
+        p=(0,0,42)
+        for q,r in(((0,26,46),4.6),((0,52,50),4.4),((0,74,50),4),((0,92,42),3.8),((0,102,46),4.6)):s.limb(p,q,r+.4,r,d);p=q
+        s.cone(5.4,3,15,w,(0,101,46),rx=78);s.cone(3.4,2,12,w,(0,95,46),rx=88);[s.cone(1.6,.2,12,g,(x*3.4,106,44),rx=-46,rz=-x*16) for x in(-1,1)];[s.ell(1.4,s.mat('#ff9a30',emis=1),(x*3.6,104,51)) for x in(-1,1)];[s.cone(1,.1,3.4,s.mat(BONE),(x*2.2,99,54+i*2.4),rx=180) for x in(-1,1) for i in range(2)]
+        for x in(-1,1):
+            for k in range(3):
+                with s.push((x*(27-k*6),46,-18+k*17),ry=x*76,rx=-10):s.cyl(8.6,1,s.mat(['#6a2418','#8a7648','#2c4250'][k],'planks',3,1),rx=90);s.tor(8.6,.9,s.mat(STEEL,'fur',2,.6,0,.7),rx=90);s.ell((2.5,2.5,2),s.mat(STEEL,spec=.8),(0,0,1.4))
+        s.limb((0,20,-8),(3,84,-14),3,2.2,d);s.limb((-17,74,-13),(22,80,-14),1.7,1.4,d);[s.box((8.5,7-i*1.4,.8),s.mat('#5c4038','thatch',2.6,1.5),(-8+i*11,68-i*2,-13),rz=7+i*6) for i in range(3)]
+    [s.ell((R_,3.4,R2),sn,(x,-1.2,z),k=5) for x,z,R_,R2 in((-22,12,17,13),(20,8,15,12),(2,38,13,9),(-2,-20,30,14),(10,30,9,7))]
+def idol(s): # iron, and hungry
+    ir=s.mat('#3c3632','crack',9,1.2,0,.35);hot=s.mat('#ff6a1c','crack',5,1,.7);bk=s.mat('#0c0705');g=s.mat('#6a4a26','fur',2,.9,0,.6)
+    s.box((24,6,20),ir,(0,6,0),rd=2);s.box((19,4,16),ir,(0,16,0),rd=2);s.ell((21,25,17),ir,(0,42,0),k=2);s.ell((13,11,10),hot,(0,38,11));[s.box((1.3,11,1.6),ir,(x*4.4,38,18.6-abs(x)*1.2),rd=.6) for x in range(-2,3)];s.tor(12.6,2.4,g,(0,38,13),rx=90)
+    for x in(-1,1):
+        s.limb((x*19,54,2),(x*31,42,10),6.4,5.4,ir);s.limb((x*31,42,10),(x*17,31,27),5.4,4.4,ir);s.ell((5.4,3,5.4),ir,(x*15,30,29))
+        p=(x*9,84,0)
+        for q,r in(((x*21,90,2),4.8),((x*30,102,5),3.4),((x*29,118,7),.8)):s.limb(p,q,r+1,r,g);p=q
+    s.ell((13,15,13),ir,(0,77,2),k=2);[s.ell((3.4,2,2),hot,(x*5.4,79,13),rz=x*18) for x in(-1,1)];s.box((6.4,2.4,3),s.mat('#ff7a24',emis=.9),(0,69.6,12.6),rd=1);[s.cone(1.1,.2,4,ir,(x*2.6,72,15),rx=180) for x in(-2,-1,0,1,2)]
+    [s.ell((2.6,2.6,2.6),s.mat(BONE,'fur',2,.8),(18*sin(a),23,15*cos(a))) for a in np.arange(-1.3,1.4,.4)]
 PROPS=dict(dead1=dead(3),dead2=dead(8),dead3=dead(14),aut1=leafy(4,('#7a3c18','#94581e','#5c2816','#3e2414'),H=24),aut2=leafy(9,('#8a6420','#7a4a1c','#54301a'),dens=6,H=22),aut3=leafy(12,('#6a2016','#7a3018','#4a1c14','#8a4a1c'),H=26),moor1=leafy(6,('#35401f','#434c26','#2a3418'),dens=7,H=21),fir1=fir(1),fir2=fir(2,'#26382c',0,112),sfir1=fir(3,'#2a3c36',1),sfir2=fir(4,'#2c3a34',1,112),char1=dead(5,'#262020'),char2=dead(11,'#2a2222'),
- rock1=boulder(1,moss='#3c4422'),rock2=boulder(2),rock3=boulder(3,'#5c574e',None,9,1.5),srock1=boulder(4,'#5a6270','#b8c4d0'),srock2=boulder(5,'#5a6270','#b8c4d0',9,1.5),arock1=boulder(6,'#38302e'),arock2=boulder(7,'#38302e',None,9,1.6),
- rune=rune,runef=lambda s:rune(s,'#5a6270','#a0e8ff'),runea=lambda s:rune(s,'#38302e','#ff7a20'),grave1=grave(1),grave2=grave(2),grave3=grave(3),skulls=skulls(0),skulls1=skulls(1),skulls2=skulls(2),pal1=palis(1),pal2=palis(2),rack=rack,hides=hides,logs=logs,cauldron=cauldron,table=table,hay=hay,totem=totem,boxes=boxes,spike=spike,fence=fence,brazier=brazier,campfire=campfire,stash=stash,chest=lambda s:chest(s),chesto=lambda s:chest(s,1),flag=flag,tent=ltent,longhouse=longhouse,forge=forge,wagon=wagon,barrow=barrow,cavern=cavern,gate=gate,urn=urn,barrel=brl,sarc=sarc,pillar=pill)
-YA=dict(stash=45,chest=45,chesto=45,tent=-45,longhouse=45,forge=20,wagon=-45,barrow=0,cavern=0,rune=20,runef=-20,runea=20,grave1=30,grave2=30,grave3=40,fence=45,sarc=45,spike=20,flag=10,pal1=0,pal2=0,rack=45,hides=-45,logs=45,table=-45,hay=30,totem=0,boxes=20)
+ rock1=boulder(1,'#4a463f','#3c4422'),rock2=boulder(2,'#4a463f'),rock3=boulder(3,'#46423b',None,9,1.5),srock1=boulder(4,'#4a525e','#b8c4d0'),srock2=boulder(5,'#4a525e','#b8c4d0',9,1.5),arock1=boulder(6,'#38302e'),arock2=boulder(7,'#38302e',None,9,1.6),
+ gallows=gallows,roost=roost,prow=prow,idol=idol,**{n+'_%d'%v:(lambda s,c=c,g=g,v=v:rune(s,c,g,v)) for n,c,g in(('rune','#5a564e','#58c8ff'),('runef','#5a6270','#a0e8ff'),('runea','#38302e','#ff7a20')) for v in range(4)},grave1=grave(1),grave2=grave(2),grave3=grave(3),skulls=skulls(0),skulls1=skulls(1),skulls2=skulls(2),pal1=palis(1),pal2=palis(2),rack=rack,hides=hides,logs=logs,cauldron=cauldron,table=table,hay=hay,totem=totem,boxes=boxes,spike=spike,fence=fence,brazier=brazier,campfire=campfire,stash=stash,chest=lambda s:chest(s),chesto=lambda s:chest(s,1),flag=flag,tent=ltent,longhouse=longhouse,forge=forge,wagon=wagon,barrow=barrow,cavern=cavern,gate=gate,urn=urn,barrel=brl,sarc=sarc,pillar=pill)
+YA=dict({n+'_%d'%v:(20 if n!='runef' else -20)+v*9 for n in('rune','runef','runea') for v in range(4)},gallows=-38,roost=15,prow=42,idol=20,stash=45,chest=45,chesto=45,tent=-45,longhouse=45,forge=20,wagon=-45,barrow=0,cavern=0,rune=20,runef=-20,runea=20,grave1=30,grave2=30,grave3=40,fence=45,sarc=45,spike=20,flag=10,pal1=0,pal2=0,rack=45,hides=-45,logs=45,table=-45,hay=30,totem=0,boxes=20)
 def bk(f,yaw=0,W=200,Hh=230,ay=180,sc=1,grad=0):
     s=Sc()
     with s.push(ry=yaw):f(s)

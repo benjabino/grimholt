@@ -34,7 +34,7 @@ static func cur() -> Dictionary: return d.heroes[int(d.cur)]
 # ------------------------------------------------------------ items
 static func tier(l: int) -> int: return clampi(1 + int(l / 9.0), 1, 5)
 static func plain(k: String, w: String, l: int) -> Dictionary:
-	var it := {"k": k, "w": w, "l": l, "r": 0, "t": tier(l), "a": [], "id": rng.randi()}
+	var it := {"k": k, "w": w, "l": l, "r": 0, "t": tier(l), "a": [], "id": rng.randi(), "v": rng.randi() % 4}
 	it["n"] = D.BASE[w if k == "weapon" else k][int(it.t) - 1]; it["b"] = base(k, w, l); return it
 static func base(k: String, w: String, l: int) -> float:
 	var v := rng.randf_range(0.92, 1.08)
@@ -93,7 +93,7 @@ static func drop_rar(mf: float, luck: float) -> int:
 static func price(it: Dictionary) -> int: return int((6 + it.l * 1.8) * pow(1.035, it.l) * [1, 3, 8, 26, 40][int(it.r)])
 static func icon(it: Dictionary) -> String:
 	if it.k == "relic": return "R%d" % int(it.rel)
-	return "I%s%d" % [it.w if it.k == "weapon" else it.k, int(it.t)]
+	var v: int = int(it.get("v", 0)) % (2 if it.k in ["weapon", "gloves", "boots"] else 4); return "I%s%d%s" % [it.w if it.k == "weapon" else it.k, int(it.t), ["", "b", "c", "d"][v]]
 static func score(it: Dictionary, h: Dictionary) -> float:
 	if it.is_empty(): return 0.0
 	var v := 0.0
@@ -132,7 +132,7 @@ static func craft(it: Dictionary, c: int, cls: String) -> String: # "" when it w
 	return ""
 static func clean(x) -> Dictionary: # never trust an item that came down a wire
 	if not x is Dictionary or not x.get("k") is String or not (x.k in D.SLOTS): return {}
-	var l := clampi(int(x.get("l", 1)), 1, 400); var it := {"k": x.k, "w": "", "l": l, "r": clampi(int(x.get("r", 0)), 0, 4), "t": clampi(int(x.get("t", 1)), 1, 5), "a": [], "id": rng.randi(), "n": str(x.get("n", "Thing")).left(40), "b": 0.0}
+	var l := clampi(int(x.get("l", 1)), 1, 400); var it := {"k": x.k, "w": "", "l": l, "r": clampi(int(x.get("r", 0)), 0, 4), "t": clampi(int(x.get("t", 1)), 1, 5), "a": [], "id": rng.randi(), "v": clampi(int(x.get("v", 0)), 0, 3), "n": str(x.get("n", "Thing")).left(40), "b": 0.0}
 	if x.k == "weapon": if not D.WPN.has(x.get("w", "")): return {}
 	if x.k == "weapon": it.w = x.w; it.b = clampf(float(x.get("b", 0)), 0, D.wd_at(l) * 2.0)
 	elif x.k != "relic": it.b = clampf(float(x.get("b", 0)), 0, 24.0 * pow(1.085, l))

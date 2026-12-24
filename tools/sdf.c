@@ -28,7 +28,9 @@ static float prim(const Prim*q,float X,float Y,float Z,float*l){
  case 9:{/*gable shell (roof slabs): half w,h,half d,thick*/float L=sqrtf(p[0]*p[0]+p[1]*p[1]),c=p[1]/L,s=p[0]/L;float ax=fabsf(x);float d=ax*c+(y-p[1])*s;float al=ax*s-(y-p[1])*c;return mx(mx(d,-d-p[3]),mx(al-L,fabsf(z)-p[2]));}
  case 10:{/*blade: half w, length, half thick, tip*/float w=p[0]*mn(1,(p[1]-y)/p[3]);float n=1/sqrtf(1+(p[2]/p[0])*(p[2]/p[0]));return mx((fabsf(z)-p[2]*(1-fabsf(x)/mx(w,.01f)))*n,mx(fabsf(x)-w,mx(-y,y-p[1])));}
  case 11:{/*arc: torus piece R r half-angle*/float an=atan2f(x,y);float a=sqrtf(x*x+y*y);if(fabsf(an)>p[2]){float ex=sinf(p[2])*p[0],ey=cosf(p[2])*p[0];return len3(fabsf(x)-ex,y-ey,z)-p[1]*p[3];}float r=p[1]*(p[3]+(1-p[3])*cosf(an/p[2]*1.5708f));return sqrtf((a-p[0])*(a-p[0])+z*z)-r;}
+ case 12:{/*hanging cloth: half width top, bottom, length, fold depth, phase, tear*/float t=cl(-y/p[2],0,1);float w=p[0]+(p[1]-p[0])*t;float u=x/w;float zf=p[3]*(.30f+t)*(sinf(u*5.3f+p[4]+t*.9f)+.35f*sinf(u*11.f+p[4]*1.7f))-p[3]*1.6f*(1-u*u);float hem=p[2]*(1-p[5]*.20f*vn(x*3.4f/p[0]+7,p[4]*0+3,2)-p[5]*.05f*vn(x*11.f/p[0],1,9));float d=(fabsf(z-zf)-.10f*p[3]-.35f)*.60f;return mx(d,mx(mx(fabsf(x)-w,y),-y-hem)*.8f);}
  }return 1e9;}
+static float cell(float x,float y,float z,float*id){float b=9,b2=9;int X=floorf(x),Y=floorf(y),Z=floorf(z);for(int i=-1;i<2;i++)for(int j=-1;j<2;j++)for(int k=-1;k<2;k++){float dx=X+i+h01(X+i,Y+j,Z+k)-x,dy=Y+j+h01(X+i+77,Y+j,Z+k)-y,dz=Z+k+h01(X+i,Y+j+55,Z+k)-z;float d=len3(dx,dy,dz);if(d<b){b2=b;b=d;*id=h01(X+i+9,Y+j,Z+k);}else if(d<b2)b2=d;}return b2-b;}
 static float map(const Prim*P,int n,float x,float y,float z,int*id,float*lp){float d=1e9;float l[3];for(int i=0;i<n;i++){float bx=x-P[i].bc[0],by=y-P[i].bc[1],bz=z-P[i].bc[2];float bd=len3(bx,by,bz)-P[i].br;if(bd>d+P[i].blend)continue;
   float e=prim(P+i,x,y,z,l);float k=P[i].blend;if(e<d){if(id)*id=i;if(lp)memcpy(lp,l,12);}
   if(k>0&&d<1e8){float h=mx(k-fabsf(d-e),0)/k;d=mn(d,e)-h*h*k*.25f;}else d=mn(d,e);}return d;}
@@ -44,6 +46,8 @@ static float pattern(const Mat*m,const float*l,const float*n){float s=m->ps,x=l[
  case 8:{float a=vn(x*.7f,y*.7f,z*.7f);return (a>.6f?1.f:a<.35f?-.8f:0);}
  case 9:{int c=floorf(v);float f=v-c;return (f<.25f?-1.f:f>.7f?.3f:0)+(vn(u*.6f,c*7,1)-.5f)*.6f;}
  case 10:{float a=fabsf(vn(x,y,z)-.5f);return a<.045f?9.f:(vn(x*2,y*2,z*2)-.5f);}
+ case 11:{/*broken rock: chips and tilted beds, no drawn lines*/float id=0;float e=cell(x,y*1.3f+x*.22f,z,&id);float bed=vn(x*.35f,y*2.6f+x*.55f+z*.2f,z*.35f)-.5f;return (id-.5f)*1.7f+(e<.10f?-.9f:e<.2f?.35f:0)+bed*1.5f+(vn(x*3.1f,y*3.1f,z*3.1f)-.5f)*.9f;}
+ case 12:{/*old ice: pale fractures, deep bands*/float id=0;float e=cell(x*.9f,y*.7f,z*.9f,&id);return (e<.07f?1.7f:0)+(id-.5f)*.9f+(vn(x*.5f,y*1.3f,z*.5f)-.5f)*1.9f;}
  }return 0;}
 static const float BA[16]={0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5};
 // out: rgba W*H

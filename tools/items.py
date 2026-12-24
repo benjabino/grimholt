@@ -2,6 +2,7 @@
 from gore import *
 import relics
 TC=['','#787c82','#8292a6','#9c8258','#6f78a8','#bb9240']
+AC=['','#474c53','#53616f','#6e5a38','#474c70','#86662a']
 GE=['','#7a8896','#4a9ad0','#d0702a','#a050d0','#e0c050']
 from scipy.ndimage import gaussian_filter as _gf
 _N=_gf(np.random.default_rng(3).random((128,128)),1.1);_N=(_N-_N.min())/(_N.max()-_N.min());_N2=_gf(np.random.default_rng(4).random((128,128)),4);_N2=(_N2-_N2.min())/(_N2.max()-_N2.min())
@@ -25,12 +26,13 @@ def fr_(f,W=60,sc=1.,p=14):
     f(s)
     if W==60:W=46;sc*=.77
     return grade(s.img(W,W,W/2,W/2,sc,2,math.radians(p)))
-def wp(w,t):
+def wp(w,t,v=0):
     def f(s):
         a,sc,L=dict(sword=(-40,1.35,14),axe=(-32,1.5,12),staff=(-38,1.12,10),wand=(-40,2.5,6),dagger=(-40,2.5,6),claw=(-24,2.7,5),bow=(-30,1.28,0),xbow=(-40,1.9,5))[w]
         with s.push(rz=a,sc=sc):
             with s.push((0,-L,0),ry=90 if w=='bow' else 0):
-                weapon(s,w,t);g=s.mat(BRZ,spec=.6);e=s.mat(GE[t],emis=.55,spec=1)
+                weapon(s,w,t,None,v);g=s.mat(BRZ,spec=.6);e=s.mat(GE[t],emis=.55,spec=1)
+                if v:return
                 if w=='sword':
                     s.ell((1.3,1.3,1),e,(0,3.4,1.2));[s.ell(1.2,g,(x,3.4,0)) for x in(-4.8,4.8)]
                     if t>=3:[s.cone(1,.1,5,g,(x,4,0),rz=-x*9) for x in(-4.4,4.4)]
@@ -45,9 +47,12 @@ def wp(w,t):
                 if w=='staff' and t>2:[s.limb((0,22,0),(x,30,0),.8,.3,g) for x in(-6,6)]
                 if w=='wand':[s.tor(1.1,.4,g,(0,y,0)) for y in(1,4,9)]
     return fr_(f,60,1.)
-def ar(k,t):
+def ar(k,t,v=0):
     def f(s):
         c=s.mat(TC[t],'fur',2,.45,0,.95);g=s.mat(BRZ,spec=.95);d=s.mat('#0f0c0c');e=s.mat(GE[t],emis=.5,spec=1);l=s.mat(LEA,'fur',2.4,.8,0,.2);F=s.mat(FUR,'thatch',1.8,1.2);bn=s.mat(BONE,'logs',2,.8)
+        if k in('helm','armor','gloves','boots') and v:return ar2(s,k,t,v,g,d,e,l,F,bn)
+        if k=='armor':c=s.mat(AC[t],'fur',2.4,.9,0,.6)
+        mdl=(t-1+v*(2 if t%2 else 3))%5+1
         if k=='helm':
             with s.push((0,-2,0),ry=-24,sc=1.12):
                 s.ell((12,13,13),c,(0,2,0));s.tor(12,1.4,g,(0,1.4,0));s.box((1.6,7,1.8),g,(0,-2.4,12.4),rd=.6);s.box((1.4,12,12.6),g,(0,4,0),rd=1.4);[s.ell((3.8,2.8,3),d,(x*4.8,-1.6,10.2)) for x in(-1,1)];[s.box((2,7,5),c,(x*10.4,-8,3),rd=1) for x in(-1,1)];s.ell(1.9,e,(0,7,12))
@@ -69,22 +74,53 @@ def ar(k,t):
         if k=='boots':
             with s.push(ry=-32):
                 for x in(-7,7):s.cone(5.6,6,16,c if t>1 else l,(x,-9,0));s.ell((5.6,4.4,9.6),c if t>1 else l,(x,-12,4.4),k=2);s.box((5.6,1.4,9.4),d,(x,-16,4),rd=1);s.tor(6.4,1.5,F if t<3 else g,(x,9,0));s.tor(5.8,.9,g,(x,-3,0));s.ell(1.5,e,(x,3,5.8));t>=4 and s.cone(1.6,.2,7,g,(x,-13,12),rx=70)
+        gm=g if t in(3,5) else c
         if k=='ring': # five different rings, not one ring in five colours
             with s.push(rx=30,rz=-18):
-                if t==1:s.tor(12,2.8,c,(0,-2,0),rx=78);[s.ell(1,s.mat('#2a2624'),(12*sin(a),-2+12*cos(a)*.2,12*cos(a)),) for a in(0,.5,-.5)]
-                elif t==2:[s.ell(2.3,c if i%2 else s.mat('#a8b0ba',spec=.9),(12*sin(i*.2094),-2+12*cos(i*.2094)*.24+1.3*sin(i*.9),12*cos(i*.2094)*.97)) for i in range(30)]
-                elif t==3:s.tor(12,2.4,g,(0,-3,0),rx=78);s.cry(5.6,5,5,e,(0,12,2),n=6);[s.cone(1.2,.5,5,g,(5*sin(a),8,2+5*cos(a))) for a in(0,1.57,3.14,4.71)]
-                elif t==4: # a wyrm biting its tail
+                if mdl==1:s.tor(12,2.8,c,(0,-2,0),rx=78);[s.ell(1,s.mat('#2a2624'),(12*sin(a),-2+12*cos(a)*.2,12*cos(a)),) for a in(0,.5,-.5)]
+                elif mdl==2:[s.ell(2.3,c if i%2 else s.mat('#a8b0ba',spec=.9),(12*sin(i*.2094),-2+12*cos(i*.2094)*.24+1.3*sin(i*.9),12*cos(i*.2094)*.97)) for i in range(30)]
+                elif mdl==3:s.tor(12,2.4,gm,(0,-3,0),rx=78);s.cry(5.6,5,5,e,(0,12,2),n=6);[s.cone(1.2,.5,5,gm,(5*sin(a),8,2+5*cos(a))) for a in(0,1.57,3.14,4.71)]
+                elif mdl==4: # a wyrm biting its tail
                     m=s.mat('#4a5648','shingle',2.4,1,0,.8);[s.ell(1.9+1.1*sin(i/24*pi),m,(12*sin(i*.25),-2+12*cos(i*.25),2.4*sin(i*.5)),k=1.5) for i in range(25)];s.ell((3.4,2.6,4),m,(1,11,2));[s.ell(1,e,(x+1,12.6,5)) for x in(-1.5,1.5)];s.cry(3,3,3,e,(0,-14,2),n=6)
-                else:s.tor(12,2.6,g,(0,-3,0),rx=78);s.cry(4.6,8,4,e,(0,11,2),n=5);[s.cone(1.5,.2,8,g,(7*sin(a),9,2+3*cos(a)),rz=-34*sin(a)) for a in(-1.4,-.7,.7,1.4)];[s.ell(1.7,e,(x*10.5,4,3)) for x in(-1,1)]
+                else:s.tor(12,2.6,gm,(0,-3,0),rx=78);s.cry(4.6,8,4,e,(0,11,2),n=5);[s.cone(1.5,.2,8,gm,(7*sin(a),9,2+3*cos(a)),rz=-34*sin(a)) for a in(-1.4,-.7,.7,1.4)];[s.ell(1.7,e,(x*10.5,4,3)) for x in(-1,1)]
         if k=='amulet':
             ch=c if t<3 else g;[s.ell(1.1,ch if i%2 else s.mat('#3a3430'),(16*sin(a),11+12*cos(a),0)) for i,a in enumerate(np.arange(-2.5,2.6,.24))]
-            if t==1:[s.cone(2.4-abs(x)*.1,.2,11-abs(x)*.6,s.mat(BONE,'fur',2,.6,0,.4),(x,-3-abs(x)*-.35,0),rx=180,rz=x*2) for x in(-7,0,7)]
-            elif t==2:s.arc(9,2.2,2.5,1,c,(0,-8,0),rz=180);[s.ell(2.8,g,(x,-13+13.6,0)) for x in(-6,6)];s.ell(2.2,e,(0,-17,1))
-            elif t==3:s.cyl(8.4,1.2,g,(0,-10,0),rx=90);[s.cone(1.5,.2,6,g,(8*sin(a),-10+8*cos(a),0),rz=-math.degrees(a)) for a in np.arange(0,6.2,.785)];s.ell((4,4,2.6),e,(0,-10,1.4))
-            elif t==4:s.box((6.4,9,1.8),s.mat('#5a5e6a','crack',6,.8),(0,-10,0),rd=1.6);r=s.mat('#b070e8',emis=.9);[s.limb(p,q,.8,.8,r) for p,q in(((0,-4,2),(0,-17,2)),((0,-5,2),(3.6,-9,2)),((0,-9,2),(3.6,-13,2)))];s.tor(8.4,1,g,(0,-10,0),rx=90)
-            else:s.tor(8.6,1.4,g,(0,-10,0),rx=90);s.ell(4.4,s.mat('#4a8a50','leaf',3,1,.1,.6),(0,-10,0));[s.limb((0,-10,1),(8*sin(a),-10+8*cos(a),1),1,.6,g) for a in np.arange(.5,6.5,1.047)];[s.cry(1.8,3,3,e,(9.4*sin(a),-10+9.4*cos(a),1),n=4) for a in(0,1.57,3.14,4.71)]
+            if mdl==1:[s.cone(2.4-abs(x)*.1,.2,11-abs(x)*.6,s.mat(BONE,'fur',2,.6,0,.4),(x,-3-abs(x)*-.35,0),rx=180,rz=x*2) for x in(-7,0,7)]
+            elif mdl==2:s.arc(9,2.2,2.5,1,c,(0,-8,0),rz=180);[s.ell(2.8,gm,(x,-13+13.6,0)) for x in(-6,6)];s.ell(2.2,e,(0,-17,1))
+            elif mdl==3:s.cyl(8.4,1.2,gm,(0,-10,0),rx=90);[s.cone(1.5,.2,6,gm,(8*sin(a),-10+8*cos(a),0),rz=-math.degrees(a)) for a in np.arange(0,6.2,.785)];s.ell((4,4,2.6),e,(0,-10,1.4))
+            elif mdl==4:s.box((6.4,9,1.8),s.mat('#5a5e6a','crack',6,.8),(0,-10,0),rd=1.6);r=s.mat('#b070e8',emis=.9);[s.limb(p,q,.8,.8,r) for p,q in(((0,-4,2),(0,-17,2)),((0,-5,2),(3.6,-9,2)),((0,-9,2),(3.6,-13,2)))];s.tor(8.4,1,gm,(0,-10,0),rx=90)
+            else:s.tor(8.6,1.4,gm,(0,-10,0),rx=90);s.ell(4.4,s.mat('#4a8a50','leaf',3,1,.1,.6),(0,-10,0));[s.limb((0,-10,1),(8*sin(a),-10+8*cos(a),1),1,.6,g) for a in np.arange(.5,6.5,1.047)];[s.cry(1.8,3,3,e,(9.4*sin(a),-10+9.4*cos(a),1),n=4) for a in(0,1.57,3.14,4.71)]
     return fr_(f)
+def ar2(s,k,t,v,g,d,e,l,F,bn):
+    c=s.mat(AC[t],'fur',2.4,.9,0,.7);ml=s.mat(AC[t],'shingle',1.9,1,0,.5);lm=s.mat(AC[t],'fur',2,.6,0,.9)
+    if k=='helm':
+        with s.push((0,-2,0),ry=-24,sc=1.12):
+            if v==1: # spectacle helm over mail
+                s.fru(13,10.6,15,ml,(0,-16,0));s.ell((12,12.6,13),c,(0,3,0));s.tor(12,1.5,g,(0,1,0));s.box((1.5,12.8,13),g,(0,3,0),rd=1.2);s.cone(1.6,.2,6,g,(0,15,0))
+                for x in(-1,1):s.ell((3.6,2.8,3),d,(x*4.7,-2.4,10.4));[s.limb((x*4.8+4.4*cos(a),-2.4+3.6*sin(a),12.6),(x*4.8+4.4*cos(a+.7),-2.4+3.6*sin(a+.7),12.6),1.1,1.1,lm) for a in np.arange(0,6.2,.7)]
+                s.box((1.3,5,1.6),lm,(0,-4,13.4),rd=.5);s.ell(1.6,e,(0,8,11.6))
+            elif v==2: # fur cap, iron straps
+                s.ell((12.4,12,13),l,(0,2,0));[s.ell((4.4,3.6,4.2),F,(12*sin(a),-1.4,12*cos(a))) for a in np.arange(0,6.2,.52)];[s.arc(12.9,1.5,1.9,1,c,(0,2,0),ry=q) for q in(0,90)];s.ell((2.6,1.6,2.6),g,(0,14.6,0));[s.cone(3.2,1.6,13,l,(x*10.6,-3,2),rx=180) for x in(-1,1)];s.ell(1.7,e,(0,4,12.6))
+            else: # a wolf wore it first
+                f2=s.mat(['','#6a6258','#565c66','#7a5a38','#4a4658','#8a7038'][t],'thatch',2.2,1.3);s.ell((12,11.6,13),f2,(0,2.4,-1));s.cone(7.4,3.4,15,f2,(0,4.6,5),rx=84,k=3);s.ell((2.4,1.8,2),d,(0,6.4,20));[s.cone(3.8,.5,9,f2,(x*6.4,11,-2),rz=-x*14) for x in(-1,1)];[s.ell((1.6,1.1,1.2),e,(x*4,8.6,10.4)) for x in(-1,1)];[s.cone(1,.1,4.4,bn,(x,.6,16-abs(x)*.6),rx=180) for x in(-4,-2,2,4)];s.ell((8,5,6),d,(0,-3,7));s.fru(12.6,11,13,f2,(0,-14,-2))
+    if k=='armor':
+        with s.push((0,-1,0),ry=-16,sc=1.05):
+            if v==1: # hauberk
+                s.fru(14,10.4,28,ml,(0,-21,0));s.ell((13.4,8,9.4),ml,(0,8,0),k=2);[s.limb((x*12,10,0),(x*21,-4,2),6,5,ml) for x in(-1,1)];s.ell((6,3,5),d,(0,14.6,1));s.tor(11.6,1.7,l,(0,-6,0));s.box((2.4,2.4,1.2),g,(0,-6,11.4),rd=.5);s.tor(13.8,1,g,(0,-21,0));s.ell(2,e,(0,5,10.8))
+            elif v==2: # lamellar
+                s.fru(12,10.6,24,l,(0,-17,0));s.ell((13,7.4,9),l,(0,8,0),k=2)
+                for r in range(6):[s.box((1.8,2.5,.8),lm if (i+r)%5 else g,((i-3)*3.3,8-r*4.6,10.4-abs(i-3)*.9+(.3 if r%2 else 0)),rd=.5,ry=(i-3)*8) for i in range(7)]
+                for x in(-1,1):[s.box((5.4,1.7,6),lm,(x*(14.4+r*1.6),12-r*4,0),rd=1,rz=-x*(16+r*8)) for r in range(3)]
+                s.ell((5.8,3,5),d,(0,14,1));s.tor(11.2,1.6,l,(0,-11,0));s.ell(2.2,e,(0,-11,11.4))
+            else: # brigandine and fur
+                s.cone(10.4,12.6,20,l,(0,-14,0),k=2);s.ell((13,8,9.4),l,(0,7,0),k=2);[s.ell(.9,lm,(x*3.6,y-abs(x)*.2,11.2-abs(x)*.7)) for x in(-2,-1,0,1,2) for y in(-9,-4.6,-.2,4)];[s.ell((5.4,4.6,5.4),F,(14*sin(a),13,8*cos(a))) for a in np.arange(-2.9,2.9,.45)];s.ell((5.4,3,4.4),d,(0,14.6,1));s.limb((-9,9,8),(9,-8,9),1.5,1.5,s.mat('#2e2018','fur',2,.8));s.tor(11,1.6,s.mat('#2e2018','fur',2,.8),(0,-11,0));s.box((2.6,2.4,1.2),g,(0,-11,11.2),rd=.5);[s.box((2.4,5,1),l,(x,-19,8-abs(x)*.2),rd=.4) for x in(-9,-3,3,9)];s.ell(1.9,e,(0,1,11.6))
+    if k=='gloves':
+        for x,z,m in((-9.5,-2,-1),(8.5,5,1)):
+            with s.push((x,2,z),rz=m*13,ry=-m*16):
+                s.fru(5,7.6,13,l,(0,2,0));[s.ell((3,2.4,2.6),F,(7.2*sin(a),15,7.2*cos(a))) for a in np.arange(0,6.2,.62)];[s.tor(5.9+q*.5,.7,c,(0,5+q*4,0)) for q in range(2)];s.ell((6,5.2,4.4),l,(0,-3.4,0),k=1);[s.cone(1.8,1.3,7,l,((q-1.5)*3,-7.4+abs(q-1.5)*.5,.6),rx=172) for q in range(4)];[s.ell(1.0,lm,((q-1.5)*3,-5,4)) for q in range(4)];s.limb((m*5.4,-2,1),(m*8,-8,2.4),1.8,1.4,l);s.ell(1.4,e,(0,-1,4.4))
+    if k=='boots':
+        with s.push(ry=-32):
+            for x in(-7,7):s.cone(5.2,6.2,16,l,(x,-9,0));s.ell((5.4,4.2,9.4),l,(x,-12,4.4),k=2);s.box((5.4,1.3,9.2),d,(x,-16,4),rd=1);[s.ell((3.2,2.8,3),F,(x+6*sin(a),7+(.8 if i%2 else 0),6*cos(a))) for i,a in enumerate(np.arange(0,6.2,.7))];[s.tor(5.8,.7,s.mat('#2c2018'),(x,y,0),rx=q) for y,q in((-6,14),(-1.6,-14),(2.6,14))];s.ell((4.6,2.4,4),c,(x,-12.4,10.6))
 def gold(s):g=s.mat('#c89a30',spec=1);R=random.Random(2);[s.cyl(5,1,g,(R.uniform(-13,13),-14+i*.55,R.uniform(-7,7)),rx=R.uniform(-16,16),rz=R.uniform(-16,16),rd=.4) for i in range(26)]
 def goldpile(s):
     R=random.Random(4);g=[s.mat(c,'fur',1.4,.8,0,.5) for c in('#8a5c14','#a87420','#6a4210')]
