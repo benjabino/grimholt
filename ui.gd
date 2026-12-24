@@ -248,9 +248,9 @@ func hud() -> void:
 		if rdy.get(s, 0.0) > 0.0: rdy[s] -= dt; var z: float = 1.0 - rdy[s] / 0.45; draw_arc(c * u, (26.0 + 10.0 * z) * u, 0, TAU, 48, Color(col.r, col.g, col.b, 1.0 - z), 2.0 * u)
 		if i == 0 and int(H.get("cast", 0)) < 2 and on: tx(c + Vector2(0, -34 - absf(sin(t * 4.0)) * 3.0), "Tap", 14, Color("ffe8b0"), 1, fs)
 		if down(rr): pressed[s] = 1.0; w.cast(s); if OS.has_feature("mobile"): Input.vibrate_handheld(14)
-	var use_r := Rect2(A0.x - 312, V.y - 166, 132, 50)
+	var use_r := Rect2(A0.x - 312, V.y - 166, 132, 50) if w.combat <= 1.0 else Rect2(A0.x - 276, V.y - 152, 92, 36) # small while you are busy
 	if w.near and w.near.k != "chest":
-		var s: String = {"elder": "Speak", "smith": "Trade", "gamb": "Gamble", "stash": "Stash", "flag": "Party", "gate": "Travel", "door": "Enter", "exit": "Leave"}.get(w.near.k, "Use"); nine("btng", use_r, 9, Color.WHITE.lerp(Color(1.3, 1.2, 1.0), 0.5 + 0.5 * sin(t * 5))); tx(use_r.get_center() + Vector2(0, 6), s, 18, INK, 1, fs); if down(use_r.grow(4)): use(); return
+		var s: String = {"elder": "Speak", "smith": "Trade", "gamb": "Gamble", "stash": "Stash", "flag": "Party", "gate": "Travel", "door": "Enter", "exit": "Leave"}.get(w.near.k, "Use"); nine("btng", use_r, 9, Color.WHITE.lerp(Color(1.3, 1.2, 1.0), 0.5 + 0.5 * sin(t * 5))); tx(use_r.get_center() + Vector2(0, 6 if use_r.size.y > 40 else 5), s, 18 if use_r.size.y > 40 else 14, INK, 1, fs); if down(use_r.grow(4)): use(); return
 	# runestones want a hand laid on them
 	for o in w.L.objs: if o.k == "rune" and not o.has("gone") and Vector2(o.x, o.y).distance_to(w.me.p) < 1.7: var r := use_r; nine("btng", r, 9); tx(r.get_center() + Vector2(0, 6), "Break", 18, INK, 1, fs); if down(r.grow(4)): w.quest_rune(o); break
 	# menu row
@@ -298,7 +298,8 @@ func boss_bar() -> void: # what you are facing: the boss, or the nearest champio
 		if q.nm != "" and q.p.distance_to(w.me.p) < bd: bd = q.p.distance_to(w.me.p); b = q
 	foe_shown = b != null
 	if b == null: return
-	var hw := 150.0 if b.boss >= 0 else 96.0; var cx := V.x / 2; tx(Vector2(cx, 20 if b.boss >= 0 else 17), b.d().n if b.boss >= 0 else b.nm, 16 if b.boss >= 0 else 14, Color("e8c890") if b.boss >= 0 else Color("e8b04a"), 1, fs); nine("slotg", Rect2(cx - hw - 5, 26, hw * 2 + 10, 17), 6); var k: float = clampf(b.hp / b.mhp, 0, 1); box(Rect2(cx - hw, 31, hw * 2, 7), Color("100806")); box(Rect2(cx - hw, 31, hw * 2 * k, 7), Color("9a1a12")); box(Rect2(cx - hw, 31, hw * 2 * k, 2), Color("d84a38"))
+	var hw := 150.0 if b.boss >= 0 else 96.0; var cx := V.x / 2; for i in 6: box(Rect2(cx - hw * (1.0 - i * 0.09), 2, hw * 2.0 * (1.0 - i * 0.09), 24), Color(0.02, 0.015, 0.01, 0.13))
+	tx(Vector2(cx, 20 if b.boss >= 0 else 17), b.d().n if b.boss >= 0 else b.nm, 16 if b.boss >= 0 else 14, Color("e8c890") if b.boss >= 0 else Color("e8b04a"), 1, fs); nine("slotg", Rect2(cx - hw - 5, 26, hw * 2 + 10, 17), 6); var k: float = clampf(b.hp / b.mhp, 0, 1); box(Rect2(cx - hw, 31, hw * 2, 7), Color("100806")); box(Rect2(cx - hw, 31, hw * 2 * k, 7), Color("9a1a12")); box(Rect2(cx - hw, 31, hw * 2 * k, 2), Color("d84a38"))
 	if b.boss < 0 and b.el != "": tx(Vector2(cx, 55), "%s %s" % [D.ELITE[b.el][0], D.MOB[b.t].n], 10.5, D.ECOL[D.ELITE[b.el][1]].lightened(0.3), 1)
 func banners() -> void:
 	if bans.is_empty(): return

@@ -148,7 +148,7 @@ def human(s,G,an,ph):
             else:s.ell((3.7,4.3,4),Sk);s.ell((.8,1.1,1.1),Sk,(0,-.4,4));[s.ell((.75,.5,.5),s.mat('#17120f'),(x*1.5,.4,3.5)) for x in(-1,1)];s.box((2.8,.5,.6),hr,(0,1.2,3.5),rd=.2)
             if eye:[s.ell((.7,.6,.7),s.mat(eye,emis=1),(x*1.6,.4,4.2)) for x in(-1,1)]
             hd=g('hat')
-            if hd=='hood':h=s.mat(g('cloth'),'thatch',2.4,.8);s.ell((5,5.2,4.9),h,(0,.8,-1.4));s.cone(3,.7,5.6,h,(0,2.6,-3.6),rx=-64);s.tor(4.1,1.1,h,(0,.2,1.8),rx=78);s.ell((3.4,3.8,1.6),s.mat('#1a120f'),(0,-.2,2.2));s.cone(5,3,5,h,(0,-6.4,-.8),k=1);s.box((2.6,.9,1),Sk,(0,.6,3.4),rd=.4);[s.ell((.5,.45,.5),s.mat('#17120f'),(x*1.4,.6,4.4)) for x in(-1,1)]
+            if hd=='hood':h=s.mat(g('hood') or g('cloth'),'thatch',2.4,.8);s.ell((5,5.2,4.9),h,(0,.8,-1.4));s.cone(3,.7,5.6,h,(0,2.6,-3.6),rx=-64);s.tor(4.1,1.1,h,(0,.2,1.8),rx=78);s.ell((3.4,3.8,1.6),s.mat('#1a120f'),(0,-.2,2.2));s.cone(5,3,5,h,(0,-6.4,-.8),k=1);s.box((2.6,.9,1),Sk,(0,.6,3.4),rd=.4);[s.ell((.5,.45,.5),s.mat('#17120f'),(x*1.4,.6,4.4)) for x in(-1,1)]
             elif hd=='helm':s.ell((4.6,4.7,4.8),ar,(0,1.3,-.2));s.tor(4.5,.75,tr,(0,.9,0));s.box((.6,2.6,.8),tr,(0,-.8,4.7));s.box((.7,3,4.4),tr,(0,4,0),rd=.4);[s.box((.7,2.6,1.9),ar,(x*3.7,-1.8,1.4),rd=.3) for x in(-1,1)]
             elif hd=='horns':s.ell((4.6,4.7,4.8),ar,(0,1.3,-.2));s.tor(4.5,.9,tr,(0,.9,0));[(s.limb((x*4,2,0),(x*8,3.6,0),1.7,1.3,s.mat(BONE,'logs',1.6)),s.limb((x*8,3.6,0),(x*9.6,8.6,1),1.3,.3,s.mat(BONE,'logs',1.6))) for x in(-1,1)]
             elif hd=='surt':
@@ -247,7 +247,7 @@ DR=dict(w='axe',skin='#7c8a74',bone=0,skull=1,skullc='#a8a488',armor='#54453c',g
 MOBS=[('draugr',M(DR),96),('hunter',M(dict(w='bow',style='shoot',bone=1,skull=1,cloth='#38362c',cloth2='#24231f',hat='hood',eyes='#ffb040',hunch=5,run=2)),96),('wolf',lambda s,a,p:quadr(s,a,p),96),
  ('shaman',M(dict(w='staff',style='cast',robe=1,skull=1,cloth='#6a2c20',cloth2='#2a2020',mantle=1,fur='#8a7c64',trim=1,hat='antler',eyes='#ff6a30',hunch=11,wcol='#ff6a2a',run=2,strap=0)),104),
  ('troll',M(dict(w=None,skin='#7a8464',bare=1,bulk=1.46,arm=1.62,hunch=24,neck=21,head=1.12,cloth='#5a4028',cloth2='#3a3a30',hair='#24201a',mantle=1,fur='#4a3a2a',beard=1,spk=1,eyes='#ffd040',run=2,strap=1),1.22),136),
- ('spider',lambda s,a,p:spider(s,a,p),96),('wight',lambda s,a,p:wight(s,a,p),96),('nisse',M(dict(w='dagger',style='stab',skin='#7c5a44',bare=1,hat='hood',eyes='#ffe060',hunch=22,head=1.6,cloth='#5e1a14',cloth2='#3c3228',arm=1.1,run=6,strap=0),.68),72)]
+ ('spider',lambda s,a,p:spider(s,a,p),96),('wight',lambda s,a,p:wight(s,a,p),96),('nisse',M(dict(w='dagger',style='stab',skin='#80695a',hat='hood',eyes='#ffe060',hunch=22,head=1.6,hood='#6e1c12',cloth='#4c463c',cloth2='#38322a',arm=1.1,run=6,strap=0),.68),72)]
 def jarl(s,an,ph): # drowned in his mail, and still in it
     with s.push(sc=1.72):
         human(s,dict(DR,hem=1,w='sword',wlen=1.38,style='slash',hat='crown',shield=None,armor='#3e4b49',skin='#66786e',cloth='#1d3833',cape='#16302d',mantle=1,fur='#2a3428',spk=0,bulk=1.18,eyes='#5affc8',tier=1,wcol='#7a5a44',beard=1,hair='#39483c',run=2,mail='#3a4644',skullc='#8f947c',barn=1),an,ph)

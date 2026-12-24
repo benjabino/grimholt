@@ -65,7 +65,7 @@ func resize(px: Vector2, z: int) -> void:
 	for c in [ground, light]: c.size = vs
 	gm.set_shader_parameter("size", vs); lm.set_shader_parameter("size", vs)
 func enter(lv: Level, p := Vector2.INF) -> void:
-	L = lv
+	L = lv; if not attract: fury = maxf(fury, 0.35)
 	for a in [corpses, shots, teles, fxs, pets, zones, loot, texts, orbit, gibs, decals, later, wisps, rocks, ripples, flares]: a.clear()
 	kick = Vector2.ZERO; kickv = Vector2.ZERO; dim = 0.0; dimh = 0.0; skya.a = 0.0
 	mobs.clear(); bosses_alive.clear(); pp.clear(); pv.clear(); pz.clear(); pvz.clear(); pt.clear(); pl.clear(); pc.clear(); pk.clear(); flow = PackedInt32Array(); flow.resize(L.W * L.H); flow_c = Vector2i(-1, -1); near = null
@@ -1016,7 +1016,7 @@ func do_skill(s: String, rk: int, p: Vector2, tp: Vector2, mult: float, elo: int
 			zones.append({"p": c, "r": r, "t": 0.0, "dur": k.dur * (1.0 + 0.08 * rk), "m": m, "el": el, "k": k.kind, "mine": mine, "tk": 0.0, "follow": who if k.has("follow") else -1, "rate": 0.4, "slow": o.slow, "poison": o.poison, "pull": k.has("pull"), "s": R.randf()}); sfx({"fire": "fire", "ice": "ice", "void": "void", "venom": "venom", "arrows": "bow"}[k.kind]); add_shake(3)
 func spin_(z: Dictionary) -> void:
 	me.an = "s"; me.atk = maxf(me.atk, 0.05); me.adur = 0.4; me.ft = 0.24; var q := int(T * 42.0) % 16; me.dir = q / 2
-	if int(z.get("q", -1)) != q / 5: z["q"] = q / 5; var a := q * TAU / 16.0; var w: float = z.r * 100.0; fx(1, 0, me.p, w, w, 0.13, Vector2(-cos(a), sin(a) * 0.5).angle(), 1.05, 18); part(me.p + Vector2.from_angle(a) * z.r * 0.9, Vector2.from_angle(a) * 2.0, 18, 40, 0.5, Color("7c0f0c"), 0)
+	if int(z.get("q", -1)) != q / 5: z["q"] = q / 5; var a := q * TAU / 16.0; var w: float = z.r * 100.0; fx(1, 0, me.p, w, w, 0.13, Vector2(-cos(a), sin(a) * 0.5).angle(), 1.05, 18); fx(1, 0, me.p, w * 0.66, w * 0.66, 0.10, Vector2(-cos(a), sin(a) * 0.5).angle() + 0.12, 0.55, 18); part(me.p + Vector2.from_angle(a) * z.r * 0.9, Vector2.from_angle(a) * 2.0, 18, 40, 0.5, Color("7c0f0c"), 0)
 func aoe(dt: float) -> void:
 	for i in range(zones.size() - 1, -1, -1):
 		var z: Dictionary = zones[i]; z.t += dt; z.tk -= dt
@@ -1316,7 +1316,7 @@ func oval(ci: CanvasItem, c: Vector2, rx: float, a: float) -> void: # a soft lit
 func pet_frame(c: Dictionary) -> String:
 	if c.k == "wolf": return "M2_a%d_%d" % [c.dir, mini(9, int(c.ft / 0.42 * 10))] if c.an == "a" else "M2_w%d_%d" % [c.dir, int(c.ft * 15) % 10] if c.mv else "M2_i%d_%d" % [c.dir, int(c.ft * 5) % 6]
 	return hero_frame(c.sh, S.w, "a" if c.an == "a" else ("w" if c.mv else "i"), c.dir, c.ft, 0.42)
-const FAM := [Color(0.90, 1.12, 1.22), Color(0.98, 0.99, 0.98), Color(0.82, 0.88, 1.08), Color(0.94, 0.92, 0.95), Color(0.92, 1.02, 0.94), Color(1.06, 0.96, 0.88), Color(0.98, 1.30, 1.26), Color(1.06, 1.0, 0.95)] # each kin has a colour of its own, so you know what is coming
+const FAM := [Color(0.90, 1.12, 1.22), Color(0.98, 0.99, 0.98), Color(1.04, 0.98, 0.90), Color(0.94, 0.92, 0.95), Color(0.92, 1.02, 0.94), Color(1.06, 0.96, 0.88), Color(0.98, 1.30, 1.26), Color(1.06, 1.0, 0.95)] # each kin has a colour of its own, so you know what is coming
 var armt := 1
 func buzz(ms: int) -> void: if OS.has_feature("mobile") and opt("shake") > 0.0: Input.vibrate_handheld(ms)
 func draw_main() -> void:
