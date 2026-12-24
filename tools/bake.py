@@ -14,6 +14,9 @@ if P is None:
     json.dump(J,open(O+'atlas.json','w'),separators=(',',':'));print('done',len(J));sys.exit()
 from gore import *
 from bake0 import crop
+import px as px_
+def knob(n,v):px_.F.in_dll(px_.lib,n).value=v
+if P[:3]=='mob' or P[:4]=='boss':knob('RIMK',2.3)
 import numpy as np
 J={}
 NP=[('elder',dict(w='staff',style='idle',robe=1,trim=1,cloth='#4a4238',cloth2='#2c2822',mantle=1,hair='#b8b0a0',beard=1,strap=0,wcol='#ffb050')),('smith',dict(w='axe',bare=1,bulk=1.25,cloth='#3a2c20',cloth2='#33291f',beard=1,hair='#5a2c18',tabard=1)),('gamb',dict(w=None,robe=1,trim=1,cloth='#46244c',cloth2='#241828',hat='hood',strap=0,orb='#c070ff')),('elder2',dict(w='sword',plate=1,armor='#5c5a58',cloth='#5a2a1a',cape='#3a2418',mantle=1,hair='#8a5a2c',beard=1,bulk=1.1)),('elder3',dict(w='staff',robe=1,cloth='#50606c',cloth2='#30383f',mantle=1,fur='#b0b4b8',hat='antler',hair='#d0d0cc',beard=1,strap=0,wcol='#90e0ff')),('elder4',dict(w='axe',plate=1,armor='#3a3436',cloth='#6a2a14',mantle=1,hat='horns',beard=1,hair='#a03c14',bulk=1.15,spk=1))]
@@ -40,7 +43,7 @@ if P[0]=='h':
         for d in range(8):
             for an,n in(('idle',6),('walk',12),('atk',10))+((('btk',10),) if w not in('bow','xbow') else ()):
                 for k in range(n):A.add(f'H{CODE[w]}_{an[0]}{d}_{k}',fr(f,AN8[d],an,k/n,112),56,85)
-            for k in(0,1):A.add(f'H{CODE[w]}_s{d}_{k}',fr(f,AN8[d]+22.5*k,'spin',0,132),66,100)
+            for k in(0,1):A.add(f'H{CODE[w]}_s{d}_{k}',fr(f,AN8[d]+22.5*k,'spin',0,176),88,134)
             if w in('sword','staff','dagger','bow'):
                 for k in range(8):A.add(f'H{CODE[w]}_d{d}_{k}',fr(f,AN8[d],'die',k/8,140),70,106)
 elif P[:3]=='mob':
@@ -56,11 +59,12 @@ elif P[:4]=='boss':
     A=At(4096,P)
     for i,(n,f) in enumerate(BOSS):
         if (i>1)!=(P=='boss1'):continue
+        knob('CRK',.30 if i==4 else .17)
         for d in range(8):
             for an,c in(('idle',6),('walk',10),('atk',12)):
-                for k in range(c):A.add(f'B{i}_{an[0]}{d}_{k}',fr(f,AN8[d],an,k/c,300 if i==4 else 250,1.0),150 if i==4 else 125,228 if i==4 else 190)
+                for k in range(c):A.add(f'B{i}_{an[0]}{d}_{k}',fr(f,AN8[d],an,k/c,384 if i==4 else 250,1.0),192 if i==4 else 125,292 if i==4 else 190)
             if d in(1,7):
-                for k in range(8):A.add(f'B{i}_d{d}_{k}',fr(f,AN8[d],'die',k/8,320,1.0),160,243)
+                for k in range(8):A.add(f'B{i}_d{d}_{k}',fr(f,AN8[d],'die',k/8,400 if i==4 else 320,1.0),200 if i==4 else 160,304 if i==4 else 243)
 elif P=='env':
     import env
     A=At(2048,P)

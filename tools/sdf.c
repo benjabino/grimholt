@@ -5,6 +5,7 @@
 #include <stdlib.h>
 typedef struct{int type,mat;float blend;float inv[12];float p[6];float bc[3],br;}Prim;
 typedef struct{float ramp[7][3];int pat;float ps,pa,emis,spec;}Mat;
+float RIMK=1.f;float CRK=.17f;
 static float mn(float a,float b){return a<b?a:b;}static float mx(float a,float b){return a>b?a:b;}
 static float cl(float a,float l,float h){return a<l?l:a>h?h:a;}
 static float len3(float x,float y,float z){return sqrtf(x*x+y*y+z*z);}
@@ -47,7 +48,7 @@ static float pattern(const Mat*m,const float*l,const float*n){float s=m->ps,x=l[
  case 9:{int c=floorf(v);float f=v-c;return (f<.25f?-1.f:f>.7f?.3f:0)+(vn(u*.6f,c*7,1)-.5f)*.6f;}
  case 10:{float a=fabsf(vn(x,y,z)-.5f);return a<.045f?9.f:(vn(x*2,y*2,z*2)-.5f);}
  case 11:{/*broken rock: chips and tilted beds, no drawn lines*/float id=0;float e=cell(x,y*1.3f+x*.22f,z,&id);float bed=vn(x*.35f,y*2.6f+x*.55f+z*.2f,z*.35f)-.5f;return (id-.5f)*1.7f+(e<.10f?-.9f:e<.2f?.35f:0)+bed*1.5f+(vn(x*3.1f,y*3.1f,z*3.1f)-.5f)*.9f;}
- case 13:{/*cooled lava: plates of crust with the fire showing in the seams, as on his floor*/float id=0;float e=cell(x+vn(x*2.f,y*2.f,z*2.f)*.35f,y,z,&id);float m=vn(x*.5f+3,y*.5f,z*.5f);return e<.17f*mx(m-.40f,0)?9.f:(e<.15f?-1.5f:0)+(id-.5f)*1.1f+(vn(x*3.2f,y*3.2f,z*3.2f)-.5f)*1.3f;}
+ case 13:{/*cooled lava: plates of crust with the fire showing in the seams, as on his floor*/float id=0;float e=cell(x+vn(x*2.f,y*2.f,z*2.f)*.35f,y,z,&id);float m=vn(x*.5f+3,y*.5f,z*.5f);return e<CRK*mx(m-CRK*.2f-.366f+.0f,0)?9.f:(e<.15f?-1.5f:0)+(id-.5f)*1.1f+(vn(x*3.2f,y*3.2f,z*3.2f)-.5f)*1.3f;}
  case 12:{/*old ice: pale fractures, deep bands*/float id=0;float e=cell(x*.9f,y*.7f,z*.9f,&id);return (e<.07f?1.7f:0)+(id-.5f)*.9f+(vn(x*.5f,y*1.3f,z*.5f)-.5f)*1.9f;}
  }return 0;}
 static const float BA[16]={0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5};
@@ -65,7 +66,7 @@ void render(const Prim*P0,int n0,const Mat*M,int W,int H,float axp,float ayp,flo
    float v=outline==2?(.045f+.17f*ao*ao+.07f*N[1]+.10f*mx(N[0]*.75f+N[1]*.2f-N[2]*.35f,0)+.70f*mx(dif,0)*(.12f+.88f*sh)*(.55f+.45f*ao)+(vn(x*1.7f,y*1.7f,z*1.7f)-.5f)*.10f):.17f+.20f*ao+.08f*N[1]+.42f*mx(dif,0)*(.25f+.75f*sh)*(.6f+.4f*ao);if(y<3)v-=.05f*mn(3-y,3)/3;if(shadow>0&&y<shadow)v*=.34f+.66f*mx(y,0)/shadow;
    // glint
    if(m->spec>0){float hx=L[0],hy=L[1]+sp,hz=L[2]+cp;float k=len3(hx,hy,hz);float q=mx((N[0]*hx+N[1]*hy+N[2]*hz)/k,0);v+=outline==2?m->spec*(powf(q,46)*1.25f+powf(q,9)*.16f)*(.15f+.85f*sh):m->spec*powf(q,22)*(.3f+.7f*sh);}
-   float rm=0;if(outline==2){float nv=N[1]*sp+N[2]*cp;float bk=mx(0,N[0]*.62f+N[1]*.30f-N[2]*.45f);rm=powf(mx(0,1-nv),2.4f)*bk*1.5f;}rs_[s]=rm;
+   float rm=0;if(outline==2){float nv=N[1]*sp+N[2]*cp;float bk=mx(0,N[0]*.62f+N[1]*.30f-N[2]*.45f);rm=powf(mx(0,1-nv),2.4f)*bk*1.5f*RIMK;}rs_[s]=rm;
    float ln[3];const float*im=P[id].inv;for(int i=0;i<3;i++)ln[i]=im[i*4]*N[0]+im[i*4+1]*N[1]+im[i*4+2]*N[2];
    if(m->pat){float a=pattern(m,lp,ln);if(a>5){if(m->emis>0||outline!=2)v=2;else v*=.45f;}else v+=m->pa*a*.16f;}
    if(m->emis>0)v=mx(v,0)*(1-m->emis)+m->emis*(.42f+.40f*mx(N[2]*cp+N[1]*sp,0))+.05f;

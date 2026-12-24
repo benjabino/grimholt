@@ -52,16 +52,21 @@ for i,g in enumerate(GI):
         A.add(f'gib{i}_{k}',s.img(30,30,15,15,1,2,P30),15,15)
 # blood on the floor: thrown drops, pools and drags, squashed flat on the iso plane
 B4=np.array([[0,8,2,10],[12,4,14,6],[3,11,1,9],[15,7,13,5]])/16.
+from scipy.ndimage import gaussian_filter as gf
 for i in range(10): # 0-2 pools, 3-5 thrown, 6-9 drips
-    R=random.Random(i+31);W=(92,84,76,96,88,80,40,34,30,26)[i];H=W//2;o=np.zeros((H,W,4),np.uint8);yy,xx=np.mgrid[0:H,0:W].astype(float);f=np.zeros((H,W));sp=3<=i<=5;n=(15,13,11,17,15,13,5,4,4,3)[i]
-    for k in range(n):
-        if sp:t=k/n;cx=W*(.16+.70*t+R.gauss(0,.02));cy=H/2+R.gauss(0,.035+.10*t)*H;q=W*(.105*(1-t)**1.3+.016);e=2.0-1.1*t*0
-        else:a=R.random()*6.283;r=abs(R.gauss(0,.13))*W;cx=W/2+r*cos(a);cy=H/2+r*sin(a)*.5;q=W*R.uniform(.09,.17)*(1-r/W);e=2.0
-        f+=np.exp(-(((xx-cx)**2+((yy-cy)*e)**2)/(q*q)))
-    nz=sum(np.sin(xx*(.31+.17*z)+R.random()*6+np.sin(yy*(.43+.11*z)+z)*1.7)*(.5**z) for z in range(3))*.085;f=f+nz*(f>.12)
-    for k in range(7 if i<6 else 3):
-        a=R.uniform(-.35,.35) if sp else R.random()*6.283;r=R.uniform(.34,.47)*W;cx,cy=W/2+r*cos(a),H/2+r*sin(a)*.5;q=R.uniform(1.0,2.4);f=np.maximum(f,1.1*np.exp(-((xx-cx)**2+((yy-cy)*2)**2)/(q*q*2)))
-    th=.50+(np.tile(B4,(H//4+1,W//4+1))[:H,:W]-.5)*.26;m=f>th;g=np.roll(f,1,0)-np.roll(f,-1,0);d=np.clip((f-.5)/1.1,0,1);hl=(np.clip(g*2.2-.12,0,1)*(d>.25));c=np.stack([92-34*d+hl*120,12-7*d+hl*46,10-6*d+hl*42],-1);o[...,:3]=np.clip(c,0,255);o[...,3]=np.where(m,255,0);A.L.append((f'bl{i}',o,W//2,W//4))
+    R=random.Random(i+31);Q=np.random.RandomState(i+77);W=(96,88,78,100,92,84,40,34,30,26)[i];H=W//2;o=np.zeros((H,W,4),np.uint8);yy,xx=np.mgrid[0:H,0:W].astype(float);f=np.zeros((H,W));sp=3<=i<=5
+    nn=lambda k:(lambda a:(a-a.mean())/(a.std()+1e-9))(gf(Q.randn(H+40,W+40),(k*.6,k))[20:-20,20:-20])
+    wx,wy=nn(5)*W*.030+nn(2)*W*.012,nn(5)*H*.045+nn(2)*H*.02;X,Y=xx+wx,yy+wy
+    for k in range((30,26,22,22,20,18,5,4,4,3)[i]):
+        if sp:t=(k/24.)**1.25;cx=W*(.15+.74*t+R.gauss(0,.02));cy=H/2+R.gauss(0,.05+.22*t)*H;q=W*(.082*(1-t)**1.1+.013)*R.uniform(.7,1.3)
+        else:a=R.random()*6.283;r=abs(R.gauss(0,.19 if i<6 else .12))*W;cx=W/2+r*cos(a);cy=H/2+r*sin(a)*.5;q=W*R.uniform(.035,.10 if i<6 else .15)
+        f+=.92*np.exp(-(((X-cx)**2+((Y-cy)*2.0)**2)/(q*q)))
+    for k in range(16 if i<6 else 3): # what flew off
+        a=R.uniform(-.4,.4) if sp else R.random()*6.283;r=R.uniform(.28,.48)*W;cx,cy=W/2+r*cos(a),H/2+r*sin(a)*.5;q=R.uniform(.7,2.0);f=np.maximum(f,1.1*np.exp(-(((xx-cx)/1.5)**2+((yy-cy)*1.7)**2)/(q*q*2)))
+    BB=np.tile(B4,(H//4+1,W//4+1))[:H,:W];th=.50;soak=(f>.26)&(f<=th)&(BB<(f-.24)*1.7)&(i<6);m=(f>th)|soak
+    fs_=gf(np.minimum(f,1.3),.7);g=np.roll(fs_,1,0)-np.roll(fs_,-1,0)+.4*(np.roll(fs_,1,1)-np.roll(fs_,-1,1));dp=np.clip((f-.5)/.9,0,1);rim=np.exp(-((f-.55)/.09)**2);cl=np.clip(nn(3)*.55+nn(1.4)*.25,-1,1)
+    hl=((g>.10)&(g<.34)&(f>.62)&(f<1.15)&(nn(2.4)>.15)).astype(float);c=np.stack([124-24*dp-46*rim+22*cl+hl*70,13-3*dp-5*rim+4*cl+hl*48,12-3*dp-4*rim+3*cl+hl*44],-1);c=np.where(soak[...,None],np.array([84,26,20]),c)
+    o[...,:3]=np.clip(c,0,255);o[...,3]=np.where(m,255,0);A.L.append((f'bl{i}',o,W//2,W//4))
 # ------------------------------------------------ interface, carved
 def rope(s,m,m2,a,b,n,z=0,amp=2.1):
     for k in range(n):

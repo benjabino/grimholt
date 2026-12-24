@@ -262,7 +262,9 @@ func basic(t) -> void:
 	if me.hp <= 0: return
 	var w: String = S.w; var d: Dictionary = D.WPN[w]; var to: Vector2 = t.p - me.p if t and mobs.has(t.id) else facing(); var an := iso(to).angle()
 	if d.arc > 0.0:
-		var sz = 34.0 + d.r * 66.0; fx(1, d.el, me.p, sz, sz, 0.20, an, 0.80 if w in ["s", "a"] else 0.6, 22); me.ov += iso(to).normalized() * (190.0 if w != "a" else 250.0); sfx("swing" if w in ["s", "a"] else "slash", -12 if w != "a" else -10, null, 0.88 if w == "a" else 1.0 + 0.05 * (int(T * 3.0) % 3)); var n := 0; var nm = null
+		var sz = 34.0 + d.r * 66.0; if w in ["d", "c"] and me.an == "a": fx(20 if w == "d" else 21, d.el, me.p, sz, sz, 0.17, an, 1.0, 22)
+		else: fx(1, d.el, me.p, sz, sz, 0.20, an, 0.80 if w in ["s", "a"] else 0.7, 22)
+		me.ov += iso(to).normalized() * (190.0 if w != "a" else 250.0); sfx("swing" if w in ["s", "a"] else "slash", -12 if w != "a" else -10, null, 0.88 if w == "a" else 1.0 + 0.05 * (int(T * 3.0) % 3)); var n := 0; var nm = null
 		for id in mobs.keys():
 			if not mobs.has(id): continue
 			var m: Mob = mobs[id]; var q: Vector2 = m.p - me.p
@@ -810,7 +812,8 @@ func pattern(m: Mob, tp: Vector2, tid: int, rage: bool) -> void:
 			for k in 6: tele(m.p + v * (k * 1.5), 1.3, 0.62 + k * 0.05, 0.0, el)
 			later.append([0.62, func(): m.chg = 0.62; m.cv = v * 15.0; sfx("growl")])
 		"adds": for k in (5 if not rage else 7): var q := m.p + Vector2.from_angle(k * 1.3) * 2.6; if L.clear(q, 0.3): var n := spawn({0: 0, 1: 5, 3: 6}.get(m.boss, 7), q, m.l - 1); n.awake = true; n.orig = false; n.hp *= 0.6; n.mhp = n.hp; n.pack = {}; ev("fx", {"k": 4, "el": el, "x": q.x, "y": q.y, "w": 50, "h": 130, "d": 0.6})
-	sfx("roar", -3)
+	if T - float(voxt.get("roar", -99.0)) > 9.0: voxt["roar"] = T; sfx("roar", -5, m.p) # he saves his breath
+	else: sfx("growl", -8, m.p)
 # ------------------------------------------------------------ danger, bolts, clouds
 func ev(k: String, e: Dictionary) -> void:
 	apply(k, e)
@@ -1036,12 +1039,12 @@ func do_skill(s: String, rk: int, p: Vector2, tp: Vector2, mult: float, elo: int
 			var c := tp if not k.has("follow") else p
 			zones.append({"p": c, "r": r, "t": 0.0, "dur": k.dur * (1.0 + 0.08 * rk), "m": m, "el": el, "k": k.kind, "mine": mine, "tk": 0.0, "follow": who if k.has("follow") else -1, "rate": 0.4, "slow": o.slow, "poison": o.poison, "pull": k.has("pull"), "s": R.randf()}); sfx({"fire": "fire", "ice": "ice", "void": "void", "venom": "venom", "arrows": "bow"}[k.kind]); add_shake(3)
 func smear(ci: Node2D, o: Dictionary, q: Vector2) -> void: # one sheet of moving steel, from the hand to the edge
-	var a := fposmod(T * 42.0, 16.0) * TAU / 16.0; var c := q - Vector2(0, 17); var r1: float = o.r * 46.0; var fade := clampf((o.dur - o.t) * 5.0, 0.0, 1.0) * clampf(o.t * 8.0, 0.0, 1.0); var n := 30; var ext := 2.5; var rs := [0.26, 0.50, 0.74, 0.90, 0.975, 1.0]; var pw := [0.0, 0.05, 0.13, 0.30, 0.95, 0.0]
+	var a := fposmod(T * 42.0, 16.0) * TAU / 16.0; var c := q - Vector2(0, 17); var r1: float = o.r * 46.0; var fade := clampf((o.dur - o.t) * 5.0, 0.0, 1.0) * clampf(o.t * 8.0, 0.0, 1.0); var n := 34; var ext := 2.9; var tf := clampf(71.0 / r1, 0.5, 0.94); var rs := [0.26, tf * 0.62, tf * 0.86, tf, lerpf(tf, 1.0, 0.45), 1.0]; var pw := [0.02, 0.20, 0.42, 1.05, 0.20, 0.0]; var tn := Color(1.30, 0.34, 0.28) if int(o.el) == 1 else Color(1, 1, 1) if int(o.el) == 0 else (D.ECOL[o.el] as Color) * 1.15
 	for i in n:
 		var f0 := i / float(n); var f1 := (i + 1) / float(n); var d0 := Vector2(-cos(a - f0 * ext), sin(a - f0 * ext) * 0.5) * r1; var d1 := Vector2(-cos(a - f1 * ext), sin(a - f1 * ext) * 0.5) * r1; var k0 := pow(1.0 - f0, 1.9) * smoothstep(0.0, 0.10, f0) * fade; var k1 := pow(1.0 - f1, 1.9) * smoothstep(0.0, 0.10, f1) * fade
 		for b in 5: # torn a little, as fast things are
-			var h := 0.72 + 0.28 * sin(b * 2.1 + i * 0.9 + a * 3.0); ci.draw_polygon(PackedVector2Array([c + d0 * float(rs[b]), c + d0 * float(rs[b + 1]), c + d1 * float(rs[b + 1]), c + d1 * float(rs[b])]), PackedColorArray([lit(float(pw[b]) * k0 * h), lit(float(pw[b + 1]) * k0 * h), lit(float(pw[b + 1]) * k1 * h), lit(float(pw[b]) * k1 * h)]))
-static func lit(k: float) -> Color: return Color(1.02 * k, 1.07 * k, 1.18 * k, 1.0)
+			var h := 0.72 + 0.28 * sin(b * 2.1 + i * 0.9 + a * 3.0); ci.draw_polygon(PackedVector2Array([c + d0 * float(rs[b]), c + d0 * float(rs[b + 1]), c + d1 * float(rs[b + 1]), c + d1 * float(rs[b])]), PackedColorArray([lit(float(pw[b]) * k0 * h, tn), lit(float(pw[b + 1]) * k0 * h, tn), lit(float(pw[b + 1]) * k1 * h, tn), lit(float(pw[b]) * k1 * h, tn)]))
+static func lit(k: float, c := Color.WHITE) -> Color: var h := k * k * 0.35; return Color(1.02 * k * c.r + h, 1.07 * k * c.g + h, 1.18 * k * c.b + h, 1.0)
 func spin_(z: Dictionary) -> void:
 	me.an = "s"; me.atk = maxf(me.atk, 0.05); me.adur = 0.4; me.ft = 0.24; var q := int(T * 42.0) % 16; me.dir = q / 2
 	if int(z.get("q", -1)) == q / 5: return
@@ -1143,7 +1146,7 @@ func decal(p: Vector2, s: float, g := 0) -> void:
 	var ip := iso(p); for i in range(maxi(0, decals.size() - 46), decals.size()): if (decals[i][0] as Vector2).distance_squared_to(ip) < (420.0 if s > 0.8 else 700.0): return # it runs together
 	if g == 1: return
 	if decals.size() > 170: decals.pop_front()
-	decals.append([iso(p), "bl%d" % (R.randi() % 6 if s > 0.8 else 6 + R.randi() % 4), (Color(1.5, 0.62, 0.62, 0.74) if L.area == 2 and L.kind == "over" else Color(0.92, 0.88, 0.88, 0.86)) if g == 0 else Color(0.5, 1.9, 0.4, 0.7) if false else Color(0.45, 0.75, 0.3, 0.75) if g == 2 else Color.WHITE, T])
+	decals.append([iso(p), "bl%d" % (R.randi() % 6 if s > 0.8 else 6 + R.randi() % 4), (Color(1.12, 0.66, 0.68, 0.80) if L.area == 2 and L.kind == "over" else Color(0.90, 0.86, 0.86, 0.88)) if g == 0 else Color(0.5, 1.9, 0.4, 0.7) if false else Color(0.45, 0.75, 0.3, 0.75) if g == 2 else Color.WHITE, T])
 func scorch(p: Vector2, r: float) -> void:
 	if decals.size() > 170: decals.pop_front()
 	for i in 3: decals.append([iso(p) + Vector2(R.randf_range(-14, 14), R.randf_range(-7, 7)) * minf(r, 1.6) * (0.0 if i == 0 else 1.0), "bl%d" % (R.randi() % 6 if i == 0 else 6 + R.randi() % 4), Color(0.13, 0.10, 0.08, 0.30), T]) # singed grass, not a hole
@@ -1438,6 +1441,7 @@ func draw_main() -> void:
 			9: var o: Dictionary = e[2]; spr(ci, hero_frame("H" + D.SHEET[o.w], o.w, o.an if o.hp > 0 else "d", o.dir, o.ft, 0.4), q, md(10, 2.0))
 			10:
 				var c := md(7, 0.55) if me.hit > 0.12 else Color(1.18, 1.08, 0.90) if ultt > 0 else md(10, float(armt)); if me.inv > 0.4 and me.hp > 0 and int(T * 16) % 2 == 0 and (c.a <= 1.0 or c.a > 1.45): c = Color(1, 1, 1, 0.55)
+				if me.an == "s": for gk in [3, 2, 1]: var gq := posmod(int(T * 42.0) - gk * 2, 16); spr(ci, "H%s_s%d_%d" % [D.SHEET[S.w], gq / 2, gq % 2], q, Color(1.10, 0.80, 0.76, 0.14 + 0.13 * (3 - gk))) # too fast to be in one place
 				spr(ci, hero_frame("H" + D.SHEET[S.w], S.w, me.an, me.dir, me.ft, me.adur), q + me.o.limit_length(11.0).round() - Vector2(0, roundf(me.z)), c)
 	weather(ci)
 	for i in pp.size():

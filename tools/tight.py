@@ -5,18 +5,19 @@ R=np.random.RandomState(4)
 # name: low shelf dB under 170 Hz, longest useful length, click level
 # what the body is made of: grains of (count, spread s, low Hz, high Hz, level)
 G=dict(blade=(9,.07,3200,9000,.42),chop=(5,.05,900,4200,.40),stab=(4,.03,2600,8000,.34),hit=(8,.06,350,1900,.55),hbone=(6,.08,1100,3600,.62),hchit=(9,.07,1800,6500,.55),cut=(12,.12,500,2600,.50),kill=(9,.11,300,1700,.50),crit=(10,.10,2400,8500,.45))
+W=dict(chop=(.40,26),kill=(.45,22),crit=(.55,20),heavy=(.80,14),boom=(.80,11),thud=(.55,24),hit=(.18,34))
 S=dict(blade=(1350,.34,26),chop=(760,.22,34),stab=(2100,.28,40),clang=(980,.45,11),crit=(1700,.30,14))
-T=dict(blade=(-14,.22,.30),chop=(-8,.28,.32),stab=(-12,.13,.25),hit=(-13,.16,.28),hbone=(-15,.16,.35),hchit=(-14,.16,.30),hghost=(-12,.45,0),cut=(-14,.38,.30),kill=(-11,.40,.30),crit=(-12,.48,.35),heavy=(-6,.75,.40),boom=(-6,.95,.40),thud=(-5,.24,.25),smash=(0,.32,.35),clang=(0,.45,0),fire=(-4,.50,.12),thunder=(-3,1.3,.4))
+T=dict(blade=(-14,.22,.30),chop=(-3,.28,.32),stab=(-12,.13,.25),hit=(-13,.16,.28),hbone=(-15,.16,.35),hchit=(-14,.16,.30),hghost=(-12,.45,0),cut=(-14,.38,.30),kill=(-5,.36,.30),crit=(-5,.42,.35),heavy=(3,.55,.40),boom=(3,.60,.40),thud=(0,.24,.25),smash=(0,.32,.35),clang=(0,.30,0),fire=(-4,.50,.12),thunder=(-3,.95,.4))
 for f in sorted(glob.glob(os.path.dirname(os.path.abspath(__file__))+'/../snd/*.wav')):
     k=os.path.basename(f)[:-4].split('__')[0]
     if k in('swing','slash','whirl'): # air, not static: each pass sits in its own place, and leans as it goes by
         w=wave.open(f);sr,ch=w.getframerate(),w.getnchannels();x=np.frombuffer(w.readframes(w.getnframes()),np.int16).reshape(-1,ch).astype(float)/32768;w.close();p0=np.abs(x).max();n=len(x);t=np.linspace(0,1,n);c0=R.uniform(700,1500);parts=[sosfilt(butter(2,[c0*a,c0*b],'band',fs=sr,output='sos'),x,axis=0) for a,b in((.5,1.1),(1.0,2.0),(1.9,3.4))]
         g=[np.exp(-((t-m)/.24)**2) for m in(.18,.42,.62)];x=sum(p*q[:,None]*a for p,q,a in zip(parts,g,(1,.9,.55)));x*=p0*.8/np.abs(x).max();o=wave.open(f,'wb');o.setnchannels(ch);o.setsampwidth(2);o.setframerate(sr);o.writeframes((np.clip(x,-1,1)*32767).astype(np.int16).tobytes());o.close();continue
-    if len(k)==3 and k[0]=='b' and k[2]=='a' or k=='roar': # a giant should not fill the whole room
-        w=wave.open(f);sr,ch=w.getframerate(),w.getnchannels();x=np.frombuffer(w.readframes(w.getnframes()),np.int16).reshape(-1,ch).astype(float)/32768;w.close();p0=np.abs(x).max();x-=.62*sosfilt(butter(1,[210,400],'band',fs=sr,output='sos'),x,axis=0);n=int(min(len(x),sr*2.2));x=x[:n];fd=int(n*.5);x[-fd:]*=(np.linspace(1,0,fd)**1.5)[:,None];x*=p0/np.abs(x).max();o=wave.open(f,'wb');o.setnchannels(ch);o.setsampwidth(2);o.setframerate(sr);o.writeframes((np.clip(x,-1,1)*32767).astype(np.int16).tobytes());o.close();continue
+    if len(k)==3 and k[0]=='b' and k[2]=='a' or k in('roar','growl'): # a giant should not fill the whole room
+        w=wave.open(f);sr,ch=w.getframerate(),w.getnchannels();x=np.frombuffer(w.readframes(w.getnframes()),np.int16).reshape(-1,ch).astype(float)/32768;w.close();p0=np.abs(x).max();x-=.62*sosfilt(butter(1,[210,400],'band',fs=sr,output='sos'),x,axis=0);n=int(min(len(x),sr*1.45));x=x[:n];fd=int(n*.6);x[-fd:]*=(np.linspace(1,0,fd)**1.5)[:,None];x*=p0/np.abs(x).max();o=wave.open(f,'wb');o.setnchannels(ch);o.setsampwidth(2);o.setframerate(sr);o.writeframes((np.clip(x,-1,1)*32767).astype(np.int16).tobytes());o.close();continue
     if k not in T:continue
     lo,ln,cl=T[k];w=wave.open(f);sr,ch=w.getframerate(),w.getnchannels();x=np.frombuffer(w.readframes(w.getnframes()),np.int16).reshape(-1,ch).astype(float)/32768;w.close();p0=np.abs(x).max()
-    if k in('blade','stab','hit','hbone','hchit','cut','crit','kill'):x=sosfilt(butter(4,230,'high',fs=sr,output='sos'),x,axis=0)
+    if k in('blade','stab','hit','hbone','hchit','cut'):x=sosfilt(butter(4,230,'high',fs=sr,output='sos'),x,axis=0)
     low=sosfilt(butter(2,170,fs=sr,output='sos'),x,axis=0);x=x+low*(10**(lo/20)-1)
     e=np.convolve(np.abs(x).max(1),np.ones(int(sr*.004))/int(sr*.004),'same');a=int(np.argmax(e>e.max()*.35));a=max(0,a-int(sr*.004));x=x[a:]
     n=min(len(x),int(sr*ln));x=x[:n].copy();fd=int(n*.45);x[-fd:]*=(np.linspace(1,0,fd)**1.6)[:,None];m=int(sr*.0015);x[:m]*=np.linspace(0,1,m)[:,None]
@@ -28,6 +29,8 @@ for f in sorted(glob.glob(os.path.dirname(os.path.abspath(__file__))+'/../snd/*.
             f0=np.exp(R.uniform(np.log(a),np.log(b)));d=int(sr*R.uniform(.006,.022));t=np.arange(d)/sr;q=(np.sin(6.283*f0*t+R.rand()*6)*.6+sosfilt(butter(1,[f0*.7,min(f0*1.4,sr*.45)],'band',fs=sr,output='sos'),R.randn(d))*.9)*np.exp(-t*R.uniform(180,420));o=int(sr*sp*R.rand()**1.6);e=min(len(y),o+d)
             if e>o:y[o:e]+=q[:e-o]*R.uniform(.4,1)
         x+=(y/ (np.abs(y).max()+1e-9)*lv*top)[:,None]
+    if k in W: # weight you feel more than hear: a loose handful of low modes, no note and no slide
+        lv,dk=W[k];d=min(len(x),int(sr*.30));t=np.arange(d)/sr;y=sum(R.uniform(.5,1)*np.sin(6.283*R.uniform(50,118)*t+R.rand()*1.2) for _ in range(5))*np.exp(-t*dk*R.uniform(.85,1.2))*np.minimum(t/.004,1);x[:d]+=(y/np.abs(y).max()*lv*np.abs(x).max())[:,None]
     if k in S: # steel rings by its own crooked harmonics, and is held in a hand, so not for long
         f0,lv,dk=S[k];f0*=R.uniform(.90,1.12);d=min(len(x),int(sr*.16));t=np.arange(d)/sr;y=np.zeros(d)
         for r_,g in((1,1),(1.52,.5),(2.76,.8),(3.9,.35),(5.40,.55),(7.1,.25),(8.93,.3)):

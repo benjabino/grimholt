@@ -24,8 +24,11 @@ vec4 magic(vec4 v, vec2 uv, vec2 sz, vec2 fc){
 	if (k == 0) { I = pow(max(1.0 - rs, 0.0), 2.2) * 0.9; }
 	else if (k == 1) { // crescent cut: white-hot leading edge, tail thinning to a thread
 		float a = atan(g.y, g.x) - ang; a = mod(a + 3.14159, 6.28318) - 3.14159; float sw = 1.75; float head = mix(-sw, sw * 1.15, 1.0 - pow(1.0 - min(age * 2.2, 1.0), 3.0));
-		float tail = mix(-sw, sw, smoothstep(0.25, 1.0, age)); if (a < head && a > tail) { float u = (a - tail) / max(head - tail, 0.01); float th = 0.30 * sin(clamp((a + sw) / (2.0 * sw), 0.0, 1.0) * 3.14159) * (0.25 + 0.75 * u); float d = (0.92 - r) / max(th, 0.001);
-			if (d > 0.0 && d < 1.0) { I = (1.0 - d) * (0.55 + 0.75 * u) + smoothstep(0.86, 1.0, 1.0 - d) * 0.5; I *= 0.72 + 0.5 * ns(vec2(a * 0.35 + sd, r * 1.6)); } } I *= 1.0 - smoothstep(0.7, 1.0, age); }
+		float tail = mix(-sw, sw, smoothstep(0.25, 1.0, age)); if (a < head && a > tail) { float u = (a - tail) / max(head - tail, 0.01); float th = 0.44 * sin(clamp((a + sw) / (2.0 * sw), 0.0, 1.0) * 3.14159) * (0.25 + 0.75 * u); float d = (0.92 - r) / max(th, 0.001);
+			if (d > 0.0 && d < 1.0) { I = pow(1.0 - d, 2.3) * (0.60 + 0.75 * u) + smoothstep(0.86, 1.0, 1.0 - d) * 0.5; I *= 0.72 + 0.5 * ns(vec2(a * 0.35 + sd, r * 1.6)); } } I *= 1.0 - smoothstep(0.7, 1.0, age); }
+	else if (k == 20 || k == 21) { // a thrust: from the fist to the point, and gone. claws leave three
+		vec2 dr = vec2(cos(ang), sin(ang)); float x = dot(q, dr); float y = dot(q, vec2(-dr.y, dr.x)); float hd = 1.0 - pow(1.0 - min(age * 2.6, 1.0), 2.0); float x0 = mix(0.10, 0.50, smoothstep(0.40, 1.0, age)); float x1 = mix(0.34, 0.95, hd); float u = (x - x0) / max(x1 - x0, 0.01);
+		if (u > 0.0 && u < 1.0) { float n = k == 21 ? 3.0 : 1.0; for (float i = 0.0; i < n; i += 1.0) { float yy = y - (i - (n - 1.0) * 0.5) * 0.115 * (0.6 + 0.5 * u); float w = (k == 21 ? 0.030 : 0.066) * pow(u, 0.60) * smoothstep(1.0, 0.50, u) + 0.004; float dd = abs(yy) / w; I = max(I, max(0.0, 1.0 - dd) * (0.35 + 0.95 * u) + smoothstep(0.55, 0.0, dd) * 0.45 * u); } I *= (1.0 - smoothstep(0.62, 1.0, age)) * 1.15; } }
 	else if (k == 2) { // ring rolling out over the ground
 		float rr = 1.0 - pow(1.0 - age, 2.4); float bn = ns(g * 0.42 + vec2(sd, age * 0.3)) * 0.65 + ns(g * 1.3 + vec2(-sd, age * 0.5)) * 0.35; float d = rr * 0.97 - r - bn * 0.17 + 0.05; float w = 0.34 * (1.0 - age) + 0.04; float n = ns(vec2(atan(g.y, g.x) * 0.64 + sd, rr * 0.35 + r * 0.5));
 		if (d > 0.0) I = pow(max(1.0 - d / w, 0.0), 1.8) * (1.10 - age * 0.95) * (0.55 + 0.85 * n) * smoothstep(0.0, 0.05, d) + pow(max(1.0 - abs(d - 0.05) / (w * 0.22), 0.0), 2.0) * 0.55 * (1.0 - age) * smoothstep(0.30, 0.62, bn); I += pow(max(0.0, 0.40 - age), 1.0) * pow(max(0.0, 1.0 - r / max(rr, 0.01)), 1.2) * 0.9 * (0.5 + n); }

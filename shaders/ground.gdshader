@@ -14,16 +14,16 @@ void fragment(){
 	vec4 s = texture(splat, c / lsize);
 	float n = texture(noise, w / vec2(620.0, 310.0)).r * 0.65 + texture(noise, w / vec2(96.0, 48.0)).r * 0.35 - 0.5;
 	float g = n * 0.95;
-	float gr = fract(sin(dot(mod(w, 512.0), vec2(12.9898, 78.233))) * 437.585) - 0.5; float cl = texture(noise, w / vec2(30.0, 15.0)).r - 0.5; g += gr * 0.10 + cl * 0.16; // no edge out here is a line: grains, then clumps
-	int m = base; float e = 1.0; float k;
-	k = s.b + g; if (k > 0.5) { m = alt; } e = min(e, abs(k - 0.5));
-	k = s.r + g; if (k > 0.5) { m = path; } e = min(e, abs(k - 0.5));
-	k = s.g + g * 0.6; if (k > 0.5) { m = pave; } e = min(e, abs(k - 0.5));
+	float gr = fract(sin(dot(mod(w, 512.0), vec2(12.9898, 78.233))) * 437.585) - 0.5; float cl = texture(noise, w / vec2(30.0, 15.0)).r - 0.5; g += gr * 0.022 + cl * 0.15; // no edge out here is a line: clumps, then whatever stands proud
+	float e = 1.0; float k; vec3 col = mat(base, w); vec3 o; float h; const vec3 LU = vec3(0.34, 0.46, 0.20);
+	k = s.b + g; if (k > 0.40) { o = mat(alt, w); h = smoothstep(-0.055, 0.055, k - 0.5 + dot(o - col, LU) * 0.20); col = mix(col, o, h); e = min(e, abs(h - 0.5) + (h < 0.01 || h > 0.99 ? 0.5 : 0.0)); }
+	k = s.r + g; if (k > 0.40) { o = mat(path, w); h = smoothstep(-0.055, 0.055, k - 0.5 + dot(o - col, LU) * 0.20); col = mix(col, o, h); e = min(e, abs(h - 0.5) + (h < 0.01 || h > 0.99 ? 0.5 : 0.0)); }
+	k = s.g + g * 0.6; if (k > 0.44) { o = mat(pave, w); h = smoothstep(-0.03, 0.03, k - 0.5 + dot(o - col, LU) * 0.30); col = mix(col, o, h); }
 	vec2 q = w; k = s.a + g * 0.25;
 	bool water = false;
-	if (k > 0.5) { m = wet; water = true; q += vec2(sin(t * 0.7 + w.y * 0.09) * 2.0, cos(t * 0.5 + w.x * 0.05)); }
-	vec3 col = mat(m, q);
-	col *= 0.90 + 0.10 * smoothstep(0.0, 0.05, e);
+	if (k > 0.5) { water = true; q += vec2(sin(t * 0.7 + w.y * 0.09) * 2.0, cos(t * 0.5 + w.x * 0.05)); }
+	if (water) col = mat(wet, q);
+	col *= 0.80 + 0.20 * smoothstep(0.0, 0.5, e); // damp where they meet
 	if (water) { // black water with the sky lying on it
 		float d = k - 0.5; float dp = smoothstep(0.0, 0.16, d); float w1 = texture(noise, w / vec2(150.0, 46.0) + vec2(t * 0.012, t * 0.021)).r; float w2 = texture(noise, w / vec2(64.0, 22.0) - vec2(t * 0.017, t * 0.010)).r; float rip = w1 * 0.6 + w2 * 0.4;
 		col = mix(col * 0.8, vec3(0.030, 0.042, 0.046) + sky * 0.055 * day, dp * 0.85); vec3 sk = mix(vec3(dot(sky, vec3(0.33))), sky, 0.45); col += sk * 0.10 * smoothstep(0.30, 0.75, texture(noise, w / vec2(420.0, 150.0) + vec2(t * 0.004, 0.0)).r) * dp; float g1 = texture(noise, w / vec2(230.0, 19.0) + vec2(t * 0.010, t * 0.016)).r; float g2 = texture(noise, w / vec2(330.0, 120.0) - vec2(t * 0.006, 0.0)).r; col += sk * 0.30 * smoothstep(0.66, 0.74, g1) * smoothstep(0.46, 0.62, g2) * dp; // long slow glints

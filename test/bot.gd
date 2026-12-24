@@ -311,7 +311,7 @@ func hands() -> void:
 	for o in w.loot: print("LOOT ", o.it.get("n", ""), " land ", o.land, " t ", snappedf(o.t, 0.01), " up ", o.up, " pct ", snappedf(o.get("pct", 0.0), 0.1), " dist ", snappedf((o.p as Vector2).distance_to(w.me.p), 0.1), " at ", World.iso(o.p) - w.camf)
 	await shot("cmp_ground")
 	w.me.p = w.loot[0].p; var bn: int = w.H.bag.size(); var t2: float = w.T; while w.T - t2 < 1.0: await get_tree().process_frame
-	var auto_: bool = w.H.bag.size() != bn; var it2: Dictionary = w.loot[0].it; w.me.p += Vector2(3, -3); await get_tree().create_timer(0.3).timeout; var lp: Vector2 = World.iso(w.loot[0].p) - w.camf + Vector2(0, -30 - (22 if int(it2.r) > 2 else 0)); touch(6, lp, true); await get_tree().process_frame; await get_tree().process_frame; touch(6, lp, false); t2 = w.T; while w.T - t2 < 1.4: await get_tree().process_frame
+	var auto_: bool = w.H.bag.size() != bn; var it2: Dictionary = w.loot[0].it; w.me.p += Vector2(3, -3); await get_tree().create_timer(0.3).timeout; var lp: Vector2 = (w.loot[0].get("lb", Rect2()) as Rect2).get_center(); touch(6, lp, true); await get_tree().process_frame; await get_tree().process_frame; touch(6, lp, false); t2 = w.T; while w.T - t2 < 1.4: await get_tree().process_frame
 	var got_: bool = w.H.bag.any(func(q): return q.id == it2.id); print("HANDS standing on it picks it up: ", auto_, "  tapping its name picks it up: ", got_); if auto_ or not got_: bad += 1
 	w.H.bag.clear()
 	w.take(bet); w.take(wor); w.loot.clear(); await get_tree().create_timer(0.25).timeout; await shot("cmp_offer")
