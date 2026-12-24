@@ -17,8 +17,8 @@ const WPN := {
 	"n": {"n": "Wand", "c": "sorcerer", "r": 7.0, "rate": 1.8, "m": 0.72, "arc": 0.0, "el": 4, "gain": "+3% damage, +0.5% faster casting"},
 	"d": {"n": "Dagger", "c": "rogue", "r": 1.85, "rate": 2.3, "m": 0.86, "arc": 1.5, "el": 0, "gain": "+3% damage, +0.4% critical chance"},
 	"c": {"n": "Claw", "c": "rogue", "r": 1.9, "rate": 1.95, "m": 1.0, "arc": 1.9, "el": 6, "gain": "+3% damage, +0.5% attack speed"},
-	"b": {"n": "Bow", "c": "archer", "r": 8.5, "rate": 1.55, "m": 1.05, "arc": 0.0, "el": 0, "gain": "+3% damage, +0.5% attack speed"},
-	"x": {"n": "Crossbow", "c": "archer", "r": 9.0, "rate": 0.95, "m": 1.75, "arc": 0.0, "el": 0, "gain": "+3% damage, +2% critical damage"}}
+	"b": {"n": "Bow", "c": "archer", "r": 8.5, "rate": 1.55, "m": 1.26, "arc": 0.0, "el": 0, "gain": "+3% damage, +0.5% attack speed"},
+	"x": {"n": "Crossbow", "c": "archer", "r": 9.0, "rate": 0.95, "m": 2.1, "arc": 0.0, "el": 0, "gain": "+3% damage, +2% critical damage"}}
 const SHEET := {"s": "s", "a": "a", "t": "t", "n": "n", "d": "d", "c": "c", "b": "b", "x": "x"}
 const DIE := {"s": "s", "a": "s", "t": "t", "n": "t", "d": "d", "c": "d", "b": "b", "x": "b"}
 ## abilities. a = how it behaves, m = damage of weapon hit, cd seconds, then shape numbers
@@ -136,7 +136,7 @@ const BOSSES := [
 	{"n": "Grimulda, Mother of Broods", "hp": 40.0, "dm": 1.9, "sp": 2.3, "r": 2.6, "rad": 1.3, "h": 60, "gore": "v", "el": 6, "say": "The eggs above you stir."},
 	{"n": "Thrymgar, Who Holds the Winter", "hp": 48.0, "dm": 2.3, "sp": 1.7, "r": 2.8, "rad": 1.1, "h": 118, "gore": "b", "el": 3, "say": "Small. Warm. Not for long."},
 	{"n": "Hel's Regent", "hp": 60.0, "dm": 2.3, "sp": 1.7, "r": 7.0, "rad": 0.9, "h": 104, "gore": "o", "el": 5, "say": "You are early. The dead do not mind."},
-	{"n": "Surtr's Last Son", "hp": 62.0, "dm": 2.6, "sp": 2.0, "r": 3.1, "rad": 1.35, "h": 154, "gore": "b", "el": 2, "say": "Everything you love is kindling."}]
+	{"n": "Surtr's Last Son", "hp": 62.0, "dm": 2.2, "sp": 2.0, "r": 3.1, "rad": 1.35, "h": 154, "gore": "b", "el": 2, "say": "Everything you love is kindling."}]
 const ELITE := {"swift": ["Fleetfoot", 4], "ember": ["Emberblood", 2], "ward": ["Runewarded", 7], "leech": ["Bloodfed", 1], "storm": ["Stormtouched", 4], "frost": ["Rimebound", 3], "plague": ["Pestilent", 6], "brute": ["Oxen-strong", 0]}
 const ENAME := ["Skarde", "Ulfgrim", "Ragnfast", "Hakon", "Bloodgutter", "Ysolf", "Knut the Grey", "Brynhollow", "Gorm", "Svart", "Eitri", "Vidkun", "Thralla", "Old Asbjorn", "Kettil", "Hrafnkel"]
 const EEPI := ["Bonechewer", "the Unburied", "Oathless", "Childless", "Eye-Eater", "the Patient", "Hollowheart", "Ninefingers", "the Late", "Marrowlick", "Kin-Eater", "the Loud"]
@@ -176,7 +176,7 @@ static func deep_mods(d: int, s: int) -> Array: # the same depth on the same nig
 static func deep_find(d: int, mods: Array) -> float: return d * 2.0 + mods.size() * 14.0
 const DROPN := {2: "Pelt", 5: "Silk", 4: "Heart"}
 static func hp_at(l: int) -> float: return (11.0 * pow(1.162, l - 1) + 4.2 * l) * (lerpf(1.15, 2.0, clampf((l - 1) / 9.0, 0.0, 1.0)) if l < 10 else lerpf(2.0, 1.8, (l - 10) / 6.0) if l < 16 else lerpf(1.8, 2.7, (l - 16) / 9.0) if l < 25 else lerpf(2.7, 2.2, clampf((l - 25) / 12.0, 0.0, 1.0)))
-static func dm_at(l: int) -> float: return (6.4 * pow(1.112, l - 1) + 1.7 * l) * lerpf(0.55, 1.0, clampf((l - 1) / 14.0, 0.0, 1.0)) * (1.0 + 0.16 * clampf((l - 19) / 12.0, 0.0, 1.0)) # kind at first
+static func dm_at(l: int) -> float: return (6.4 * pow(1.112, l - 1) + 1.7 * l) * lerpf(0.55, 1.0, clampf((l - 1) / 14.0, 0.0, 1.0)) * (1.0 + 0.08 * clampf((l - 19) / 12.0, 0.0, 1.0)) # kind at first
 static func wd_at(l: int) -> float: return 6.2 * pow(1.118, l - 1) + 1.1 * l
 static func xp_at(l: int) -> float: return 7.0 * pow(1.115, l - 1) + 3.0 * l
 static func need(l: int) -> int: return int(xp_at(l) * (4.0 + 9.0 * pow(l, 1.52)) * (lerpf(1.0, 0.95, (l - 5) / 13.0) if l < 18 else lerpf(0.95, 1.22, clampf((l - 18) / 10.0, 0.0, 1.0))))
