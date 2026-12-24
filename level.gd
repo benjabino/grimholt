@@ -65,7 +65,7 @@ func dpath(p: Vector2) -> float:
 	return m
 func prog(p: Vector2) -> float: return clampf(((p.x - hub.x) + (hub.y - p.y)) / 158.0, 0.0, 1.0)
 func lv_at(p: Vector2) -> int: return int(round(lerpf(def.lv[0], def.lv[1], prog(p)))) + tier * 38 if kind == "over" else lvl
-func lvl_hi() -> int: return (int(def.lv[1]) if kind == "over" else int(def.lv)) + tier * 38
+func lvl_hi() -> int: return lvl if deep > 0 else (int(def.lv[1]) if kind == "over" else int(def.lv)) + tier * 38
 func zone_at(p: Vector2) -> int: return clampi(int(prog(p) * 3.0), 0, 2)
 func wind(a: Vector2, b: Vector2, n: int, amp: float) -> Vector2:
 	var l := a; var nr := (b - a).normalized().orthogonal()
@@ -176,10 +176,18 @@ func mkpack(p: Vector2, el: bool) -> Dictionary:
 	if lv < 6: l = l.slice(0, n) # one kind of trouble at a time
 	var full := l.size(); var goal := maxi(1 if m in [3, 4] else 2, roundi(full * g)); while l.size() > goal: l.pop_back()
 	while l.size() < goal: l.append(l[R.randi() % full])
+	if mods.has("crowd"): for i in int(l.size() * 0.5): l.append(l[i])
+	if mods.has("banner") and R.randf() < 0.6: el = true
 	el = el and lv >= 4
 	return {"x": p.x, "y": p.y, "l": lv, "mobs": l, "elite": el, "zone": zone_at(p), "seed": R.randi(), "t": 0.0}
-func dungeon(i: int, which: int, seed_: int, t := 0) -> Level:
-	kind = "dun"; area = i; def = D.AREAS[i]["dun" if which == 1 else "dun2"]; tier = t; W = 112; H = 112; setup(seed_); lvl = def.lv + t * 38
+var deep := 0; var mods: Array = []
+func dungeon(i: int, which: int, seed_: int, t := 0, dp := 0, ds := 0) -> Level:
+	kind = "dun"; area = i; def = D.AREAS[i]["dun" if which == 1 else "dun2"]; tier = t; W = 112; H = 112
+	if dp > 0: # Helgrind borrows a hall, a guest list and a host
+		var rg := RandomNumberGenerator.new(); rg.seed = seed_ + 11; var all: Array = [D.AREAS[0].dun, D.AREAS[1].dun, D.AREAS[1].dun2, D.AREAS[2].dun, D.AREAS[3].dun]; def = (all[rg.randi() % 5] as Dictionary).duplicate(true)
+		deep = dp; mods = D.deep_mods(dp, ds); def.n = "Helgrind, depth %d" % dp; def.boss = rg.randi() % 5; def.mobs = []; while def.mobs.size() < 4: def.mobs.append(rg.randi() % 8)
+		if not def.mobs.any(func(q): return q in [0, 2, 5, 6, 7]): def.mobs[0] = 0
+	setup(seed_); lvl = def.lv + t * 38 if dp == 0 else 9 + dp
 	solid.fill(1); var p := Vector2(16, 94); var cave: bool = def.st >= 1; var horiz := true; rooms = [Rect2i(11, 89, 11, 11)]; var n := 0
 	while n < 40:
 		n += 1; var last: Rect2i = rooms[-1]; var c := Vector2(last.get_center()); var step := R.randi_range(17, 21); var q := c + (Vector2(step, R.randi_range(-3, 3)) if horiz else Vector2(R.randi_range(-3, 3), -step)); horiz = not horiz if R.randf() < 0.75 else horiz

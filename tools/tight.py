@@ -5,6 +5,7 @@ R=np.random.RandomState(4)
 # name: low shelf dB under 170 Hz, longest useful length, click level
 # what the body is made of: grains of (count, spread s, low Hz, high Hz, level)
 G=dict(blade=(9,.07,3200,9000,.42),chop=(5,.05,900,4200,.40),stab=(4,.03,2600,8000,.34),hit=(8,.06,350,1900,.55),hbone=(6,.08,1100,3600,.62),hchit=(9,.07,1800,6500,.55),cut=(12,.12,500,2600,.50),kill=(9,.11,300,1700,.50),crit=(10,.10,2400,8500,.45))
+S=dict(blade=(1350,.34,26),chop=(760,.22,34),stab=(2100,.28,40),clang=(980,.45,11),crit=(1700,.30,14))
 T=dict(blade=(-14,.22,.30),chop=(-8,.28,.32),stab=(-12,.13,.25),hit=(-13,.16,.28),hbone=(-15,.16,.35),hchit=(-14,.16,.30),hghost=(-12,.45,0),cut=(-14,.38,.30),kill=(-11,.40,.30),crit=(-12,.48,.35),heavy=(-6,.75,.40),boom=(-6,.95,.40),thud=(-5,.24,.25),smash=(0,.32,.35),clang=(0,.45,0),fire=(-4,.50,.12),thunder=(-3,1.3,.4))
 for f in sorted(glob.glob(os.path.dirname(os.path.abspath(__file__))+'/../snd/*.wav')):
     k=os.path.basename(f)[:-4].split('__')[0]
@@ -22,4 +23,12 @@ for f in sorted(glob.glob(os.path.dirname(os.path.abspath(__file__))+'/../snd/*.
             f0=np.exp(R.uniform(np.log(a),np.log(b)));d=int(sr*R.uniform(.006,.022));t=np.arange(d)/sr;q=(np.sin(6.283*f0*t+R.rand()*6)*.6+sosfilt(butter(1,[f0*.7,min(f0*1.4,sr*.45)],'band',fs=sr,output='sos'),R.randn(d))*.9)*np.exp(-t*R.uniform(180,420));o=int(sr*sp*R.rand()**1.6);e=min(len(y),o+d)
             if e>o:y[o:e]+=q[:e-o]*R.uniform(.4,1)
         x+=(y/ (np.abs(y).max()+1e-9)*lv*top)[:,None]
+    if k in S: # steel rings by its own crooked harmonics, and is held in a hand, so not for long
+        f0,lv,dk=S[k];f0*=R.uniform(.90,1.12);d=min(len(x),int(sr*.16));t=np.arange(d)/sr;y=np.zeros(d)
+        for r_,g in((1,1),(1.52,.5),(2.76,.8),(3.9,.35),(5.40,.55),(7.1,.25),(8.93,.3)):
+            if f0*r_<sr*.42:y+=g*np.sin(6.283*f0*r_*(1+R.uniform(-.004,.004))*t+R.rand()*6)*np.exp(-t*dk*(1+r_*.35))
+        y*=np.minimum(t/.0008,1);x[:d]+=(y/np.abs(y).max()*lv*np.abs(x).max())[:,None]
+    er=np.zeros(int(sr*.040));er[0]=1 # the ground and whatever stands near throw it back
+    for dt_,g in((.0043,.30),(.0079,-.22),(.0121,.18),(.0174,.13),(.0236,-.10),(.0311,.07)):er[int(sr*dt_*R.uniform(.9,1.1))]+=g
+    wet=np.stack([np.convolve(x[:,c_],er)[:len(x)+int(sr*.03)] for c_ in range(x.shape[1])],1);dry=np.zeros_like(wet);dry[:len(x)]=x;x=dry+sosfilt(butter(1,5200,fs=sr,output='sos'),wet-dry,axis=0)*.8;x=np.tanh(x/np.abs(x).max()*1.25)
     x*=p0/np.abs(x).max();o=wave.open(f,'wb');o.setnchannels(ch);o.setsampwidth(2);o.setframerate(sr);o.writeframes((np.clip(x,-1,1)*32767).astype(np.int16).tobytes());o.close()

@@ -209,9 +209,9 @@ func world_text() -> void:
 		if o.et > 0.0: var ww := fb.get_string_size(EMO[o.e], HORIZONTAL_ALIGNMENT_LEFT, -1, int(11 * u)).x / u; nine("btn", Rect2(s.x - ww / 2 - 10, s.y - 34, ww + 20, 20), 9); tx(s - Vector2(0, 20), EMO[o.e], 11, INK, 1)
 	for o in w.L.objs:
 		if o.has("gone"): continue
-		var nm: String = {"elder": w.L.def.get("who", ""), "smith": "Merchant", "gamb": "Gambler", "stash": "Stash", "flag": "Party", "gate": "Waygate", "exit": "Way Out"}.get(o.k, ""); if nm == "" and o.k == "door": nm = w.L.def["dun" if o.to == 1 else "dun2"].n
+		var nm: String = {"elder": w.L.def.get("who", ""), "smith": "Merchant", "gamb": "Gambler", "stash": "Stash", "flag": "Party", "gate": "Waygate", "exit": "Way Out", "deeper": "Way Down"}.get(o.k, ""); if nm == "" and o.k == "door": nm = w.L.def["dun" if o.to == 1 else "dun2"].n
 		if nm == "": continue
-		var s: Vector2 = World.iso(Vector2(o.x, o.y)) - w.camf - Vector2(0, {"flag": 92, "stash": 36, "gate": 44, "exit": 44, "door": 78}.get(o.k, 64)); if s.x > -40 and s.x < V.x + 40 and s.y > 0 and Vector2(o.x, o.y).distance_to(w.me.p) < 9 and not (s.x > V.x - 214 and s.y < 158) and not (s.x < 190 and s.y < 90): tx(s, nm, 12.5, GOLD, 1, fs)
+		var s: Vector2 = World.iso(Vector2(o.x, o.y)) - w.camf - Vector2(0, {"flag": 92, "stash": 36, "gate": 44, "exit": 44, "deeper": 44, "door": 78}.get(o.k, 64)); if s.x > -40 and s.x < V.x + 40 and s.y > 0 and Vector2(o.x, o.y).distance_to(w.me.p) < 9 and not (s.x > V.x - 214 and s.y < 158) and not (s.x < 190 and s.y < 90): tx(s, nm, 12.5, GOLD, 1, fs)
 		if o.k == "elder" and (ready_turn() or int(w.H.area) == w.L.area and w.H.tasks.get(str(w.L.area), {}).is_empty()): tx(s - Vector2(0, 15 + sin(t * 4) * 2), "!", 24, Color("ffd040"), 1, ft)
 func glyph(n: String, c: Vector2, s: float, col := Color.WHITE) -> void: im(n, c, s, col)
 func skill_icon(s: String, r: Rect2, dark := 0.0) -> void:
@@ -248,9 +248,9 @@ func hud() -> void:
 		if rdy.get(s, 0.0) > 0.0: rdy[s] -= dt; var z: float = 1.0 - rdy[s] / 0.45; draw_arc(c * u, (26.0 + 10.0 * z) * u, 0, TAU, 48, Color(col.r, col.g, col.b, 1.0 - z), 2.0 * u)
 		if i == 0 and int(H.get("cast", 0)) < 2 and on: tx(c + Vector2(0, -34 - absf(sin(t * 4.0)) * 3.0), "Tap", 14, Color("ffe8b0"), 1, fs)
 		if down(rr): pressed[s] = 1.0; w.cast(s); if OS.has_feature("mobile"): Input.vibrate_handheld(14)
-	var use_r := Rect2(A0.x - 312, V.y - 166, 132, 50) if w.combat <= 1.0 else Rect2(A0.x - 276, V.y - 152, 92, 36) # small while you are busy
+	var use_r := Rect2(V.x - 158 - safe, 152, 146, 38) # beside the map, off the field
 	if w.near and w.near.k != "chest":
-		var s: String = {"elder": "Speak", "smith": "Trade", "gamb": "Gamble", "stash": "Stash", "flag": "Party", "gate": "Travel", "door": "Enter", "exit": "Leave"}.get(w.near.k, "Use"); nine("btng", use_r, 9, Color.WHITE.lerp(Color(1.3, 1.2, 1.0), 0.5 + 0.5 * sin(t * 5))); tx(use_r.get_center() + Vector2(0, 6 if use_r.size.y > 40 else 5), s, 18 if use_r.size.y > 40 else 14, INK, 1, fs); if down(use_r.grow(4)): use(); return
+		var s: String = {"elder": "Speak", "smith": "Trade", "gamb": "Gamble", "stash": "Stash", "flag": "Party", "gate": "Travel", "door": "Enter", "exit": "Leave", "deeper": "Go deeper"}.get(w.near.k, "Use"); nine("btng", use_r, 9, Color.WHITE.lerp(Color(1.3, 1.2, 1.0), 0.5 + 0.5 * sin(t * 5))); tx(use_r.get_center() + Vector2(0, 6), s, 17, INK, 1, fs); if down(use_r.grow(4)): use(); return
 	# runestones want a hand laid on them
 	for o in w.L.objs: if o.k == "rune" and not o.has("gone") and Vector2(o.x, o.y).distance_to(w.me.p) < 1.7: var r := use_r; nine("btng", r, 9); tx(r.get_center() + Vector2(0, 6), "Break", 18, INK, 1, fs); if down(r.grow(4)): w.quest_rune(o); break
 	# menu row
@@ -265,7 +265,7 @@ func hud() -> void:
 	var y := 0.0
 	if w.net: for id in w.net.mates: var o: Dictionary = w.net.mates[id]; var q := Vector2(12 + safe, 150 + y); tx(q, "%s  %d" % [o.n, int(o.l)], 11, INK); box(Rect2(q + Vector2(0, 3), Vector2(96, 5)), Color("120c0a")); box(Rect2(q + Vector2(0, 3), Vector2(96 * clampf(o.hp / maxf(o.mhp, 1), 0, 1), 5)), Color("a8241c")); y += 26
 	streak_f = maxf(0.0, streak_f - dt); if streak_f > 0.0: tx(Vector2(V.x - 82 - safe, 212), streak_s, 17 + 8 * maxf(0.0, streak_f - 1.7), Color(0.9, 0.35, 0.2, minf(streak_f, 1.0)), 1, ft, 140)
-	if w.streak >= 5: var z := 22.0 + minf(w.streak, 100) * 0.10 + 5.0 * maxf(0, w.streak_t - 3.0) * 5.0; tx(Vector2(V.x - 190 - safe, 78), str(w.streak), z, Color("ffd890").lerp(RED, minf(w.streak / 60.0, 1.0)), 1, fb); tx(Vector2(V.x - 190 - safe, 92), "kills", 15, DIM, 1, fs); box(Rect2(V.x - 220 - safe, 97, 60 * clampf(w.streak_t / 3.2, 0, 1), 2), RED)
+	if w.streak >= 5: var z := 22.0 + minf(w.streak, 100) * 0.10 + 5.0 * maxf(0, w.streak_t - 3.0) * 5.0; tx(Vector2(V.x - 206 - safe, 78), str(w.streak), z, Color("ffd890").lerp(RED, minf(w.streak / 60.0, 1.0)), 1, fb); tx(Vector2(V.x - 206 - safe, 92), "kills", 15, DIM, 1, fs); box(Rect2(V.x - 236 - safe, 97, 60 * clampf(w.streak_t / 3.2, 0, 1), 2), RED)
 	if stick_id >= 0: draw_arc(stick_o * u, 40 * u, 0, TAU, 40, Color(0.85, 0.75, 0.55, 0.22), 2 * u); draw_circle((stick_o + (stick_p - stick_o).limit_length(40)) * u, 17 * u, Color(0.85, 0.75, 0.55, 0.28))
 	if w.me.hp < w.S.maxhp * 0.3 or w.me.hit > 0: var a: float = 0.30 * (0.6 + 0.4 * sin(t * 7)) if w.me.hp < w.S.maxhp * 0.3 else 0.22; for i in 5: draw_rect(R4(Rect2(i * 3, i * 3, V.x - i * 6, V.y - i * 6)), Color(0.6, 0.02, 0.0, a * (1.0 - i / 5.0)), false, 3 * u)
 	if w.me.hp <= 0.0: tx(Vector2(cx, V.y * 0.36), "You have fallen", 32, RED, 1, ft); tx(Vector2(cx, V.y * 0.36 + 24), "The hearth calls you back", 14, DIM, 1)
@@ -290,7 +290,8 @@ func use() -> void:
 		"flag": open("party")
 		"gate": open("map")
 		"door": m.go_dungeon(w.near.to)
-		"exit": m.go_area(w.L.area, true)
+		"exit": m.go_area(w.L.area, w.L.deep == 0)
+		"deeper": m.go_deep(w.L.deep + 1)
 func boss_bar() -> void: # what you are facing: the boss, or the nearest champion
 	var b = null; var bd := 9.0
 	for q in w.mobs.values():
@@ -313,6 +314,8 @@ func feedlist() -> void:
 func tracker(p: Vector2) -> void:
 	for g in 9: box(Rect2(0, 0, 178 + p.x - g * 16, 78 - g * 3), Color(0.03, 0.025, 0.02, 0.055)) # a little dusk behind the words, for the bright countries
 	var H: Dictionary = w.H; var L: Level = w.L; tx(p, L.def.n if L.kind == "dun" else L.def.zones[L.zone_at(w.me.p)], 14, GOLD, 0, fs); tx(p + Vector2(0, 13), "Level %d" % L.lv_at(w.me.p) + ("" if L.kind == "dun" else ",  " + L.def.n), 10.5, DIM); var y := p.y + 30; var tk: Dictionary = H.tasks.get(str(L.area), {}); var n := 0
+	if L.deep > 0: for q in L.mods: tx(Vector2(p.x, y), D.DEEP[q][0], 12, Color("ff9a70")); y += 14
+	if L.deep > 0: return
 	if done_n(L.area) >= D.NEEDT and L.area == int(H.area): 
 		if not H.has("bd%d_%d" % [L.area, int(H.tier)]): tx(Vector2(p.x, y), "Dungeon: %s" % D.AREAS[L.area].dun.n, 11.5, INK); return
 		tx(Vector2(p.x, y), "Return to %s" % D.AREAS[L.area].who, 11.5, Color("ffd040")); return
@@ -339,7 +342,7 @@ func minimap(r: Rect2) -> void:
 	draw_polygon(pts, PackedColorArray([Color.WHITE]), uv, maptex)
 	var dot := func(p: Vector2, col: Color, z: float): var q: Vector2 = to.call(p); q = q.clamp(r.position + Vector2(3, 3), r.end - Vector2(3, 3)); draw_rect(R4(Rect2(q - Vector2(z, z) / 2, Vector2(z, z))), col)
 	for b in w.mobs.values(): if r.has_point(to.call(b.p)): dot.call(b.p, Color("d03a28") if b.el == "" and b.boss < 0 else Color("ffb030"), 2.0 if b.el == "" and b.boss < 0 else 4.0)
-	for o in w.L.objs: if not o.has("gone") and o.k in ["elder", "gate", "exit", "door"] : if r.has_point(to.call(Vector2(o.x, o.y))) or o.k == "door" and o.to == 1 or o.k == "elder" and ready_turn(): dot.call(Vector2(o.x, o.y), {"elder": Color("ffd040"), "door": Color("c080ff")}.get(o.k, Color("60b8ff")), 4.0)
+	for o in w.L.objs: if not o.has("gone") and o.k in ["elder", "gate", "exit", "deeper", "door"] : if r.has_point(to.call(Vector2(o.x, o.y))) or o.k == "door" and o.to == 1 or o.k == "elder" and ready_turn(): dot.call(Vector2(o.x, o.y), {"elder": Color("ffd040"), "door": Color("c080ff")}.get(o.k, Color("60b8ff")), 4.0)
 	if w.L.kind == "dun": dot.call(w.L.boss_at, Color("ff5030"), 4.0)
 	for o in w.loot: if o.it.size() and int(o.it.r) >= 3 and r.has_point(to.call(o.p)): dot.call(o.p, D.RCOL[int(o.it.r)], 4.0)
 	for id in w.others: dot.call(w.others[id].p, Color("70b0ff"), 4.0)
@@ -619,11 +622,22 @@ func s_tasks() -> void:
 func s_map() -> void:
 	var r := frame_("The waygate"); if close_btn(r): open(""); return
 	for i in D.AREAS.size():
-		var d: Dictionary = D.AREAS[i]; var cw := (r.size.x - 70) / 4; var q := Rect2(r.position + Vector2(29 + i * (cw + 4), 62), Vector2(cw, r.size.y - 100)); var on: bool = i < int(w.H.open); nine("slotg" if w.L.area == i else "slot", q, 6, Color.WHITE if on else Color(0.5, 0.5, 0.5)); var c := q.get_center().x
-		foot(d.trees[0], Vector2(c - 34, q.position.y + 120), 0.9, Color.WHITE if on else Color(0.1, 0.1, 0.1)); foot(d.trees[1], Vector2(c + 30, q.position.y + 126), 0.9, Color.WHITE if on else Color(0.1, 0.1, 0.1)); foot(d.rune + "_0", Vector2(c, q.position.y + 132), 0.9, Color.WHITE if on else Color(0.1, 0.1, 0.1))
-		tx(Vector2(c, q.position.y + 160), d.n, 16, GOLD if on else DIM, 1, fs, cw - 10); tx(Vector2(c, q.position.y + 176), "Levels %d to %d" % [d.lv[0] + int(w.H.tier) * 38, d.lv[1] + int(w.H.tier) * 38], 11.5, INK if on else DIM, 1); var y := q.position.y + 198
-		for k in ["dun", "dun2"]: if d.has(k): tx(Vector2(c, y), d[k].n, 11, DIM, 1, null, cw - 12); tx(Vector2(c, y + 12), "dungeon, level %d" % (d[k].lv + int(w.H.tier) * 38), 10, DIM, 1); y += 28
+		var d: Dictionary = D.AREAS[i]; var cw := (r.size.x - 70) / 4; var q := Rect2(r.position + Vector2(29 + i * (cw + 4), 62), Vector2(cw, r.size.y - 172)); var on: bool = i < int(w.H.open); nine("slotg" if w.L.area == i else "slot", q, 6, Color.WHITE if on else Color(0.5, 0.5, 0.5)); var c := q.get_center().x
+		foot(d.trees[0], Vector2(c - 34, q.position.y + 98), 0.9, Color.WHITE if on else Color(0.1, 0.1, 0.1)); foot(d.trees[1], Vector2(c + 30, q.position.y + 103), 0.9, Color.WHITE if on else Color(0.1, 0.1, 0.1)); foot(d.rune + "_0", Vector2(c, q.position.y + 108), 0.9, Color.WHITE if on else Color(0.1, 0.1, 0.1))
+		tx(Vector2(c, q.position.y + 132), d.n, 16, GOLD if on else DIM, 1, fs, cw - 10); tx(Vector2(c, q.position.y + 147), "Levels %d to %d" % [d.lv[0] + int(w.H.tier) * 38, d.lv[1] + int(w.H.tier) * 38], 11.5, INK if on else DIM, 1); var y := q.position.y + 166
+		for k in ["dun", "dun2"]: if d.has(k): tx(Vector2(c, y), "%s,  %d" % [d[k].n, d[k].lv + int(w.H.tier) * 38], 11, DIM, 1, null, cw - 10); y += 14
 		if btn(Rect2(q.position.x + 10, q.end.y - 48, cw - 20, 40), "You are here" if w.L.area == i and w.L.kind == "over" else "Travel" if on else "Locked", on and not (w.L.area == i and w.L.kind == "over"), "btng"): open(""); m.go_area(i); return
+	var b := Rect2(r.position + Vector2(29, r.size.y - 104), Vector2(r.size.x - 58, 70)); var open_: bool = w.H.has("bd0_0") or int(w.H.tier) > 0 or w.H.has("deep"); nine("slotg" if w.L.deep > 0 else "slot", b, 6, Color.WHITE if open_ else Color(0.55, 0.55, 0.55))
+	tx(b.position + Vector2(16, 24), "Helgrind", 18, Color("b890e8") if open_ else DIM, 0, fs)
+	if not open_: tx(b.position + Vector2(16, 46), "The gate under every camp. It opens when the Drowned Jarl falls.", 12, DIM); return
+	var top: int = maxi(int(w.H.get("deep", 0)) + 1, int(w.H.l) - 12); if dpick <= 0 or dpick > top: dpick = top
+	var ms: Array = D.deep_mods(dpick, int(w.H.get("dseed", 1))); tx(b.position + Vector2(16, 42), "Endless halls. The rules change every time." + ("   Deepest so far: %d" % int(w.H.deep) if w.H.has("deep") else ""), 11.5, DIM)
+	tx(b.position + Vector2(16, 59), "Plain dead. No surprises." if ms.is_empty() else "    ".join(ms.map(func(q): return D.DEEP[q][0])), 13, INK if ms.is_empty() else Color("ff9a70"), 0, fs, b.size.x - 440)
+	var cx := b.end.x - 334; if btn(Rect2(cx, b.position.y + 13, 44, 44), "-", dpick > 1): dpick -= 1
+	tx(Vector2(cx + 107, b.position.y + 33), "Depth %d" % dpick, 16, GOLD, 1, fs); tx(Vector2(cx + 107, b.position.y + 51), "level %d,  +%d%% find" % [9 + dpick, int(D.deep_find(dpick, ms))], 11, DIM, 1)
+	if btn(Rect2(cx + 170, b.position.y + 13, 44, 44), "+", dpick < top): dpick += 1
+	if btn(Rect2(cx + 220, b.position.y + 11, 104, 48), "Descend", true, "btng", 17): open(""); m.go_deep(dpick)
+var dpick := 0
 func s_party() -> void:
 	var r := frame_("Party"); if close_btn(r): open(""); return
 	var o := r.position + Vector2(34, 66); var n: int = w.party(); im("flag", o + Vector2(44, 70), 1.2); para(o + Vector2(110, 4), "Up to four fight together. The dead grow with you: each friend adds 80% enemy life and 16% enemy damage. Each friend also adds 35% magic find for everyone, and everyone finds their own loot.", 13, INK, r.size.x - 190)

@@ -248,6 +248,13 @@ MOBS=[('draugr',M(DR),96),('hunter',M(dict(w='bow',style='shoot',bone=1,skull=1,
  ('shaman',M(dict(w='staff',style='cast',robe=1,skull=1,cloth='#6a2c20',cloth2='#2a2020',mantle=1,fur='#8a7c64',trim=1,hat='antler',eyes='#ff6a30',hunch=11,wcol='#ff6a2a',run=2,strap=0)),104),
  ('troll',M(dict(w=None,skin='#7a8464',bare=1,bulk=1.46,arm=1.62,hunch=24,neck=21,head=1.12,cloth='#5a4028',cloth2='#3a3a30',hair='#24201a',mantle=1,fur='#4a3a2a',beard=1,spk=1,eyes='#ffd040',run=2,strap=1),1.22),136),
  ('spider',lambda s,a,p:spider(s,a,p),96),('wight',lambda s,a,p:wight(s,a,p),96),('nisse',M(dict(w='dagger',style='stab',skin='#80695a',hat='hood',eyes='#ffe060',hunch=22,head=1.6,hood='#6e1c12',cloth='#4c463c',cloth2='#38322a',arm=1.1,run=6,strap=0),.68),72)]
+MOBS2=[('draugr',M(dict(DR,w='sword',hat='horns',shield=None,armor='#6e5238',cloth='#4a2c22',cloth2='#3a3630',mail='#5a4c3c',skullc='#b8ae90',eyes='#ffb060',fur='#5a4a38',hunch=12)),96),
+ ('hunter',M(dict(w='xbow',style='shoot',bone=1,skull=1,cloth='#4a2a20',cloth2='#2a2220',hat='helm',armor='#5a4a3a',eyes='#ff7a50',hunch=3,run=2,mantle=1,fur='#3a3028')),96),
+ ('wolf',lambda s,a,p:quadr(s,a,p,c='#35302e',c2='#171415',eye='#ff5030',L=16,R=6.9,H=18),96),
+ ('shaman',M(dict(w='staff',style='cast',robe=1,skull=1,cloth='#2e3a2c',cloth2='#20241e',mantle=1,fur='#6a6a58',trim=1,hat='hood',eyes='#a0ff60',hunch=9,wcol='#90e050',orb='#90e050',run=2,strap=0)),104),
+ ('troll',M(dict(w='axe',skin='#666c78',bare=1,bulk=1.5,arm=1.5,hunch=20,neck=21.6,head=1.05,cloth='#3a4048',cloth2='#2e3036',hair='#c8ccd0',mantle=1,fur='#7a7c80',beard=1,spk=1,eyes='#a0d8ff',run=2,strap=1),1.22),136),
+ ('spider',lambda s,a,p:spider(s,a,p,c='#26242a',c2='#5a5a2c',eye='#d0ff40'),96),('wight',lambda s,a,p:wight(s,a,p,c='#6e5c50',eye='#ffc080'),96),
+ ('nisse',M(dict(w='axe',style='slash',skin='#6c7258',bare=1,hat='spikes',eyes='#ffb040',hunch=20,head=1.5,cloth='#3e3a30',cloth2='#4a3a28',arm=1.15,run=6,strap=1,mantle=1,fur='#4a4034'),.68),76)]
 def jarl(s,an,ph): # drowned in his mail, and still in it
     with s.push(sc=1.72):
         human(s,dict(DR,hem=1,w='sword',wlen=1.38,style='slash',hat='crown',shield=None,armor='#3e4b49',skin='#66786e',cloth='#1d3833',cape='#16302d',mantle=1,fur='#2a3428',spk=0,bulk=1.18,eyes='#5affc8',tier=1,wcol='#7a5a44',beard=1,hair='#39483c',run=2,mail='#3a4644',skullc='#8f947c',barn=1),an,ph)

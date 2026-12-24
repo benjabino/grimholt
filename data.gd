@@ -8,7 +8,7 @@ const CLS := {
 	"warrior": {"n": "Warrior", "w": ["s", "a"], "hp": 138, "hpl": 19, "arm": 18, "spd": 4.15, "d": "Plate, horn and fury. Wades into the pack and leaves it in pieces."},
 	"sorcerer": {"n": "Sorcerer", "w": ["t", "n"], "hp": 78, "hpl": 10, "arm": 4, "spd": 4.1, "d": "Burns, freezes and unmakes whole fields of the dead."},
 	"rogue": {"n": "Rogue", "w": ["d", "c"], "hp": 124, "hpl": 17, "arm": 14, "spd": 4.7, "d": "A shadow with too many knives. Fast, venomous, gone."},
-	"archer": {"n": "Archer", "w": ["b", "x"], "hp": 86, "hpl": 11, "arm": 7, "spd": 4.35, "d": "Fills the sky with arrows and the moor with wolves."}}
+	"archer": {"n": "Archer", "w": ["b", "x"], "hp": 104, "hpl": 13, "arm": 10, "spd": 4.45, "d": "Fills the sky with arrows and the moor with wolves."}}
 ## weapon kinds: rate = swings a second, m = damage per swing
 const WPN := {
 	"s": {"n": "Longsword", "c": "warrior", "r": 2.3, "rate": 1.35, "m": 1.0, "arc": 2.1, "el": 0, "gain": "+3% damage, +0.5% attack speed"},
@@ -158,6 +158,22 @@ const TASKS := [
 	[["kill", 6, 75, "Unhaunt the pass", "Wights. They were climbers once."], ["kill", 4, 30, "Giant-kin", "Trolls, before they grow."], ["item", 2, 30, "White fangs", "For the charm, not for me."], ["elite", 0, 16, "The banners on the slope", "Champions hold the high ground. Take it."], ["shrine", 0, 10, "Wake the beacons", "Rime stones, dark too long."], ["chest", 0, 12, "Lost sledges", "Chests in the snow, and what is left of the drivers."], ["zone", 2, 90, "Hold the Breathless Pass", "Do not sit down."], ["bounty", 2, 1, "Bounty: Kettil Ninefingers", "He sold the pass. Get the price back."]],
 	[["kill", 7, 90, "Ash vermin", "They breed in the vents."], ["kill", 3, 40, "Kill the kindlers", "The shamans feed the throne."], ["item", 4, 24, "Troll hearts", "Still warm. Everything here is."], ["elite", 0, 20, "The sworn", "Champions who swore to the fire."], ["shrine", 0, 12, "Crack the fire-runes", "They hold the gate shut."], ["zone", 1, 90, "The Bone Kilns", "Count the bones."], ["zone", 2, 100, "Down the Throat", "More of the same, closer in."], ["bounty", 3, 1, "Bounty: Svart Kin-Eater", "The last of the old jarls. Be quick, he will not be."]]]
 const NEEDT := 5
+## Helgrind, the gate under every camp: the same few halls, never the same rules. [name, what it does]
+const DEEP := {
+	"swift": ["The Hurried Dead", "Everything down here moves a quarter faster."],
+	"thick": ["Old Bone", "The dead have half again as much life."],
+	"crowd": ["Standing Room", "The packs are half as big again."],
+	"burst": ["Bad Air", "Whatever dies bursts a moment later. Do not stand over your work."],
+	"banner": ["Every Banner", "Most packs are led by a champion."],
+	"dark": ["No Torches", "You see what is near you, and nothing else."],
+	"frost": ["The Breath", "Every few seconds the cold finds where you stand."],
+	"dry": ["Bitter Flask", "Your flask gives half of what it should."],
+	"warded": ["Oath-Warded", "Champions raise their wards twice as often, and the dead hit harder."]}
+static func deep_mods(d: int, s: int) -> Array: # the same depth on the same night is the same for everyone in the party
+	var rg := RandomNumberGenerator.new(); rg.seed = s * 131 + d * 7; var k := DEEP.keys(); var o: Array = []; var n := 0 if d < 2 else 1 if d < 6 else 2 if d < 13 else 3 if d < 22 else 4
+	while o.size() < n: var q: String = k[rg.randi() % k.size()]; if not o.has(q): o.append(q)
+	return o
+static func deep_find(d: int, mods: Array) -> float: return d * 2.0 + mods.size() * 14.0
 const DROPN := {2: "Pelt", 5: "Silk", 4: "Heart"}
 static func hp_at(l: int) -> float: return (11.0 * pow(1.162, l - 1) + 4.2 * l) * (lerpf(1.6, 2.0, clampf((l - 1) / 9.0, 0.0, 1.0)) if l < 10 else lerpf(2.0, 1.8, (l - 10) / 6.0) if l < 16 else lerpf(1.8, 2.7, (l - 16) / 9.0) if l < 25 else lerpf(2.7, 2.2, clampf((l - 25) / 12.0, 0.0, 1.0)))
 static func dm_at(l: int) -> float: return (6.4 * pow(1.112, l - 1) + 1.7 * l) * lerpf(0.70, 1.0, clampf((l - 1) / 15.0, 0.0, 1.0))

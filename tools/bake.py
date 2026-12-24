@@ -2,7 +2,7 @@
 import sys,json,os,subprocess
 P=sys.argv[1] if len(sys.argv)>1 else None
 O=os.path.dirname(os.path.abspath(__file__))+'/../art/'
-PARTS=['boss0','boss1','h0','h1','mob0','mob1','env','ui','doll']
+PARTS=['boss0','boss1','h0','h1','mob0','mob1','mob2','mob3','env','ui','doll']
 if P is None:
     run=[];todo=PARTS[:]
     while todo or run:
@@ -45,12 +45,13 @@ if P[0]=='h':
                 for k in range(8):A.add(f'H{CODE[w]}_d{d}_{k}',fr(f,AN8[d],'die',k/8,140),70,106)
 elif P[:3]=='mob':
     A=At(2048,P)
-    for i,(n,f,W) in enumerate(MOBS):
-        if i//4!=int(P[3]):continue
+    Vv=int(P[3])>1
+    for i,(n,f,W) in enumerate(MOBS2 if Vv else MOBS):
+        if i//4!=int(P[3])%2:continue
         W=int(W*1.34)
         for d in range(8):
             for an,c in(('idle',6),('walk',10),('atk',10),('die',8)):
-                for k in range(c):A.add(f'M{i}_{an[0]}{d}_{k}',fr(f,AN8[d],an,k/c,W),W//2,int(W*.76))
+                for k in range(c):A.add(f'{"V" if Vv else "M"}{i}_{an[0]}{d}_{k}',fr(f,AN8[d],an,k/c,W),W//2,int(W*.76))
 elif P[:4]=='boss':
     A=At(4096,P)
     for i,(n,f) in enumerate(BOSS):

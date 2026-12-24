@@ -12,7 +12,8 @@ class Mob:
 	var hit := 0.0; var kb := Vector2.ZERO; var slow := 0.0; var frz := 0.0; var poi := 0.0; var poid := 0.0; var poit := 0.0; var burn := 0.0; var awake := false; var tgt = null; var fired := false; var sp := 1.0; var rad := 0.4; var ward := 0.0; var wt := 0.0; var home := Vector2.ZERO; var wan := Vector2.ZERO; var own := 0; var wt2 := 0.0; var boss := -1; var pat := 0; var pt := 2.0; var chg := 0.0; var cv := Vector2.ZERO; var net := Vector2.ZERO; var seen := 0.0; var bounty := false; var orig := true; var mv := false; var fx := 0.0; var born := 0.0
 	var rx := Vector2.ZERO; var rv := Vector2.ZERO; var z := 0.0; var vz := 0.0; var lag := 0.0; var shock := 0.0; var stg := 0.0; var sk := 0.0; var fl := 0.0; var rg := false; var lel := 0; var held := 0.0; var cut := -9.0
 	func d() -> Dictionary: return D.BOSSES[boss] if boss >= 0 else D.MOB[t]
-	func key() -> String: return "B%d" % boss if boss >= 0 else "M%d" % t
+	func key() -> String: return "B%d" % boss if boss >= 0 else kin(t, id)
+	static func kin(k: int, i: int) -> String: return ("V%d" if (i * 7919) % 100 < 46 else "M%d") % k # two of every kind, and they mix
 const EV_R := 26.0
 var A := {}; var tex := {}
 var L: Level; var H := {}; var S := {}; var Z := 3
@@ -42,7 +43,7 @@ func crowd() -> void: others = shard.folk if sh() else (net.mates if net else {}
 # ------------------------------------------------------------ setting up
 func _ready() -> void:
 	var j: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/atlas.json"))
-	for n in ["h0", "h1", "mob0", "mob1", "boss0", "boss1", "env", "ui", "fx", "ico", "doll", "inv"]: tex[n] = load("res://art/%s.png" % n)
+	for n in ["h0", "h1", "mob0", "mob1", "mob2", "mob3", "boss0", "boss1", "env", "ui", "fx", "ico", "doll", "inv"]: tex[n] = load("res://art/%s.png" % n)
 	for k in j: var a: Array = j[k]; A[k] = [tex[a[0]], Rect2(a[1], a[2], a[3], a[4]), int(a[5]), int(a[6])]
 	for b in 5: # a boss drawn with fewer frames stands in for itself
 		if A.has("B%d_i0_0" % b): continue
@@ -86,7 +87,7 @@ func refresh() -> void:
 	eqv += 1
 	S = P.stats(H); armt = maxi(1, int((H.eq.get("armor", {}) as Dictionary).get("t", 1)))
 	if me.has("hp"): me.hp = minf(me.hp, S.maxhp)
-func mf_total() -> float: return S.mf + 35.0 * (party() - 1)
+func mf_total() -> float: return S.mf + (D.deep_find(L.deep, L.mods) if L and L.deep > 0 else 0.0) + 35.0 * (party() - 1)
 func scale_hp() -> float: return 1.0 + 0.8 * (party() - 1)
 func scale_dm() -> float: return 1.0 + 0.16 * (party() - 1)
 # ------------------------------------------------------------ the clock
@@ -141,6 +142,7 @@ func sim(dt: float) -> void:
 		if later[i][0] <= 0.0: var f: Callable = later[i][1]; later.remove_at(i); f.call()
 	hero(dt)
 	if host(): packs(dt); flowfield(dt)
+	rules(dt)
 	var grid := {}
 	for id in mobs:
 		var m: Mob = mobs[id]; var k := Vector2i(m.p)
@@ -287,7 +289,7 @@ func roll() -> void:
 	me.roll = 0.24; me.rollv = v; me.inv = 0.36; me.rollcd = 1.1 * S.cd; me.dir = dirof(v); sfx("roll"); dust(me.p, 8); ghosttrail(me.p, me.p + v * 1.4, 0 if H.cls != "rogue" else 5)
 func drink() -> void:
 	if flask < 1.0 or me.hp <= 0.0 or me.hp >= S.maxhp * 0.99: return
-	flask -= 1.0; me.hp = minf(S.maxhp, me.hp + S.maxhp * 0.45); fx(15, 1, me.p, 90, 45, 0.7, 0, 1.2, 0); sparks(me.p, 1, 16, 2.0); sfx("drink")
+	flask -= 1.0; me.hp = minf(S.maxhp, me.hp + S.maxhp * (0.22 if L.mods.has("dry") else 0.45)); fx(15, 1, me.p, 90, 45, 0.7, 0, 1.2, 0); sparks(me.p, 1, 16, 2.0); sfx("drink")
 func unleash() -> void:
 	if fury < 1.0 or me.hp <= 0.0: return
 	fury = 0.0; ultt = 6.0; var el: int = D.ULT[H.cls][1]; banner.emit(D.ULT[H.cls][0], "", D.ECOL[el]); sfx("ult"); slowmo = 0.7; me.inv = 1.6; ultfx(me.p, el, true); buzz(110); tell("ult", {"el": el})
@@ -386,6 +388,7 @@ func slay(m: Mob, v: float, from: Vector2, who: int) -> void:
 	if m.boss >= 0: bosses_alive.erase(m.id)
 	out(e); on_kill(e, who == 0, not sh() or m.has_meta("me") or friend(who))
 	if m.el == "ember": tele(m.p, 2.0, 0.9, m.dm * 1.6, 2)
+	elif L.mods.has("burst") and m.boss < 0: tele(m.p, 1.35, 0.85, m.dm * 1.1, 1)
 	if m.el == "plague": tele(m.p, 2.2, 1.0, m.dm * 1.2, 6)
 func on_kill(e: Dictionary, mine: bool, credit := true) -> void:
 	var p := Vector2(e.x, e.y); var from := Vector2(e.fx, e.fy); var dv := (p - from).normalized(); var df: Dictionary = D.BOSSES[e.b] if e.b >= 0 else D.MOB[e.t]; var g := 1 if df.gore == "o" else 2 if df.gore == "v" else 0; var big: bool = e.el != "" or e.b >= 0; var over: bool = e.ov > 0.85 and e.b < 0
@@ -395,7 +398,7 @@ func on_kill(e: Dictionary, mine: bool, credit := true) -> void:
 	if wet and (over or big): fx(3, [1, 0, 6][g], p, 60 if not big else 130, 60 if not big else 130, 0.28, R.randf(), 0.6, df.h * 0.4)
 	for k in ((9 if over and st == "" else 3) if wet else 2 if st in ["ash", "jolt"] else 0) + (8 if big else 0): gib(p, dv, g if wet or big else 5, df.h)
 	if not (over and st == ""):
-		corpses.append({"p": p, "v": dv * (5.0 + minf(e.ov, 2.0) * 5.0) * (1.0 if wet else 0.35), "k": "B%d" % e.b if e.b >= 0 else "M%d" % e.t, "d": (1 if e.d in [0, 1, 2, 3] else 7) if e.b >= 0 else e.d, "t": 0.0, "frz": e.s, "mt": e.t, "ml": e.l, "st": st, "h": df.h, "g": g, "z": 0.1, "vz": (90.0 + 130.0 * minf(e.ov, 2.0)) if st == "" and e.b < 0 else 0.0, "s": 1.0 if iso(dv).x >= 0 else -1.0, "r": R.randf()})
+		corpses.append({"p": p, "v": dv * (5.0 + minf(e.ov, 2.0) * 5.0) * (1.0 if wet else 0.35), "k": "B%d" % e.b if e.b >= 0 else Mob.kin(int(e.t), int(e.get("id", 0))), "d": (1 if e.d in [0, 1, 2, 3] else 7) if e.b >= 0 else e.d, "t": 0.0, "frz": e.s, "mt": e.t, "ml": e.l, "st": st, "h": df.h, "g": g, "z": 0.1, "vz": (90.0 + 130.0 * minf(e.ov, 2.0)) if st == "" and e.b < 0 else 0.0, "s": 1.0 if iso(dv).x >= 0 else -1.0, "r": R.randf()})
 	while corpses.size() > 70: corpses.pop_front()
 	chn = chn + 1 if cht > 0.0 else 0; cht = 0.55; var pit := 1.0 + minf(chn, 14) * 0.035 # a massacre climbs the scale
 	if e.b < 0: throat(e.t, -1, e.el, p, "d", -9.0)
@@ -554,9 +557,18 @@ func tasks(what: String, e: Dictionary) -> void:
 				if P.gain_xp(H, D.need(int(H.l)) * 0.4) > 0: levelup()
 func boss_down(_e: Dictionary) -> void:
 	if L.kind != "dun": return
+	if L.deep > 0:
+		var best: bool = L.deep > int(H.get("deep", 0)); H["deep"] = maxi(int(H.get("deep", 0)), L.deep); H["dseed"] = R.randi() % 100000
+		banner.emit("Depth %d is quiet" % L.deep, "The deepest you have been." if best else "The way down is open.", Color("b890e8")); sfx("quest"); if snd: snd.music("hub")
+		var g := int((60 + 40 * L.lvl) * pow(1.045, L.lvl) * 0.8); P.d.gold += g; say(me.p, "+%s gold" % D.num(g), Color("f0c860"), 1); drop(P.roll(L.lvl, 3 if R.randf() < 0.10 + 0.01 * L.mods.size() * L.deep else 2, H.cls), L.boss_at)
+		L.objs.append({"k": "deeper", "x": L.boss_at.x - 2.4, "y": L.boss_at.y + 2.4, "n": "gate"}); L.objs.append({"k": "exit", "x": L.boss_at.x + 2.6, "y": L.boss_at.y + 3.0, "n": "gate"}); P.save(); return
 	var main: bool = L.def.boss != 3; if main: H["bd%d_%d" % [L.area, int(H.tier)]] = 1
 	banner.emit("%s falls" % (D.BOSSES[L.def.boss].n as String).get_slice(",", 0), "Take what is yours. The way out is open.", Color("f0c860")); L.objs.append({"k": "exit", "x": L.boss_at.x, "y": L.boss_at.y + 3.0, "n": "gate"}); P.save(); sfx("quest"); if snd: snd.music("hub")
 # ------------------------------------------------------------ packs
+func rules(dt: float) -> void: # what Helgrind asks of you tonight
+	if L.deep == 0 or me.hp <= 0.0: return
+	if L.mods.has("frost"): breath -= dt; if breath <= 0.0: breath = R.randf_range(3.6, 5.4); tele(me.p, 1.5, 1.15, D.dm_at(L.lvl) * 1.5, 3)
+var breath := 5.0
 func packs(dt: float) -> void:
 	for k in L.packs:
 		if k.t > 0.0: k.t -= dt; continue
@@ -591,6 +603,11 @@ func raise(k: Dictionary, c: Vector2, left := -1) -> void:
 	if n == 0: k.t = 60.0; k.up = false
 func spawn(t: int, p: Vector2, l: int, el := "", boss := -1) -> Mob:
 	var m := Mob.new(); m.id = nid; nid += 1; m.t = t; m.boss = boss; m.p = p; m.net = p; m.home = p; m.l = l; m.el = el; var d := m.d(); m.mhp = D.hp_at(l) * d.hp * scale_hp() * (1.0 if el == "" else 5.0) * R.randf_range(0.9, 1.1); m.hp = m.mhp; m.dm = D.dm_at(l) * d.dm * scale_dm() * (1.0 if el == "" else 1.45); m.sp = d.sp * R.randf_range(0.9, 1.1); m.rad = d.rad; m.dir = R.randi() % 8; m.ft = R.randf() * 3; m.cd = R.randf_range(0.2, 1.2); m.born = T
+	if boss >= 0: m.mhp *= 1.0 + maxf(0.0, l - 10.0) * 0.065; m.hp = m.mhp # a king should take a while
+	if L.deep > 0:
+		if L.mods.has("swift"): m.sp *= 1.25
+		if L.mods.has("thick"): m.mhp *= 1.5; m.hp = m.mhp
+		if L.mods.has("warded"): m.dm *= 1.15
 	if el == "swift": m.sp *= 1.45
 	if el == "brute": m.mhp *= 1.6; m.hp = m.mhp; m.dm *= 1.35
 	mobs[m.id] = m; return m
@@ -665,7 +682,7 @@ func think(m: Mob, dt: float, grid: Dictionary) -> void:
 	var d: Dictionary = D.MOB[m.t]; m.cd -= dt
 	if T > m.wt and m.el in ["ward", "ember", "plague", "frost"]:
 		match m.el:
-			"ward": m.wt = T + 7.0; m.ward = 2.0 if m.hp < m.mhp else 0.0
+			"ward": m.wt = T + (3.5 if L.mods.has("warded") else 7.0); m.ward = 2.0 if m.hp < m.mhp else 0.0
 			"ember": m.wt = T + 0.7; tele(m.p, 0.8, 1.1, m.dm * 0.5, 2)
 			"plague": m.wt = T + 3.2; tele(tp, 1.5, 1.2, m.dm * 0.8, 6)
 			"frost":
@@ -744,7 +761,7 @@ var hurled: Array = []
 func necro(m: Mob) -> void:
 	for i in corpses.size():
 		var c: Dictionary = corpses[i]
-		if c.t > 1.0 and (c.k as String).begins_with("M") and c.mt != 3 and (c.p as Vector2).distance_to(m.p) < 6.0:
+		if c.t > 1.0 and not (c.k as String).begins_with("B") and c.mt != 3 and (c.p as Vector2).distance_to(m.p) < 6.0:
 			corpses.remove_at(i); var n := spawn(c.mt, c.p, c.ml); n.hp *= 0.5; n.mhp = n.hp; n.orig = false; n.awake = true; n.pack = {}; ev("fx", {"k": 4, "el": 2, "x": n.p.x, "y": n.p.y, "w": 50, "h": 120, "d": 0.6}); sfx("growl", -6); return
 func melee(m: Mob, tid: int, reach: float, mult: float) -> void:
 	if m.el == "leech": m.hp = minf(m.mhp, m.hp + m.mhp * 0.03)
@@ -1115,8 +1132,8 @@ func decal(p: Vector2, s: float, g := 0) -> void:
 	decals.append([iso(p), "bl%d" % (R.randi() % 6 if s > 0.8 else 6 + R.randi() % 4), Color(0.85, 0.85, 0.85, 0.8) if g == 0 else Color(0.5, 1.9, 0.4, 0.7) if false else Color(0.45, 0.75, 0.3, 0.75) if g == 2 else Color.WHITE, T])
 func scorch(p: Vector2, r: float) -> void:
 	if decals.size() > 170: decals.pop_front()
-	decals.append([iso(p), "bl%d" % (0 if r < 2 else 4), Color(0.05, 0.05, 0.05, 0.7), T])
-func cracks(p: Vector2, r: float, _el: int) -> void: for i in 5: scorch(p + Vector2.from_angle(i * 1.25) * r * 0.45, r)
+	for i in 3: decals.append([iso(p) + Vector2(R.randf_range(-14, 14), R.randf_range(-7, 7)) * minf(r, 1.6) * (0.0 if i == 0 else 1.0), "bl%d" % (R.randi() % 6 if i == 0 else 6 + R.randi() % 4), Color(0.13, 0.10, 0.08, 0.30), T]) # singed grass, not a hole
+func cracks(p: Vector2, r: float, _el: int) -> void: for i in 3: scorch(p + Vector2.from_angle(i * 1.25) * r * 0.45, r)
 func rock(p: Vector2, el: int, d: float) -> void:
 	if L.at(int(p.x), int(p.y)) == 1 or rocks.size() > 110: return
 	rocks.append({"p": p, "t": -d, "k": "ice%d" % (R.randi() % 3) if el == 3 else "fspk%d" % (R.randi() % 3) if el in [2] else "root" if el == 6 else "spk%d" % (R.randi() % 3), "el": el}); if el == 3: sparks(p, 3, 2, 1.2, 12)
@@ -1199,7 +1216,7 @@ var dayk := 1.0
 func lights() -> void:
 	var l: Array = []; var c: Array = []; var fl := 0.94 + 0.06 * sin(T * 9.0) * sin(T * 5.3); var dun = L.kind == "dun"
 	var add := func(p: Vector2, r: float, i: float, col: Color): if l.size() < 40: l.append(Vector4(p.x, p.y, r, i)); c.append(Vector4(col.r, col.g, col.b, 1))
-	if not attract: add.call(iso(me.p) - Vector2(0, 10), 330.0 if dun else 240.0, (0.98 if dun else 0.14) * fl * (1.0 - dim * 0.15), Color(1.0, 0.84, 0.62))
+	if not attract: add.call(iso(me.p) - Vector2(0, 10), (190.0 if L.mods.has("dark") else 330.0) if dun else 240.0, (0.98 if dun else 0.14) * fl * (1.0 - dim * 0.15), Color(1.0, 0.84, 0.62))
 	for id in others: add.call(iso(others[id].p), 260.0, 0.8, Color(1.0, 0.84, 0.62))
 	for q in flares: add.call(q.p, q.r, q.k * minf(1.0, q.t / 0.10), q.c)
 	for f in fxs: if f.t >= 0 and f.k < 16 and l.size() < 26: var k: float = 1.0 - f.t / f.dur; add.call(iso(f.p), maxf(f.w, 60.0) * 1.2, 0.95 * k * f.get("pw", 1.0), D.ECOL[f.el] if f.el else Color(0.6, 0.6, 0.65))
@@ -1239,7 +1256,7 @@ func lit_list() -> Array:
 	litt = T; litc = []; var c := cam + vs / 2; var o: Array = []
 	for i in vis(): var p: Array = L.props[i]; if p[4] > 0.0: var q := iso(Vector2(p[0], p[1])); o.append([q - Vector2(0, 14), 250.0 if p[2] != "campfire" else 380.0, 0.85 * p[4], Color(1.0, 0.70, 0.42)])
 	if L.kind == "dun": for w in torches(): o.append([w, 200.0, 0.75, Color(1.0, 0.69, 0.40)])
-	for b in L.objs: if b.k in ["rune", "gate", "exit"] and not b.has("gone"): var q := iso(Vector2(b.x, b.y)); if absf(q.x - c.x) < vs.x and absf(q.y - c.y) < vs.y: o.append([q - Vector2(0, 14), 120.0, 0.5, Color(0.45, 0.7, 1.0)])
+	for b in L.objs: if b.k in ["rune", "gate", "exit", "deeper"] and not b.has("gone"): var q := iso(Vector2(b.x, b.y)); if absf(q.x - c.x) < vs.x and absf(q.y - c.y) < vs.y: o.append([q - Vector2(0, 14), 120.0, 0.5, Color(0.45, 0.7, 1.0)])
 	o.sort_custom(func(x, y): return x[0].distance_squared_to(c) < y[0].distance_squared_to(c)); litc = o.slice(0, 16); return litc
 func torches() -> Array:
 	var o: Array = []; var a := uniso(cam); var c := uniso(cam + vs / 2)
@@ -1433,7 +1450,7 @@ func draw_gfx() -> void:
 	for f in fxs: if f.k >= 0 and f.fl: fxdraw(ci, f)
 	for z in zones: var s := iso(z.p) - cam; var w: float = z.r * 96.0; if z.k == "void": q8(ci, 5, z.el, Rect2(s.x - w * 0.6, s.y - w * 0.3, w * 1.2, w * 0.6), z.t / z.dur, 0, 1.0)
 	for z in zones: var s := iso(z.p) - cam; var w: float = z.r * 96.0; if z.k in ["venom", "ice", "fire"]: q8(ci, 10, z.el, Rect2(s.x - w / 2, s.y - w / 4, w, w / 2), z.t / z.dur, z.get("s", 0.0), 0.62)
-	for o in L.objs: if o.k in ["gate", "exit"]: var s := iso(Vector2(o.x, o.y)) - cam; if on(s): q8(ci, 5, 4 if o.k == "gate" else 5, Rect2(s.x - 40, s.y - 22, 80, 40), 0.5, 0, 0.55)
+	for o in L.objs: if o.k in ["gate", "exit", "deeper"]: var s := iso(Vector2(o.x, o.y)) - cam; if on(s): q8(ci, 5, 4 if o.k == "gate" else 5 if o.k == "exit" else 1, Rect2(s.x - 40, s.y - 22, 80, 40), 0.5, 0, 0.55)
 	if ultt > 0.0: var s := iso(me.p) - cam; q8(ci, 15, D.ULT[H.cls][1], Rect2(s.x - 60, s.y - 30, 120, 60), 0.3, 0, 1.3)
 	elif kill_as >= 10: var s := iso(me.p) - cam; q8(ci, 15, 1, Rect2(s.x - 48, s.y - 24, 96, 48), 0.3, 0, 1.2)
 func fxdraw(ci: CanvasItem, f: Dictionary) -> void:

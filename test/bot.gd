@@ -29,6 +29,7 @@ func _process(dt: float) -> void:
 		"hubs": hubs()
 		"zones": zones()
 		"clip": clip()
+		"deep": deep()
 		"col": col()
 		"hands": hands()
 func nearest(r: float):
@@ -361,3 +362,16 @@ func clip() -> void: # a real minute of play, at real speed, for the eye and the
 		if w.me.hit > 0.1 and w.R.randf() < 0.05: w.roll()
 		await get_tree().process_frame
 	get_tree().quit()
+
+func deep() -> void: # Helgrind, ten times down
+	set_process(false); P.create(m.arg.get("cls", "warrior"), "Bot"); m.start_game(); w.H.open = 4; w.H["bd0_0"] = 1; gear(int(m.arg.get("lv", "18"))); m.go_area(0); await get_tree().create_timer(0.4).timeout
+	ui.open("map"); await get_tree().create_timer(0.4).timeout; await shot("deep_map"); ui.open("")
+	for d in [1, 3, 8, 15, 24, 30]:
+		w.H.l = 9 + d; gear(9 + d + 4); w.refresh(); w.me.hp = w.S.maxhp; m.go_deep(d); await get_tree().create_timer(0.5).timeout
+		w.robot = true; w.auto_on = true; w.me.p = w.L.boss_at + Vector2(-2, 2); if not w.L.clear(w.me.p, 0.3): w.me.p = w.L.boss_at + Vector2(1.5, 1.5)
+		var pk: Array = w.L.packs; var mx := 0; for k in pk: mx = maxi(mx, k.mobs.size())
+		var t0 := 0.0; var hurt_ := 0
+		while t0 < 120.0 and int(w.H.get("deep", 0)) < d: w.sim(1.0 / 30.0); w.effects(1.0 / 30.0); t0 += 1.0 / 30.0; if w.me.hp < w.S.maxhp * 0.4: w.me.hp = w.S.maxhp; hurt_ += 1
+		if d == 8: await get_tree().create_timer(0.3).timeout; await shot("deep_in")
+		print("DEEP %d  %s  boss %s  lvl %d  mods %s  packs %d biggest %d  boss time %.0fs  saves %d  way down %s  find +%d" % [d, w.L.def.n, D.BOSSES[w.L.def.boss].n, w.L.lvl, str(w.L.mods), pk.size(), mx, t0, hurt_, str(w.L.objs.any(func(o): return o.k == "deeper")), int(w.mf_total())])
+	print("DEEP OK"); get_tree().quit()

@@ -43,6 +43,10 @@ func go_dungeon(which: int) -> void:
 	var a: int = w.L.area
 	if which == 1 and a == int(w.H.area) and ui.done_n(a) < D.NEEDT: w.feed.emit("Sealed. %s wants five tasks done first." % D.AREAS[a].who, UI.RED); w.banner.emit("The door will not move", "Finish five tasks for %s" % D.AREAS[a].who, UI.RED); return
 	load_zone({"k": "z", "kind": "dun", "area": a, "which": which, "seed": randi() % 1000000, "tier": int(w.H.tier)})
+func go_deep(d: int) -> void: # down, and down again
+	if not can_lead(): return
+	load_zone({"k": "z", "kind": "dun", "area": int(w.H.area), "which": 1, "seed": randi() % 1000000, "tier": 0, "deep": d, "ds": int(w.H.get("dseed", 1))})
+	w.banner.emit("Helgrind, depth %d" % d, "Level %d" % (9 + d) if w.L.mods.is_empty() else ", ".join(w.L.mods.map(func(q): return D.DEEP[q][0])), Color("b890e8"))
 func load_zone(z: Dictionary) -> void:
 	var l := Level.new(); var p := Vector2.INF
 	if z.kind == "over":
@@ -50,7 +54,7 @@ func load_zone(z: Dictionary) -> void:
 		if z.get("back", false):
 			var o: Vector2 = l.door_at if int(z.get("which", 1)) == 1 else l.door2_at
 			p = near_open(l, o + Vector2(3.0, 3.0))
-	else: l.dungeon(clampi(int(z.area), 0, 3), int(z.which), int(z.seed), int(z.tier)); l.set_meta("which", int(z.which))
+	else: l.dungeon(clampi(int(z.area), 0, 3), int(z.which), int(z.seed), int(z.tier), int(z.get("deep", 0)), int(z.get("ds", 0))); l.set_meta("which", int(z.which))
 	if net: for k in net.mates: net.mates[k].net = Vector2(-50, -50); net.mates[k].p = Vector2(-50, -50)
 	zone = z; shard.leave(); w.enter(l, p); P.save()
 	if z.kind == "over" and shard.has(): shard.go(int(z.area), int(z.tier), int(z.get("room", -1)))
