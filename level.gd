@@ -10,7 +10,7 @@ var objs: Array = []        # {k,x,y,...}
 const CAMP := [ # where things stand, in steps on the screen from where you wake
 	{"mark": Vector2(-322, 62), "wagon": Vector2(-300, -128), "gamb": Vector2(-212, -92), "elder": Vector2(74, -134), "stash": Vector2(166, -86), "smith": Vector2(238, 12), "forge": Vector2(300, 34), "flag": Vector2(96, 6), "gate": Vector2(-136, -172)},
 	{"mark": Vector2(256, 78), "wagon": Vector2(-306, -10), "gamb": Vector2(-214, 8), "elder": Vector2(-76, -134), "stash": Vector2(-112, 46), "smith": Vector2(178, -112), "forge": Vector2(240, -96), "flag": Vector2(104, 14), "gate": Vector2(-186, -146)},
-	{"mark": Vector2(-306, 60), "wagon": Vector2(-190, -160), "gamb": Vector2(-108, -140), "elder": Vector2(76, -134), "stash": Vector2(218, 62), "smith": Vector2(206, -46), "forge": Vector2(268, -30), "flag": Vector2(-116, 12), "gate": Vector2(164, -150)},
+	{"mark": Vector2(-24, -190), "wagon": Vector2(318, -150), "gamb": Vector2(236, -128), "elder": Vector2(-196, -84), "stash": Vector2(-128, 58), "smith": Vector2(-270, 18), "forge": Vector2(-334, 40), "flag": Vector2(104, 24), "gate": Vector2(214, -34)},
 	{"mark": Vector2(272, 60), "wagon": Vector2(-292, 36), "gamb": Vector2(-200, 52), "elder": Vector2(74, -134), "stash": Vector2(94, -14), "smith": Vector2(-196, -92), "forge": Vector2(-258, -78), "flag": Vector2(168, -84), "gate": Vector2(-118, -176)}]
 var start := Vector2.ZERO; var hub := Vector2.ZERO; var boss_at := Vector2.ZERO; var door_at := Vector2.ZERO; var door2_at := Vector2.ZERO
 var R := RandomNumberGenerator.new(); var N := FastNoiseLite.new(); var N2 := FastNoiseLite.new()
@@ -40,6 +40,14 @@ func disk(x: float, y: float, r: float) -> void:
 	var c := Vector3(x, y, r)
 	for j in range(int(floorf(y - r - 0.6)), int(floorf(y + r + 0.6)) + 1): for i in range(int(floorf(x - r - 0.6)), int(floorf(x + r + 0.6)) + 1): var k := j * W + i; if not cir.has(k): cir[k] = []
 	for j in range(int(floorf(y - r - 0.6)), int(floorf(y + r + 0.6)) + 1): for i in range(int(floorf(x - r - 0.6)), int(floorf(x + r + 0.6)) + 1): cir[j * W + i].append(c)
+var pal := {} # which stretches of the palisade really stand
+func fenced(a: Vector2, b: Vector2) -> bool: # stakes between here and there
+	if kind != "over" or pal.is_empty(): return false
+	var hb := Vector2(floorf(hub.x), floorf(hub.y)); if maxf(absf(a.x - hb.x), absf(a.y - hb.y)) < 12.0 == (maxf(absf(b.x - hb.x), absf(b.y - hb.y)) < 12.0): return false
+	for sd in [-12.0, 12.0]:
+		var ly: float = hb.y + sd; if (a.y - ly) * (b.y - ly) < 0.0: var x := lerpf(a.x, b.x, (ly - a.y) / (b.y - a.y)); if pal.has(int(ly) * W + int(x)): return true
+		var lx: float = hb.x + sd; if (a.x - lx) * (b.x - lx) < 0.0: var y := lerpf(a.y, b.y, (lx - a.x) / (b.x - a.x)); if pal.has(-(int(y) * W + int(lx)) - 1): return true
+	return false
 func prop(x: float, y: float, n: String, s := 0, light := 0.0, fl := "") -> void:
 	props.append([x, y, n, s, light, fl])
 	if s:
@@ -132,7 +140,7 @@ func overworld(i: int, t := 0) -> Level:
 		for sd in [-1, 1]:
 			for ax in 2:
 				var q := hb + (Vector2(k + 0.5, sd * E) if ax == 0 else Vector2(sd * E, k + 0.5)); if dpath(q) < 2.6: continue
-				prop(q.x, q.y, "palx" if ax == 0 else "paly", 1)
+				prop(q.x, q.y, "palx" if ax == 0 else "paly", 1); pal[(int(q.y) * W + int(q.x)) if ax == 0 else -(int(q.y) * W + int(q.x)) - 1] = 1
 				if k % 6 == 3 and sd == 1: prop(q.x + (0.0 if ax == 0 else 1.2), q.y + (1.2 if ax == 0 else 0.0), "spike", 1)
 	for y in range(int(hub.y) - 13, int(hub.y) + 14): # trodden mud, with stone only where feet need it
 		for x in range(int(hub.x) - 13, int(hub.x) + 14):
@@ -192,6 +200,12 @@ func dungeon(i: int, which: int, seed_: int, t := 0) -> Level:
 				if cave:
 					var u := Vector2((x + 0.5 - r.position.x) / r.size.x * 2 - 1, (y + 0.5 - r.position.y) / r.size.y * 2 - 1)
 					if u.length() > 1.12 + N.get_noise_2d(x * 2.0, y * 2.0) * 0.6: continue
+				if r == rooms[main - 1] and not cave: # each of them ruled from a hall of their own shape
+					var dv := Vector2(x + 0.5, y + 0.5) - boss_at; var ra := (dv.x - dv.y) * 0.5; var rb := (dv.x + dv.y) * 0.5
+					match int(def.boss):
+						0: if absf(rb) > 6.2 * (1.0 - pow(ra / 9.6, 2.0)) + 0.5: continue # the hull of a buried ship
+						2: if dv.length() > 8.9: continue
+						4: if absf(dv.x) + absf(dv.y) > 12.6: continue
 				solid[y * W + x] = 0
 	if cave: # knock the corners off
 		for k in 2:
@@ -215,10 +229,13 @@ func dungeon(i: int, which: int, seed_: int, t := 0) -> Level:
 		for j in 4: if at(int(cs[j].x), int(cs[j].y)) == 0 and (boss or (j + k) % 2 == 0 or k == 0): prop(cs[j].x, cs[j].y, "brazier", 1, 1.0)
 		if r.size.x >= 11 and not cave and not boss: for v in [Vector2(-3, -3), Vector2(3, -3), Vector2(-3, 3), Vector2(3, 3)]: prop(c.x + v.x, c.y + v.y, "pillar", 1)
 		if boss: # a place somebody ruled from
-			var th: String = ["prow", "roost", "idol", "prow", "idol"][int(def.boss)]; prop(c.x - 5.6, c.y - 5.6, th, 1); objs.append({"k": "pot", "x": c.x - 4.0, "y": c.y - 6.6, "n": "urn"}); objs.append({"k": "pot", "x": c.x - 6.6, "y": c.y - 4.0, "n": "urn"})
-			for v in [Vector2(-7.4, -3.4), Vector2(-3.4, -7.4)]: prop(c.x + v.x, c.y + v.y, "brazier", 1, 1.0)
+			var th: String = ["prow", "roost", "idol", "prow", "idol"][int(def.boss)]; var tp_ := Vector2(-6.6, 5.4) if int(def.boss) == 0 else Vector2(-5.6, -5.6); prop(c.x + tp_.x, c.y + tp_.y, th, 1)
+			if int(def.boss) == 0: for v in [Vector2(-5.4, -0.6), Vector2(-2.6, -3.4), Vector2(0.4, -5.6)]: prop(c.x + v.x, c.y + v.y, "sarc", 1)
+			if int(def.boss) == 2: for pi_ in 8: var pa := pi_ * TAU / 8 + 0.39; prop(c.x + cos(pa) * 7.2, c.y + sin(pa) * 7.2, "pillar", 1)
+			objs.append({"k": "pot", "x": c.x - 4.0, "y": c.y - 6.6, "n": "urn"}); objs.append({"k": "pot", "x": c.x - 6.6, "y": c.y - 4.0, "n": "urn"})
+			for v in [Vector2(-7.4, -3.4), Vector2(-3.4, -7.4), Vector2(-4.6, 6.6), Vector2(6.0, -6.4)]: if at(int(c.x + v.x), int(c.y + v.y)) == 0: prop(c.x + v.x, c.y + v.y, "brazier", 1, 1.0)
 			for v in [Vector2(-5.2, -3.2), Vector2(-3.0, -5.0), Vector2(5.0, -4.0)]: prop(c.x + v.x, c.y + v.y, ["skulls", "skulls1", "skulls2"][R.randi() % 3])
-		if boss: for v in [Vector2(6, -6), Vector2(-6, 1), Vector2(1, -6), Vector2(6, 5)]: prop(c.x + v.x, c.y + v.y, "pillar" if not cave else "rock2", 1)
+		if boss and int(def.boss) != 2: for v in [Vector2(6, -6), Vector2(-6, 1), Vector2(1, -6), Vector2(6, 5)]: if at(int(c.x + v.x), int(c.y + v.y)) == 0 and int(def.boss) != 0: prop(c.x + v.x, c.y + v.y, "pillar" if not cave else "rock2", 1)
 		for j in R.randi_range(3, 7):
 			var q := Vector2(R.randf_range(r.position.x + 0.8, r.end.x - 0.8), R.randf_range(r.position.y + 0.8, r.end.y - 0.8))
 			if at(int(q.x), int(q.y)) or q.distance_to(c) < 2.2 or k == 0: continue

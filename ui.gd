@@ -19,8 +19,12 @@ func say_big(a: String, b: String, c: Color) -> void:
 	if D.BOSSES.any(func(q): return q.n == a): bans.append([b, "", Color("d8c8a8"), 0.0]) # their name is already on the bar
 	else: bans.append([a, b, c, 0.0])
 	if bans.size() > 3: bans.pop_front()
+const FULL := ["bag", "tree", "tasks", "shop", "gamble", "stash", "map", "party", "menu", "filter", "create", "trade"]
+var px0 := Vector2(1912, 880); var z0 := 2.0
+func sheet_() -> void: # a page gets the whole height it was laid out for, whatever the phone
+	var k: float = minf(z0, px0.y / 440.0) if FULL.has(scr) else z0; if k != u: u = k; V = px0 / k
 func fit(px: Vector2, z: float) -> void:
-	u = z; V = px / z; var sa := DisplayServer.get_display_safe_area() if OS.has_feature("ios") else Rect2i(0, 0, int(px.x), int(px.y)); safe = clampf(maxf(sa.position.x, px.x - sa.end.x) / z, 0, 64) if OS.has_feature("ios") else 0.0
+	px0 = px; z0 = z; u = z; V = px / z; var sa := DisplayServer.get_display_safe_area() if OS.has_feature("ios") else Rect2i(0, 0, int(px.x), int(px.y)); safe = clampf(maxf(sa.position.x, px.x - sa.end.x) / z, 0, 64) if OS.has_feature("ios") else 0.0
 func open(s: String) -> void:
 	if s in ["bag", "stash", "shop", "gamble"]: P.settle_all()
 	grids.clear(); dr = {}; veil = Rect2(); wear = Rect2(); note_t = 0.0; scr = s; sel = null; sel_from = ""; scroll = 0; confirm = ""; opened = 0.0; page = 0; won = null; w.paused = s != ""; stick_id = -1; w.stick = Vector2.ZERO; w.sfx("page" if s != "" else "close", -8)
@@ -157,7 +161,7 @@ func _process(dt: float) -> void:
 		mapt -= dt; if mapt <= 0.0: mapt = 0.3; chart()
 	queue_redraw()
 func _draw() -> void:
-	hot = []; var play := w.L != null and not w.attract and not scr in ["title", "create"]; orbs[0].visible = play and scr == ""; orbs[1].visible = orbs[0].visible
+	sheet_(); hot = []; var play := w.L != null and not w.attract and not scr in ["title", "create"]; orbs[0].visible = play and scr == ""; orbs[1].visible = orbs[0].visible
 	match scr:
 		"title": title()
 		"create": create()
@@ -178,6 +182,7 @@ func world_text() -> void:
 	names.sort_custom(func(a, b): return (int(a.it.get("r", 2)) if a.it.size() else 2) > (int(b.it.get("r", 2)) if b.it.size() else 2))
 	for o in names.slice(0, 22): # the names on the ground are half the fun
 		var it_: bool = o.it.size() > 0; var r := int(o.it.r) if it_ else 2; var z := [9.5, 10.5, 12.0, 14.5, 16.5][r] as float; var nm: String = o.it.n if it_ else P.CNAME[o.c]; var col: Color = D.RCOL[r] if it_ else D.ECOL[P.CEL[o.c]].lightened(0.2)
+		if busy and it_ and r <= 1 and not o.up: continue # the fight first
 		if it_ and (o.get("want", false) or (r == 0 and not o.up and (o.p as Vector2).distance_to(w.me.p) > 5.0)): continue
 		var s: Vector2 = World.iso(o.p) - w.camf + Vector2(0, -26 - (22 if r > 2 else 0)); if s.x < -60 or s.y < 0 or s.x > V.x + 60 or s.y > V.y: continue
 		var ww := fb.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, int(z * u)).x / u + (46.0 if o.up else 0.0); var b := Rect2(s.x - ww / 2 - 5, s.y - z, ww + 10, z + 5)
@@ -189,7 +194,7 @@ func world_text() -> void:
 			for q in taps.size(): # a quick tap on the name and it is yours
 				if b.grow(8).has_point(taps[q]) and not hot2.any(func(h): return (h as Rect2).has_point(taps[q])): taps.remove_at(q); o["want"] = true; w.sfx("tick", -6); break
 			if int(w.H.found) < 3 and used.size() == seeds and w.combat <= 0.0: tx(Vector2(b.get_center().x, b.end.y + 14), "Tap to pick up", 13, Color("ffe8b0"), 1, fs)
-		used.append(b); var fa := 0.42 if busy and it_ and r <= 1 and not o.up else 1.0; col.a = fa; box(b, Color(0.02, 0.015, 0.01, 0.80 * fa * fa)); if r >= 3: draw_rect(R4(b), Color(col.r, col.g, col.b, 0.55 + 0.35 * sin(t * 4.0)), false, u)
+		used.append(b); var fa := 1.0; box(b, Color(0.02, 0.015, 0.01, 0.80 * fa * fa)); if r >= 3: draw_rect(R4(b), Color(col.r, col.g, col.b, 0.55 + 0.35 * sin(t * 4.0)), false, u)
 		tx(Vector2(b.position.x + 5, b.end.y - 5), nm, z, col)
 		if o.up: # better than what you wear, and by how much
 			var up_ := Vector2(b.end.x - 40, b.get_center().y); arrow(up_, 5.0, UPC); tx(up_ + Vector2(7, 4.5), "%d%%" % mini(999, roundi(o.pct)) if o.pct >= 1.0 else "new", 11, UPC); draw_rect(R4(b), Color(UPC.r, UPC.g, UPC.b, 0.55 + 0.35 * sin(t * 5.0)), false, 1.4 * u); arrow(Vector2(b.get_center().x, b.position.y - 9 - absf(sin(t * 4.0)) * 4.0), 7.0, UPC)
@@ -260,7 +265,7 @@ func hud() -> void:
 	var y := 0.0
 	if w.net: for id in w.net.mates: var o: Dictionary = w.net.mates[id]; var q := Vector2(12 + safe, 150 + y); tx(q, "%s  %d" % [o.n, int(o.l)], 11, INK); box(Rect2(q + Vector2(0, 3), Vector2(96, 5)), Color("120c0a")); box(Rect2(q + Vector2(0, 3), Vector2(96 * clampf(o.hp / maxf(o.mhp, 1), 0, 1), 5)), Color("a8241c")); y += 26
 	streak_f = maxf(0.0, streak_f - dt); if streak_f > 0.0: tx(Vector2(V.x - 82 - safe, 212), streak_s, 17 + 8 * maxf(0.0, streak_f - 1.7), Color(0.9, 0.35, 0.2, minf(streak_f, 1.0)), 1, ft, 140)
-	if w.streak >= 5: var z := 22.0 + minf(w.streak, 100) * 0.10 + 5.0 * maxf(0, w.streak_t - 3.0) * 5.0; tx(Vector2(V.x - 82 - safe, 168), str(w.streak), z, Color("ffd890").lerp(RED, minf(w.streak / 60.0, 1.0)), 1, fb); tx(Vector2(V.x - 82 - safe, 182), "kills", 15, DIM, 1, fs); box(Rect2(V.x - 112 - safe, 187, 60 * clampf(w.streak_t / 3.2, 0, 1), 2), RED)
+	if w.streak >= 5: var z := 22.0 + minf(w.streak, 100) * 0.10 + 5.0 * maxf(0, w.streak_t - 3.0) * 5.0; tx(Vector2(V.x - 190 - safe, 78), str(w.streak), z, Color("ffd890").lerp(RED, minf(w.streak / 60.0, 1.0)), 1, fb); tx(Vector2(V.x - 190 - safe, 92), "kills", 15, DIM, 1, fs); box(Rect2(V.x - 220 - safe, 97, 60 * clampf(w.streak_t / 3.2, 0, 1), 2), RED)
 	if stick_id >= 0: draw_arc(stick_o * u, 40 * u, 0, TAU, 40, Color(0.85, 0.75, 0.55, 0.22), 2 * u); draw_circle((stick_o + (stick_p - stick_o).limit_length(40)) * u, 17 * u, Color(0.85, 0.75, 0.55, 0.28))
 	if w.me.hp < w.S.maxhp * 0.3 or w.me.hit > 0: var a: float = 0.30 * (0.6 + 0.4 * sin(t * 7)) if w.me.hp < w.S.maxhp * 0.3 else 0.22; for i in 5: draw_rect(R4(Rect2(i * 3, i * 3, V.x - i * 6, V.y - i * 6)), Color(0.6, 0.02, 0.0, a * (1.0 - i / 5.0)), false, 3 * u)
 	if w.me.hp <= 0.0: tx(Vector2(cx, V.y * 0.36), "You have fallen", 32, RED, 1, ft); tx(Vector2(cx, V.y * 0.36 + 24), "The hearth calls you back", 14, DIM, 1)
@@ -293,7 +298,7 @@ func boss_bar() -> void: # what you are facing: the boss, or the nearest champio
 		if q.nm != "" and q.p.distance_to(w.me.p) < bd: bd = q.p.distance_to(w.me.p); b = q
 	foe_shown = b != null
 	if b == null: return
-	var hw := 150.0 if b.boss >= 0 else 96.0; var cx := V.x / 2; tx(Vector2(cx, 20), b.d().n if b.boss >= 0 else b.nm, 16 if b.boss >= 0 else 14, Color("e8c890") if b.boss >= 0 else Color("e8b04a"), 1, fs); nine("slotg", Rect2(cx - hw - 5, 26, hw * 2 + 10, 17), 6); var k: float = clampf(b.hp / b.mhp, 0, 1); box(Rect2(cx - hw, 31, hw * 2, 7), Color("100806")); box(Rect2(cx - hw, 31, hw * 2 * k, 7), Color("9a1a12")); box(Rect2(cx - hw, 31, hw * 2 * k, 2), Color("d84a38"))
+	var hw := 150.0 if b.boss >= 0 else 96.0; var cx := V.x / 2; tx(Vector2(cx, 20 if b.boss >= 0 else 17), b.d().n if b.boss >= 0 else b.nm, 16 if b.boss >= 0 else 14, Color("e8c890") if b.boss >= 0 else Color("e8b04a"), 1, fs); nine("slotg", Rect2(cx - hw - 5, 26, hw * 2 + 10, 17), 6); var k: float = clampf(b.hp / b.mhp, 0, 1); box(Rect2(cx - hw, 31, hw * 2, 7), Color("100806")); box(Rect2(cx - hw, 31, hw * 2 * k, 7), Color("9a1a12")); box(Rect2(cx - hw, 31, hw * 2 * k, 2), Color("d84a38"))
 	if b.boss < 0 and b.el != "": tx(Vector2(cx, 55), "%s %s" % [D.ELITE[b.el][0], D.MOB[b.t].n], 10.5, D.ECOL[D.ELITE[b.el][1]].lightened(0.3), 1)
 func banners() -> void:
 	if bans.is_empty(): return
@@ -321,7 +326,7 @@ func chart() -> void:
 	for y in range(c.y - 10, c.y + 11): for x in range(c.x - 10, c.x + 11):
 		if x < 1 or y < 1 or x >= L.W - 1 or y >= L.H - 1 or (x - c.x) * (x - c.x) + (y - c.y) * (y - c.y) > 104: continue
 		if mapimg.get_pixel(x, y).a > 0: continue
-		ch = true; var s := L.at(x, y)
+		ch = true; var s = L.at(x, y)
 		if s == 0: mapimg.set_pixel(x, y, Color(0.55, 0.47, 0.34, 0.34))
 		elif L.at(x + 1, y) == 0 or L.at(x - 1, y) == 0 or L.at(x, y + 1) == 0 or L.at(x, y - 1) == 0: mapimg.set_pixel(x, y, Color(0.86, 0.74, 0.52, 0.8) if s == 1 else Color(0.3, 0.45, 0.5, 0.7))
 		else: mapimg.set_pixel(x, y, Color(0, 0, 0, 0.004))
