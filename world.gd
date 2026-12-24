@@ -67,7 +67,7 @@ func resize(px: Vector2, z: int) -> void:
 	gm.set_shader_parameter("size", vs); lm.set_shader_parameter("size", vs)
 func enter(lv: Level, p := Vector2.INF) -> void:
 	L = lv; if not attract: fury = maxf(fury, 0.35)
-	for a in [corpses, shots, teles, fxs, pets, zones, loot, texts, orbit, gibs, decals, later, wisps, rocks, ripples, flares]: a.clear()
+	port_t = -1.0; for a in [corpses, shots, teles, fxs, pets, zones, loot, texts, orbit, gibs, decals, later, wisps, rocks, ripples, flares, gates]: a.clear()
 	kick = Vector2.ZERO; kickv = Vector2.ZERO; dim = 0.0; dimh = 0.0; skya.a = 0.0
 	mobs.clear(); bosses_alive.clear(); pp.clear(); pv.clear(); pz.clear(); pvz.clear(); pt.clear(); pl.clear(); pc.clear(); pk.clear(); flow = PackedInt32Array(); flow.resize(L.W * L.H); flow_c = Vector2i(-1, -1); near = null
 	gm.set_shader_parameter("splat", ImageTexture.create_from_image(L.img)); gm.set_shader_parameter("lsize", Vector2(L.W, L.H)); fm.set_shader_parameter("lsize", Vector2(L.W, L.H)); fm.set_shader_parameter("walled", L.kind == "dun")
@@ -79,7 +79,7 @@ func enter(lv: Level, p := Vector2.INF) -> void:
 	refresh(); me = {"p": p if p != Vector2.INF else L.start, "dir": 0, "an": "i", "ft": 0.0, "hp": S.maxhp, "cd": 0.0, "cds": {}, "roll": 0.0, "rollv": Vector2.ZERO, "rollcd": 0.0, "inv": 1.0, "hit": 0.0, "slow": 0.0, "mv": Vector2.ZERO, "atk": 0.0, "adur": 0.4, "act": null, "dash": [], "o": Vector2.ZERO, "ov": Vector2.ZERO, "z": 0.0}
 	crowd(); if S.keys.has("pack"): add_pet("wolf", 3, 1e9, 0.7, true)
 	paused = false; dead_t = 0.0; camf = iso(me.p) - vs / 2; arrived.emit()
-	if L.kind == "dun" and host(): spawn_boss()
+	if L.kind == "dun" and host() and not L.has_meta("quiet"): spawn_boss()
 	if snd: snd.music("a%d" % L.area if L.kind == "over" else "dun"); hearth_t = 0.0
 signal got(it: Dictionary)
 var eqv := 0
@@ -140,7 +140,7 @@ func sim(dt: float) -> void:
 	for i in range(later.size() - 1, -1, -1):
 		later[i][0] -= dt
 		if later[i][0] <= 0.0: var f: Callable = later[i][1]; later.remove_at(i); f.call()
-	hero(dt)
+	hero(dt); doorway(dt)
 	if host(): packs(dt); flowfield(dt)
 	rules(dt)
 	var grid := {}
@@ -519,7 +519,7 @@ func pickups(dt: float) -> void:
 					chime = mini(chime + 1, 16); chime_t = 0.9; var pt_ := pow(2.0, [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26, 28, 31, 33, 36, 36][chime] / 12.0 * 0.5)
 					if o.c >= 0:
 						P.d.cur_[o.c] = int(P.d.cur_[o.c]) + 1
-						feed.emit("%s   x%d" % [P.CNAME[o.c], int(P.d.cur_[o.c])], D.ECOL[P.CEL[o.c]].lightened(0.25))
+						if combat <= 1.0 or o.c >= 3: feed.emit("%s   x%d" % [P.CNAME[o.c], int(P.d.cur_[o.c])], D.ECOL[P.CEL[o.c]].lightened(0.25))
 						sparks(me.p, P.CEL[o.c], 10, 2.4, 40)
 						if snd:
 							snd.play("learn" if o.c >= 3 else "wlevel", -9, pt_)
@@ -532,7 +532,8 @@ func take(it: Dictionary) -> bool:
 	if not P.put(H.bag, it):
 		if T - float(me.get("fullt", -9.0)) > 3.0: me["fullt"] = T; feed.emit("No room in your bag", Color("e06040"))
 		return false
-	H.found += 1; it["new"] = 1; feed.emit(it.n, D.RCOL[int(it.r)]); sfx("take", -4); got.emit(it); return true
+	H.found += 1; it["new"] = 1; if int(it.r) >= 3 or combat <= 1.0 and int(it.r) >= 2: feed.emit(it.n, D.RCOL[int(it.r)])
+	sfx("take", -4); got.emit(it); return true
 func open_chest(o: Dictionary) -> void:
 	if o.has("open"): return
 	o["open"] = 1; o.n = "chesto"; var p := Vector2(o.x, o.y); sfx("chest"); var l = L.lv_at(p); var good: bool = o.has("good")
@@ -565,6 +566,7 @@ func tasks(what: String, e: Dictionary) -> void:
 				if P.gain_xp(H, D.need(int(H.l)) * 0.5) > 0: levelup()
 func boss_down(_e: Dictionary) -> void:
 	if L.kind != "dun": return
+	L.set_meta("quiet", 1)
 	if L.deep > 0:
 		var best: bool = L.deep > int(H.get("deep", 0)); H["deep"] = maxi(int(H.get("deep", 0)), L.deep); H["dseed"] = R.randi() % 100000
 		banner.emit("Depth %d is quiet" % L.deep, "The deepest you have been." if best else "The way down is open.", Color("b890e8")); sfx("quest"); if snd: snd.music("hub")
@@ -577,6 +579,48 @@ func rules(dt: float) -> void: # what Helgrind asks of you tonight
 	if L.deep == 0 or me.hp <= 0.0: return
 	if L.mods.has("frost"): breath -= dt; if breath <= 0.0: breath = R.randf_range(3.6, 5.4); tele(me.p, 1.5, 1.15, D.dm_at(L.lvl) * 1.5, 3)
 var breath := 5.0
+const PORT := 300 # seconds between two ways home
+func port_left() -> int: return clampi(int(H.get("pt", 0)) - int(Time.get_unix_time_from_system()), 0, PORT)
+func in_camp() -> bool: return L.kind == "over" and me.p.distance_to(L.hub) < 12.5
+func portal() -> bool: # a tear in the air beside you. a breath later you are home
+	if paused or me.hp <= 0.0 or port_t >= 0.0: return false
+	if in_camp(): feed.emit("You are already in camp", Color("f0c860")); sfx("denied", -4); return false
+	if port_left() > 0: feed.emit("Portal ready in %d:%02d" % [port_left() / 60, port_left() % 60], Color("f0c860")); sfx("denied", -4); return false
+	port_t = 0.0; gates.append({"p": beside(me.p, 1.3), "o": 0.0, "v": 2.6}); sfx("holy", -4); fx(15, 4, gates[-1].p, 90, 45, 1.0, 0, 1.0, 0); buzz(12); return true
+func beside(p: Vector2, r: float) -> Vector2: # a free spot next to you, up the screen first so it never hides you
+	for k in [r, r * 1.5, r * 0.7]: for a in 12: var q: Vector2 = p + Vector2(-1, -1).normalized().rotated((a + 1) / 2 * (0.52 if a % 2 else -0.52)) * k; if L.clear(q, 0.4): return q
+	return p
+func doorway(dt: float) -> void:
+	for i in range(gates.size() - 1, -1, -1):
+		var g: Dictionary = gates[i]; g.o = clampf(g.o + dt * g.v, 0.0, 1.0); if g.v < 0.0 and g.o <= 0.0: gates.remove_at(i)
+		elif R.randf() < dt * 7.0: part(g.p + Vector2.from_angle(R.randf() * TAU) * 0.4, Vector2.ZERO, R.randf_range(6, 60), R.randf_range(8, 26), 0.8, D.ECOL[4], 2)
+	if port_t < 0.0: return
+	port_t += dt
+	if me.hp <= 0.0:
+		port_t = -1.0
+		if gates.size(): gates[-1].v = -3.0
+	elif port_t >= 0.9:
+		port_t = -1.0; go_home()
+func go_home() -> void:
+	H["pt"] = int(Time.get_unix_time_from_system()) + PORT; var f := {"p": me.p, "lv": L, "loot": loot.duplicate()}
+	if L.kind == "over": gates.clear(); jump_to(L.start); home_from = f
+	else:
+		for k in L.packs: # whoever is still standing will still be standing
+			if not k.get("up", false): continue
+			var n := 0; for m in mobs.values(): if m.pack == k and m.hp > 0.0: n += 1
+			k["up"] = false; k["was"] = 0; k["n"] = 0; k["left"] = n; k.t = 0.0 if n else 1e9
+		if ui: ui.m.port_home(f)
+	var q := beside(me.p, 2.0); for r in 40: var c: Vector2 = me.p + Vector2.from_angle(r * 2.4) * (1.9 + r * 0.05); if L.clear(c, 0.5) and not L.objs.any(func(o): return Vector2(o.x, o.y).distance_to(c) < 1.9) and not L.props.any(func(o): return Vector2(o[0], o[1]).distance_to(c) < 1.0): q = c; break
+	L.objs.append({"k": "back", "x": q.x, "y": q.y, "n": ""}); gates.append({"p": q, "o": 0.2, "v": 2.6}); P.save(); sfx("holy", -6)
+func go_back() -> void: # the same tear, the other way, once
+	if home_from.is_empty() or paused or me.hp <= 0.0: return
+	var f := home_from; home_from = {}; L.objs = L.objs.filter(func(o): return o.k != "back"); near = null
+	if f.lv == L: gates.clear(); jump_to(f.p)
+	elif ui: ui.m.port_back(f); loot = f.loot
+	me.inv = 2.0; gates.append({"p": beside(me.p, 1.3), "o": 1.0, "v": -1.4}); sfx("holy", -6)
+func jump_to(p: Vector2) -> void: # inside one country nobody has to load anything
+	me.p = p; me.mv = Vector2.ZERO; me.roll = 0.0; me.inv = maxf(me.inv, 1.0); camf = iso(p) - vs / 2.0; flow_c = Vector2i(-1, -1); near = null; for c in pets: c.p = p
+	for a in [shots, teles]: a.clear()
 func packs(dt: float) -> void:
 	for k in L.packs:
 		if k.t > 0.0: k.t -= dt; continue
@@ -1099,7 +1143,7 @@ func companions(dt: float) -> void:
 		c.mv = v != Vector2.ZERO; if c.mv: c.p = L.slide(c.p, v * dt, 0.25); c.dir = dirof(v)
 # ------------------------------------------------------------ show
 func sfx(n: String, db := 0.0, p = null, pitch := 0.0) -> void: if snd: snd.play(n, db, pitch, iso(p) - iso(me.p) if p != null else null)
-var bar_id := -1; var bar_t := -9.0; var voxt := {}; var beat := 0.0; var hearth_t := 0.0; var evade_t := -9.0
+var gates: Array = []; var home_from := {}; var port_t := -1.0; var bar_id := -1; var bar_t := -9.0; var voxt := {}; var beat := 0.0; var hearth_t := 0.0; var evade_t := -9.0
 func vox(m: Mob, k: String, db: float) -> void: throat(m.t, m.boss, m.el, m.p, k, db)
 func throat(mt: int, mb: int, me_: String, mp: Vector2, k: String, db: float) -> void: # they are dead, not silent
 	var key := k + str(mt if mb < 0 else 100 + mb); if T - float(voxt.get(k, -9.0)) < (0.10 if k == "d" else 0.22) or T - float(voxt.get(key, -9.0)) < (0.16 if k == "d" else 0.7): return
@@ -1275,6 +1319,7 @@ func lit_list() -> Array:
 	litt = T; litc = []; var c := cam + vs / 2; var o: Array = []
 	for i in vis(): var p: Array = L.props[i]; if p[4] > 0.0: var q := iso(Vector2(p[0], p[1])); o.append([q - Vector2(0, 14), 250.0 if p[2] != "campfire" else 380.0, 0.85 * p[4], Color(1.0, 0.70, 0.42)])
 	if L.kind == "dun": for w in torches(): o.append([w, 200.0, 0.75, Color(1.0, 0.69, 0.40)])
+	for g in gates: var q := iso(g.p); o.append([q - Vector2(0, 34), 190.0 * float(g.o), 0.85, Color(0.45, 0.62, 1.0)])
 	for b in L.objs: if b.k in ["rune", "gate", "exit", "deeper"] and not b.has("gone"): var q := iso(Vector2(b.x, b.y)); if absf(q.x - c.x) < vs.x and absf(q.y - c.y) < vs.y: o.append([q - Vector2(0, 14), 120.0, 0.5, Color(0.45, 0.7, 1.0)])
 	o.sort_custom(func(x, y): return x[0].distance_squared_to(c) < y[0].distance_squared_to(c)); litc = o.slice(0, 16); return litc
 func torches() -> Array:
@@ -1489,6 +1534,7 @@ func stand(K: Array) -> void: # airborne magic, sorted in with the bodies
 		var p: Array = L.props[i]; if p[2] != "brazier" and p[2] != "campfire": continue
 		var s := iso(Vector2(p[0], p[1])); if on(s - cam): K.append([s.y + 0.5, 21, p, s - cam])
 	for z in zones: if z.k in ["whirl", "venom", "ice"]: var s := iso(z.p); K.append([s.y - 2.0 if z.k == "whirl" else s.y + z.r * 12.0, 22, z, s - cam]); if z.k == "whirl": K.append([s.y + z.r * 14.0, 27, z, s - cam])
+	for g in gates: var s := iso(g.p); K.append([s.y, 29, g, s - cam])
 	for o in orbit: var s := iso(o.p); K.append([s.y, 23, o, s - cam])
 	for x in shots: var s := iso(x.p); K.append([s.y, 24, x, s - cam])
 	for m in mobs.values(): if m.ward > 0.0: var s := iso(m.p); K.append([s.y + 0.5, 25, m, s - cam])
@@ -1496,6 +1542,7 @@ func stand(K: Array) -> void: # airborne magic, sorted in with the bodies
 func stand_draw(ci: Node2D, k: int, o, q: Vector2) -> void:
 	match k:
 		20: fxdraw(ci, o)
+		29: q8(ci, 22, 4, Rect2(q.x - 30, q.y - 88, 60, 94), o.o, 0.0, 1.0)
 		21:
 			if o[2] == "brazier": q8(ci, 9, 2, Rect2(q.x - 11, q.y - 50, 22, 32), 0.2, fmod(o[0] * 0.37, 1.0), 1.15)
 			else: q8(ci, 9, 2, Rect2(q.x - 24, q.y - 66, 48, 68), 0.2, 0.3, 1.2); q8(ci, 0, 2, Rect2(q.x - 70, q.y - 90, 140, 140), 0, 0, 0.35)

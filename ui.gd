@@ -4,7 +4,7 @@ var w: World; var m; var u := 3.0; var V := Vector2(956, 440); var A := {}
 var ft: Font; var fs: Font; var fb: Font
 var scr := "title"; var sel = null; var sel_from := ""; var page := 0; var scroll := 0.0; var sc_v := 0.0; var node := [0, 0]; var pick := "warrior"; var stock: Array = []; var stock_l := -1; var won = null; var won_t := 9.0; var confirm := ""; var t := 0.0; var opened := 0.0
 var touch := {}; var taps: Array = []; var downs: Array = []; var hot: Array = []; var hot2: Array = []; var stick_id := -1; var stick_o := Vector2.ZERO; var stick_p := Vector2.ZERO; var drag := 0.0
-var bans: Array = []; var feeds: Array = []; var orbs: Array = []; var mapimg: Image; var maptex: ImageTexture; var mapt := 0.0; var hurtv := 0.0; var pulse := {}; var fade := 1.0; var safe := 0.0; var keys := {}; var streak_f := 0.0; var streak_s := ""; var foe_shown := false; var holdb := 0.0; var rsel := -1; var burst := 0.0; var trade := {}; var ask := {}; var who := -1; var shown_hp := 1.0; var shown_fu := 0.0
+var col_y := 60.0; var eqr := Rect2(); var bans: Array = []; var feeds: Array = []; var orbs: Array = []; var mapimg: Image; var maptex: ImageTexture; var mapt := 0.0; var hurtv := 0.0; var pulse := {}; var fade := 1.0; var safe := 0.0; var keys := {}; var streak_f := 0.0; var streak_s := ""; var foe_shown := false; var holdb := 0.0; var rsel := -1; var burst := 0.0; var trade := {}; var ask := {}; var who := -1; var shown_hp := 1.0; var shown_fu := 0.0
 const EMO := ["", "Well met!", "Help me!", "Thank you", "Follow me", "Loot here", "Ha ha ha!"]
 const INK := Color("d8ccb4"); const DIM := Color("b9af96"); const GOLD := Color("e0b860"); const RED := Color("e04a30")
 func _ready() -> void:
@@ -188,25 +188,33 @@ func world_text() -> void:
 	var seeds := used.size()
 	for o in w.loot: if o.land and (o.it.size() or o.c >= 3) and (o.p as Vector2).distance_to(w.me.p) < 15: names.append(o)
 	names.sort_custom(func(a, b): return (int(a.it.get("r", 2)) if a.it.size() else 2) > (int(b.it.get("r", 2)) if b.it.size() else 2))
-	for o in names.slice(0, 22): # the names on the ground are half the fun
-		var it_: bool = o.it.size() > 0; var r := int(o.it.r) if it_ else 2; var z := [9.5, 10.5, 12.0, 14.5, 16.5][r] as float; var nm: String = o.it.n if it_ else P.CNAME[o.c]; var col: Color = D.RCOL[r] if it_ else D.ECOL[P.CEL[o.c]].lightened(0.2)
-		if busy and it_ and r <= 1 and not o.up: continue # the fight first
-		if it_ and (o.get("want", false) or (r == 0 and not o.up and (o.p as Vector2).distance_to(w.me.p) > 5.0)): continue
-		var s: Vector2 = World.iso(o.p) - w.camf + Vector2(0, -26 - (22 if r > 2 else 0)); if s.x < -60 or s.y < 0 or s.x > V.x + 60 or s.y > V.y: continue
-		var ww := fb.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, int(z * u)).x / u * 1.04 + (56.0 if o.up else 0.0); var b := Rect2(s.x - ww / 2 - 5, s.y - z, ww + 10, z + 5)
-		for k in 14:
-			var hit := false
-			for q in used: if (q as Rect2).intersects(b): hit = true; b.position.y = q.position.y - b.size.y - 1; break
-			if not hit: break
-		o["lb"] = b
+	used.append(Rect2(0, 0, 214 + safe, col_y + 6)); used.append(Rect2(V.x - 236 - safe, 0, 236 + safe, 146)); used.append(Rect2(V.x / 2 - 178, V.y - 104, 356, 104)); used.append(Rect2(V.x - 244 - safe, V.y - 232, 244 + safe, 232)) # what the screen needs for itself
+	if bans.size(): used.append(Rect2(V.x / 2 - 190, 54, 380, 60)) # a great name is being read out up there
+	var shown := 0; var most := 3 if busy else 8
+	for o in names: # flat, solid, and only what matters: what it is, and whether it beats yours
+		if shown >= most: break
+		var it_: bool = o.it.size() > 0; var r := int(o.it.r) if it_ else 2; var nm: String = o.it.n if it_ else P.CNAME[o.c]; var col: Color = D.RCOL[r] if it_ else D.ECOL[P.CEL[o.c]].lightened(0.2)
+		if it_ and (o.get("want", false) or (r <= 1 and not o.up and (busy or r == 0 or (o.p as Vector2).distance_to(w.me.p) > 5.0)) or (busy and r == 2 and not o.up)): continue
+		var s: Vector2 = World.iso(o.p) - w.camf; if s.x < -20 or s.y < 0 or s.x > V.x + 20 or s.y > V.y: continue
+		var pc := ("+%d%%" % mini(999, roundi(o.pct)) if o.pct >= 1.0 else "new") if o.up else ""; var w1 := fb.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, int(13.0 * u)).x / u; var w2 := (fb.get_string_size(pc, HORIZONTAL_ALIGNMENT_LEFT, -1, int(13.0 * u)).x / u + 20.0) if o.up else 0.0; var sz := Vector2(w1 + w2 + 15.0, 19.0); var b := Rect2(); var ok := false
+		for k in 9: # under it, over it, beside it, then a little further
+			b = Rect2(s + [Vector2(-sz.x / 2, 9), Vector2(-sz.x / 2, -46), Vector2(18, -16), Vector2(-sz.x - 18, -16), Vector2(-sz.x / 2, 30), Vector2(-sz.x / 2, -67), Vector2(-sz.x / 2, 51), Vector2(-sz.x / 2, -88), Vector2(-sz.x / 2, 72)][k], sz); if b.position.x < 4 or b.end.x > V.x - 4 or b.position.y < 2: continue
+			ok = true
+			for q in used: if (q as Rect2).intersects(b.grow(1.0)): ok = false; break
+			if ok: break
+		if not ok: continue # no room for a clear name is no name. the thing itself can still be tapped
+		o["lb"] = b; shown += 1; used.append(b)
 		if it_:
 			for q in taps.size(): # a quick tap on the name and it is yours
-				if b.grow(8).has_point(taps[q]) and not hot2.any(func(h): return (h as Rect2).has_point(taps[q])): taps.remove_at(q); o["want"] = true; w.sfx("tick", -6); break
-			if int(w.H.found) < 3 and used.size() == seeds and w.combat <= 0.0: tx(Vector2(b.get_center().x, b.end.y + 14), "Tap to pick up", 13, Color("ffe8b0"), 1, fs)
-		used.append(b); var fa := 1.0; box(b, Color(0.02, 0.015, 0.01, 0.80 * fa * fa)); if r >= 3: draw_rect(R4(b), Color(col.r, col.g, col.b, 0.55 + 0.35 * sin(t * 4.0)), false, u)
-		tx(Vector2(b.position.x + 5, b.end.y - 5), nm, z, col)
-		if o.up: # better than what you wear, and by how much
-			var up_ := Vector2(b.end.x - 40, b.get_center().y); arrow(up_, 5.0, UPC); tx(up_ + Vector2(7, 4.5), "%d%%" % mini(999, roundi(o.pct)) if o.pct >= 1.0 else "new", 11, UPC); draw_rect(R4(b), Color(UPC.r, UPC.g, UPC.b, 0.55 + 0.35 * sin(t * 5.0)), false, 1.4 * u); arrow(Vector2(b.get_center().x, b.position.y - 9 - absf(sin(t * 4.0)) * 4.0), 7.0, UPC)
+				if b.grow(9).has_point(taps[q]) and not hot2.any(func(h): return (h as Rect2).has_point(taps[q])): taps.remove_at(q); o["want"] = true; w.sfx("tick", -6); break
+			if int(w.H.found) < 3 and shown == 1 and not busy: tx(Vector2(b.get_center().x, b.end.y + 14), "Tap to pick up", 13, Color("ffe8b0"), 1, fs)
+		slate(b, col); tx(Vector2(b.position.x + 8, b.end.y - 5), nm, 13.0 / 1.10, col)
+		if o.up: arrow(Vector2(b.end.x - w2 + 9, b.get_center().y), 4.5, UPC); tx(Vector2(b.end.x - w2 + 17, b.end.y - 5), pc, 13.0 / 1.10, UPC)
+	for o in w.loot: # or tap the thing where it lies
+		if taps.is_empty(): break
+		if not o.land or o.it.is_empty() or o.get("want", false): continue
+		var s: Vector2 = World.iso(o.p) - w.camf - Vector2(0, 8)
+		for q in taps.size(): if Rect2(s - Vector2(19, 19), Vector2(38, 38)).has_point(taps[q]) and not hot2.any(func(h): return (h as Rect2).has_point(taps[q])): taps.remove_at(q); o["want"] = true; w.sfx("tick", -6); break
 	for x in w.texts:
 		var k: float = x.t; var z := 12.5; var c: Color = x.c
 		if x.b == 2: z = 19.0 * (1.0 + 0.9 * maxf(0.0, 0.14 - k) / 0.14)
@@ -218,10 +226,12 @@ func world_text() -> void:
 		if o.et > 0.0: var ww := fb.get_string_size(EMO[o.e], HORIZONTAL_ALIGNMENT_LEFT, -1, int(11 * u)).x / u; nine("btn", Rect2(s.x - ww / 2 - 10, s.y - 34, ww + 20, 20), 9); tx(s - Vector2(0, 20), EMO[o.e], 11, INK, 1)
 	for o in w.L.objs:
 		if o.has("gone"): continue
-		var nm: String = {"elder": w.L.def.get("who", ""), "smith": "Merchant", "gamb": "Gambler", "stash": "Stash", "flag": "Party", "gate": "Waygate", "exit": "Way Out", "deeper": "Way Down"}.get(o.k, ""); if nm == "" and o.k == "door": nm = w.L.def["dun" if o.to == 1 else "dun2"].n
+		var nm: String = {"elder": w.L.def.get("who", ""), "smith": "Merchant", "gamb": "Gambler", "stash": "Stash", "flag": "Party", "gate": "Waygate", "exit": "Way Out", "deeper": "Way Down", "back": "Portal"}.get(o.k, ""); if nm == "" and o.k == "door": nm = w.L.def["dun" if o.to == 1 else "dun2"].n
 		if nm == "": continue
-		var s: Vector2 = World.iso(Vector2(o.x, o.y)) - w.camf - Vector2(0, {"flag": 92, "stash": 36, "gate": 44, "exit": 44, "deeper": 44, "door": 78}.get(o.k, 64)); if s.x > -40 and s.x < V.x + 40 and s.y > 0 and Vector2(o.x, o.y).distance_to(w.me.p) < 9 and not (s.x > V.x - 214 and s.y < 158) and not (s.x < 190 and s.y < 90): plate(s, nm, 12.5); tx(s, nm, 12.5, GOLD, 1, fs)
+		var s: Vector2 = World.iso(Vector2(o.x, o.y)) - w.camf - Vector2(0, {"flag": 92, "stash": 36, "gate": 44, "exit": 44, "deeper": 44, "door": 78, "back": 96}.get(o.k, 64)); if s.x > -40 and s.x < V.x + 40 and s.y > 0 and Vector2(o.x, o.y).distance_to(w.me.p) < 9 and not (s.x > V.x - 214 and s.y < 158) and not (s.x < 190 and s.y < 90): plate(s, nm, 12.5); tx(s, nm, 12.5, GOLD, 1, fs)
 		if o.k == "elder" and (ready_turn() or int(w.H.area) == w.L.area and w.H.tasks.get(str(w.L.area), {}).is_empty()): tx(s - Vector2(0, 15 + sin(t * 4) * 2), "!", 24, Color("ffd040"), 1, ft)
+func slate(r: Rect2, c: Color, a := 1.0) -> void: # one flat dark piece and a thin edge of colour. nothing shows through it
+	box(r, Color(0.047, 0.043, 0.040, a)); box(Rect2(r.position, Vector2(2.5, r.size.y)), Color(c.r, c.g, c.b, a))
 func plate(s: Vector2, nm: String, z: float) -> void: # a little dark behind a name, so it reads on snow and on fire
 	var ww := fs.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, int(z * u)).x / u + 44.0; soft(Rect2(s.x - ww / 2, s.y - z - 10, ww, z + 24), 0.72)
 func glyph(n: String, c: Vector2, s: float, col := Color.WHITE) -> void: im(n, c, s, col)
@@ -261,20 +271,27 @@ func hud() -> void:
 		if down(rr): pressed[s] = 1.0; w.cast(s); if OS.has_feature("mobile"): Input.vibrate_handheld(14)
 	var use_r := Rect2(V.x - 158 - safe, 152, 146, 38) # beside the map, off the field
 	if w.near and w.near.k != "chest":
-		var s: String = {"elder": "Speak", "smith": "Trade", "gamb": "Gamble", "stash": "Stash", "flag": "Party", "gate": "Travel", "door": "Enter", "exit": "Leave", "deeper": "Go deeper"}.get(w.near.k, "Use"); nine("btng", use_r, 9, Color.WHITE.lerp(Color(1.3, 1.2, 1.0), 0.5 + 0.5 * sin(t * 5))); tx(use_r.get_center() + Vector2(0, 6), s, 17, INK, 1, fs); if down(use_r.grow(4)): use(); return
+		var s: String = {"elder": "Speak", "smith": "Trade", "gamb": "Gamble", "stash": "Stash", "flag": "Party", "gate": "Travel", "door": "Enter", "exit": "Leave", "deeper": "Go deeper", "back": "Go back"}.get(w.near.k, "Use"); nine("btng", use_r, 9, Color.WHITE.lerp(Color(1.3, 1.2, 1.0), 0.5 + 0.5 * sin(t * 5))); tx(use_r.get_center() + Vector2(0, 6), s, 17, INK, 1, fs); if down(use_r.grow(4)): use(); return
 	# runestones want a hand laid on them
 	for o in w.L.objs: if o.k == "rune" and not o.has("gone") and Vector2(o.x, o.y).distance_to(w.me.p) < 1.7: var r := use_r; nine("btng", r, 9); tx(r.get_center() + Vector2(0, 6), "Break", 18, INK, 1, fs); if down(r.grow(4)): w.quest_rune(o); break
 	# menu row
 	var x := V.x - 46 - safe; var bn := 0
-	for e in [["i_bag", "bag"], ["i_tree", "tree"], ["i_quest", "log"], ["i_map", "menu"]]:
+	for e in [["i_bag", "bag"], ["i_tree", "tree"], ["i_quest", "log"], ["i_map", "menu"], ["i_portal", "port"]]:
 		var r := Rect2(x - 46 * bn, 6, 42, 42); nine("slot", r, 6); glyph(e[0], r.get_center(), 0.62); bn += 1
 		if e[1] == "tree" and H.sp > 0: tx(r.position + Vector2(33, 15), str(int(H.sp)), 14, Color("ffd040"), 1, fs)
 		if e[1] == "bag": for it in H.bag: if it.has("new"): draw_circle((r.position + Vector2(35, 8)) * u, 3.5 * u, RED); break
+		if e[1] == "port": # home, once every five minutes
+			var pl: int = w.port_left(); var home: bool = w.in_camp()
+			if pl > 0 or home: box(r.grow(-3), Color(0.03, 0.028, 0.025, 0.78))
+			if pl > 0: tx(r.get_center() + Vector2(0, 5), "%d:%02d" % [pl / 60, pl % 60], 13, INK, 1, fb)
+			if tap(r): if w.L.kind == "over" or pl > 0 or m.can_lead(): w.portal()
+			continue
 		if tap(r): open(e[1]); return
-	if H.sp > 0 and H.bar.is_empty(): tx(Vector2(V.x - 196 - safe, 32), "Learn your first ability", 15, Color("ffe8b0").lerp(GOLD, 0.5 + 0.5 * sin(t * 5.0)), 2, fs)
-	offer(); people(); minimap(Rect2(V.x - 156 - safe, 56, 146, 84)); tracker(Vector2(10 + safe, 18)); boss_bar(); banners()
-	var y := 0.0
-	if w.net: for id in w.net.mates: var o: Dictionary = w.net.mates[id]; var q := Vector2(12 + safe, 150 + y); tx(q, "%s  %d" % [o.n, int(o.l)], 11, INK); box(Rect2(q + Vector2(0, 3), Vector2(96, 5)), Color("120c0a")); box(Rect2(q + Vector2(0, 3), Vector2(96 * clampf(o.hp / maxf(o.mhp, 1), 0, 1), 5)), Color("a8241c")); y += 26
+	if H.sp > 0 and H.bar.is_empty(): tx(Vector2(V.x - 242 - safe, 32), "Learn your first ability", 15, Color("ffe8b0").lerp(GOLD, 0.5 + 0.5 * sin(t * 5.0)), 2, fs)
+	people(); minimap(Rect2(V.x - 156 - safe, 56, 146, 84)); tracker(Vector2(10 + safe, 18)); boss_bar(); banners()
+	var y := 0.0; var my := col_y + 16.0
+	if w.net: for id in w.net.mates: var o: Dictionary = w.net.mates[id]; var q := Vector2(12 + safe, my + y); col_y = q.y + 9.0; tx(q, "%s  %d" % [o.n, int(o.l)], 11, INK); box(Rect2(q + Vector2(0, 3), Vector2(96, 5)), Color("120c0a")); box(Rect2(q + Vector2(0, 3), Vector2(96 * clampf(o.hp / maxf(o.mhp, 1), 0, 1), 5)), Color("a8241c")); y += 26
+	offer()
 	streak_f = maxf(0.0, streak_f - dt); if streak_f > 0.0: tx(Vector2(V.x - 206 - safe, 122), streak_s, 16 + 7 * maxf(0.0, streak_f - 1.7), Color(0.9, 0.35, 0.2, minf(streak_f, 1.0)), 1, ft, 140)
 	if w.streak >= 5: var z := 22.0 + minf(w.streak, 100) * 0.10 + 5.0 * maxf(0, w.streak_t - 3.0) * 5.0; tx(Vector2(V.x - 206 - safe, 78), str(w.streak), z, Color("ffd890").lerp(RED, minf(w.streak / 60.0, 1.0)), 1, fb); tx(Vector2(V.x - 206 - safe, 92), "kills", 15, DIM, 1, fs); box(Rect2(V.x - 236 - safe, 97, 60 * clampf(w.streak_t / 3.2, 0, 1), 2), RED)
 	if stick_id >= 0: draw_arc(stick_o * u, 40 * u, 0, TAU, 40, Color(0.85, 0.75, 0.55, 0.22), 2 * u); draw_circle((stick_o + (stick_p - stick_o).limit_length(40)) * u, 17 * u, Color(0.85, 0.75, 0.55, 0.28))
@@ -303,6 +320,7 @@ func use() -> void:
 		"door": m.go_dungeon(w.near.to)
 		"exit": m.go_area(w.L.area, w.L.deep == 0)
 		"deeper": m.go_deep(w.L.deep + 1)
+		"back": w.go_back()
 func boss_bar() -> void: # what you are facing: the boss, or the nearest champion
 	var b = null; var bd := 9.0
 	for q in w.mobs.values():
@@ -310,7 +328,7 @@ func boss_bar() -> void: # what you are facing: the boss, or the nearest champio
 		if q.nm != "" and q.p.distance_to(w.me.p) < bd: bd = q.p.distance_to(w.me.p); b = q
 	foe_shown = b != null
 	if b == null: return
-	var hw := 150.0 if b.boss >= 0 else 96.0; var cx := V.x / 2; for i in 6: box(Rect2(cx - hw * (1.0 - i * 0.09), 2, hw * 2.0 * (1.0 - i * 0.09), 24), Color(0.02, 0.015, 0.01, 0.13))
+	var hw := minf(150.0, V.x / 2.0 - 240.0 - safe) if b.boss >= 0 else 96.0; var cx := V.x / 2; for i in 6: box(Rect2(cx - hw * (1.0 - i * 0.09), 2, hw * 2.0 * (1.0 - i * 0.09), 24), Color(0.02, 0.015, 0.01, 0.13))
 	tx(Vector2(cx, 20 if b.boss >= 0 else 17), b.d().n if b.boss >= 0 else b.nm, 16 if b.boss >= 0 else 14, Color("e8c890") if b.boss >= 0 else Color("e8b04a"), 1, fs); nine("slotg", Rect2(cx - hw - 5, 26, hw * 2 + 10, 17), 6); var k: float = clampf(b.hp / b.mhp, 0, 1); box(Rect2(cx - hw, 31, hw * 2, 7), Color("100806")); box(Rect2(cx - hw, 31, hw * 2 * k, 7), Color("9a1a12")); box(Rect2(cx - hw, 31, hw * 2 * k, 2), Color("d84a38"))
 	if b.boss < 0 and b.el != "": tx(Vector2(cx, 55), "%s %s" % [D.ELITE[b.el][0], D.MOB[b.t].n], 10.5, D.ECOL[D.ELITE[b.el][1]].lightened(0.3), 1)
 func banners() -> void:
@@ -323,21 +341,24 @@ func banners() -> void:
 	if D.BOSSES.any(func(q): return q.say == b[0]) or (foe_shown and b[1] != "" and D.BOSSES.any(func(q): return q.say == b[1])): z *= 0.66; y = 66.0; c = Color(INK.r, INK.g, INK.b, a) # he speaks from under his own name
 	var bw := minf(V.x * 0.62, (b[0] as String).length() * z * 0.60 + 170.0); soft(Rect2(V.x / 2 - bw / 2, y - 40, bw, 74 if b[1] != "" else 56), a * (0.80 if w.L and w.L.area == 2 else 0.50)) # gold does not read on snow
 	tx(Vector2(V.x / 2, y), b[0], z, c, 1, ft, V.x * 0.62); if b[1] != "": tx(Vector2(V.x / 2, y + 17), b[1], 13, Color(INK.r, INK.g, INK.b, a), 1, null, V.x * 0.7)
-func feedlist() -> void:
-	var y := V.y - 74.0
-	for i in range(feeds.size() - 1, -1, -1): var f: Array = feeds[i]; var c: Color = f[1]; c.a = clampf(4.0 - f[2], 0, 1); tx(Vector2(12 + safe, y), f[0], 11.5, c); y -= 14
+func feedlist() -> void: # the last few things worth telling you, in the same place, just as plain
+	for i in range(feeds.size() - 1, maxi(-1, feeds.size() - 4), -1):
+		var f: Array = feeds[i]; if f[2] > 2.8 or eqr.size.x > 0.0 and toast.size() and f[0] == toast.it.n: continue # the card already says it
+		var ww := fb.get_string_size(f[0], HORIZONTAL_ALIGNMENT_LEFT, -1, int(13.0 * u)).x / u + 16.0; var b := Rect2(10 + safe, col_y + 5, minf(ww, V.x * 0.5), 20); col_y = b.end.y; slate(b, f[1]); tx(Vector2(b.position.x + 8, b.end.y - 5.5), f[0], 13.0 / 1.10, f[1], 0, null, b.size.x - 12)
 func tracker(p: Vector2) -> void:
+	col_y = p.y + 17.0
 	soft(Rect2(-230, -70, 470 + p.x, 170), 0.86 if w.L.area == 2 and w.L.kind == "over" else 0.50) # a little dusk behind the words, for the bright countries
 	var H: Dictionary = w.H; var L: Level = w.L; tx(p, L.def.n if L.kind == "dun" else L.def.zones[L.zone_at(w.me.p)], 14, GOLD, 0, fs); tx(p + Vector2(0, 13), "Level %d" % L.lv_at(w.me.p) + ("" if L.kind == "dun" else ",  " + L.def.n), 10.5, DIM); var y := p.y + 30; var tk: Dictionary = H.tasks.get(str(L.area), {}); var n := 0
-	if L.deep > 0: for q in L.mods: tx(Vector2(p.x, y), D.DEEP[q][0], 12, Color("ff9a70")); y += 14
+	if L.deep > 0: for q in L.mods: tx(Vector2(p.x, y), D.DEEP[q][0], 12, Color("ff9a70")); col_y = y + 4.0; y += 14
 	if L.deep > 0: return
-	if done_n(L.area) >= D.NEEDT and L.area == int(H.area): 
+	if done_n(L.area) >= D.NEEDT and L.area == int(H.area):
+		col_y = y + 4.0
 		if not H.has("bd%d_%d" % [L.area, int(H.tier)]): tx(Vector2(p.x, y), "Dungeon: %s" % D.AREAS[L.area].dun.n, 11.5, INK); return
 		tx(Vector2(p.x, y), "Return to %s" % D.AREAS[L.area].who, 11.5, Color("ffd040")); return
 	for k in tk:
 		var i := int(k); var d: Array = D.TASKS[L.area][i]; if tk[k] < 0 or tk[k] >= d[2]: continue
-		var c := INK.lerp(Color("ffd040"), pulse.get(i, 0.0)); tx(Vector2(p.x, y), "%s  %d/%d" % [d[3], int(tk[k]), d[2]], 11.5, c, 0, null, 210); y += 14; n += 1
-	if n == 0 and L.area == int(H.area) and L.kind == "over": tx(Vector2(p.x, y), "Speak to %s" % L.def.who, 11.5, Color("ffd040"))
+		var c := INK.lerp(Color("ffd040"), pulse.get(i, 0.0)); tx(Vector2(p.x, y), "%s  %d/%d" % [d[3], int(tk[k]), d[2]], 11.5, c, 0, null, 210); col_y = y + 4.0; y += 14; n += 1
+	if n == 0 and L.area == int(H.area) and L.kind == "over": col_y = y + 4.0; tx(Vector2(p.x, y), "Speak to %s" % L.def.who, 11.5, Color("ffd040"))
 # ------------------------------------------------------------ map
 func newmap() -> void: mapimg = Image.create(w.L.W, w.L.H, false, Image.FORMAT_RGBA8); maptex = ImageTexture.create_from_image(mapimg); mapt = 0.0; fade = 1.0; bans.clear(); bans.append([w.L.def.n, ("Level %d" % (w.L.lvl)) if w.L.kind == "dun" else "Levels %d to %d" % [w.L.def.lv[0] + w.L.tier * 38, w.L.def.lv[1] + w.L.tier * 38], GOLD, 0.0])
 func chart() -> void:
@@ -385,14 +406,16 @@ func found(it: Dictionary) -> void: # you picked up something better: offer it, 
 func short(c: Dictionary) -> String:
 	var l: Array = []; for e in [["damage", c.dmg], ["life", c.life], ["armor", c.arm]]: if absf(e[1]) >= 1.0: l.append("%s%d%% %s" % ["+" if e[1] > 0 else "", roundi(e[1]), e[0]])
 	return ",  ".join(PackedStringArray(l)) if l.size() else str(c.rows[0][0]) if c.rows.size() else ""
-func offer() -> void:
-	if toast.is_empty(): return
-	toast.t -= get_process_delta_time(); var it: Dictionary = toast.it
-	if toast.t <= 0.0 or not w.H.bag.any(func(q): return q.id == it.id): toast = {}; return
-	var c := vs(it); var mt: bool = (c.cur as Dictionary).is_empty(); var r := Rect2(12 + safe, V.y * 0.36, 300, 70); var a := minf(1.0, toast.t * 2.0); var rc: Color = D.RCOL[int(it.r)]
-	box(r, Color(0.03, 0.028, 0.025, 0.86 * a)); draw_rect(R4(r), Color(UPC.r, UPC.g, UPC.b, 0.8 * a), false, 1.6 * u); box(Rect2(r.position.x, r.end.y - 3, r.size.x * toast.t / 7.0, 3), Color(UPC.r, UPC.g, UPC.b, 0.7 * a)); im(P.icon(it), r.position + Vector2(28, 34), 1.0, Color(1.2, 1.15, 1.1, a))
-	tx(r.position + Vector2(56, 21), it.n, 14, Color(rc.r, rc.g, rc.b, a), 0, fs, 154); arrow(r.position + Vector2(62, 35), 5.0, Color(UPC.r, UPC.g, UPC.b, a)); tx(r.position + Vector2(72, 40), "Empty slot" if mt else "%d%% better" % roundi(c.pct), 15, Color(UPC.r, UPC.g, UPC.b, a), 0, null, 140); tx(r.position + Vector2(56, 58), short(c), 11.5, Color(INK.r, INK.g, INK.b, a), 0, null, 156)
-	if btn(Rect2(r.end.x - 82, r.position.y + 10, 74, 48), "Equip", true, "btng", 16.0): toast = {}; equip(it); w.buzz(18)
+func offer() -> void: # under the tasks, off the field, and never in the middle of a fight
+	eqr = Rect2(); if toast.is_empty(): return
+	var it: Dictionary = toast.it
+	if not w.H.bag.any(func(q): return q.id == it.id): toast = {}; return
+	if w.combat > 1.0: return # it waits. the bag is marked meanwhile
+	toast.t -= get_process_delta_time(); if toast.t <= 0.0: toast = {}; return
+	var c := vs(it); var mt: bool = (c.cur as Dictionary).is_empty(); var rc: Color = D.RCOL[int(it.r)]; var r := Rect2(10 + safe, col_y + 6, 232, 42); col_y = r.end.y
+	slate(r, rc); var e = A.get(P.icon(it)); if e: im(P.icon(it), r.position + Vector2(23, 21), minf(1.0, 32.0 / maxf(e[1].size.x, e[1].size.y)), Color(1.2, 1.15, 1.1))
+	tx(r.position + Vector2(44, 18), it.n, 12.4, rc, 0, null, 124); arrow(r.position + Vector2(49, 30), 4.5, UPC); tx(r.position + Vector2(58, 35), "Empty slot" if mt else "%d%% better" % roundi(c.pct), 12.4, UPC, 0, null, 112)
+	var b := Rect2(r.end.x - 62, r.position.y, 62, r.size.y); eqr = b; box(b, Color("8a5a22") if not held(b) else Color("6a4418")); tx(b.get_center() + Vector2(0, 5), "Equip", 15, Color("fff0d0"), 1, fs); if tap(b.grow(5)): w.sfx("tick", -6); toast = {}; equip(it); w.buzz(18)
 func card(r: Rect2, it: Dictionary, cmp := true) -> float:
 	var c: Color = D.RCOL[int(it.r)]; box(r, Color(0.02, 0.016, 0.014, 0.72)); draw_rect(R4(r), c.darkened(0.45), false, u); var x := r.get_center().x; var y := r.position.y + 18; var mw := r.size.x - 14
 	var use_: bool = P.can(it, w.H.cls); var show: bool = cmp and use_ and sel_from != "eq" and (w.H.eq.get(it.k, {}) as Dictionary).get("id", 0) != it.id; var v: Dictionary = vs(it) if show else {}; var rows: Array = (v.rows as Array).slice(0, 6) if show else []

@@ -34,6 +34,8 @@ func _process(dt: float) -> void:
 		"duns": duns()
 		"col": col()
 		"hands": hands()
+		"portal": portal_test()
+		"loot": loot_test()
 func nearest(r: float):
 	var b = null; var bd := r
 	for id in w.mobs:
@@ -276,6 +278,48 @@ func w_robot() -> void: w.robot = true
 
 # ------------------------------------------------ real fingers on the real buttons
 func touch(i: int, p: Vector2, on: bool) -> void: var e := InputEventScreenTouch.new(); e.index = i; e.position = p * ui.u; e.pressed = on; Input.parse_input_event(e)
+func loot_test() -> void: # what lies on the ground, in peace and in a fight
+	set_process(false); await get_tree().create_timer(0.4).timeout; P.create("rogue", "Picker"); m.start_game(); w.H.open = 4; gear(14); w.H.found = 9; var bad := 0
+	for a in [1, 2, 3]:
+		w.H.area = a; m.go_area(a); await get_tree().create_timer(0.5).timeout; w.robot = false; ui.open(""); var pk: Dictionary = w.L.packs.filter(func(q): return Vector2(q.x, q.y).distance_to(w.L.hub) > 25)[2]; w.jump_to(m.near_open(w.L, Vector2(pk.x, pk.y) + Vector2(3, 3))); w.me.inv = 99.0
+		for i in 13: var it: Dictionary = P.roll(14 + a * 6, [0, 1, 2, 3, 1, 2, 0, 4, 2, 1, 2, 1, 3][i], "rogue"); w.drop(it, w.me.p + Vector2.from_angle(i * 2.4) * (0.6 + i * 0.32))
+		var t0: float = w.T; while w.T - t0 < 1.6: await get_tree().process_frame
+		for q in 2:
+			for o in w.loot: o.erase("lb")
+			w.combat = 5.0 if q == 0 else 0.0
+			if q == 1: w.mobs.clear(); for k in w.L.packs: k.t = 1e9
+			w.me.inv = 0.4; await get_tree().process_frame; await get_tree().process_frame; w.combat = 5.0 if q == 0 else 0.0; for o in w.loot: o.erase("lb")
+			await get_tree().process_frame; await get_tree().process_frame; var l: Array = w.loot.filter(func(o): return o.has("lb")).map(func(o): return o.lb); var cross := 0; for i in l.size(): for j in i: if (l[i] as Rect2).intersects(l[j]): cross += 1
+			var hud_ := 0; for b in l: for h in [Rect2(ui.V.x / 2 - 170, ui.V.y - 100, 340, 100), Rect2(ui.V.x - 236 - ui.safe, ui.V.y - 225, 236, 225), Rect2(ui.V.x - 230 - ui.safe, 0, 230, 140)]: if (b as Rect2).intersects(h): hud_ += 1
+			print("LOOT land %d %s: %d names for %d things, crossing %d, over the controls %d" % [a, "fight" if q == 0 else "peace", l.size(), w.loot.size(), cross, hud_]); if cross + hud_ > 0 or l.size() > (3 if q == 0 else 8): bad += 1
+			await shot("loot%d_%d" % [a, q])
+		if a == 1: # the thing itself can be tapped, name or no name
+			var plain: Array = w.loot.filter(func(o): return o.it.size() and not o.has("lb") and (World.iso(o.p) - w.camf).distance_to(ui.V / 2) < 150.0); var un: Dictionary = plain[0] if plain.size() else w.loot[0]; var tp: Vector2 = World.iso(un.p) - w.camf - Vector2(0, 8); touch(6, tp, true); await get_tree().process_frame; await get_tree().process_frame; touch(6, tp, false); await get_tree().create_timer(1.6).timeout
+			var got: bool = w.H.bag.any(func(q): return q.id == un.it.id); print("LOOT tapping the thing itself picks it up: ", got, "  (had a name: ", un.has("lb"), ")"); if not got: bad += 1
+	print("LOOT ", "OK" if bad == 0 else "BAD %d" % bad); get_tree().quit()
+func portal_test() -> void:
+	var bad := 0; var ok := func(n: String, v: bool) -> void: print("PORTAL ", "ok  " if v else "BAD ", n); if not v: set_meta("bad", int(get_meta("bad", 0)) + 1)
+	var wait := func(s: float) -> void: var t0: float = w.T; while w.T - t0 < s: await get_tree().process_frame
+	set_process(false); await get_tree().create_timer(0.4).timeout; P.create("warrior", "Walker"); m.start_game(); w.H.open = 4; gear(9); m.go_area(0); await get_tree().create_timer(0.6).timeout; w.robot = false; ui.open("")
+	w.portal(); await wait.call(0.2); ok.call("does nothing inside the camp", w.port_t < 0.0 and w.port_left() == 0)
+	var far: Vector2 = w.L.door_at + Vector2(3, 3); w.jump_to(far); w.me.inv = 99.0; await wait.call(0.5); w.portal(); await wait.call(0.5); await shot("portal_open")
+	while w.port_t >= 0.0: await get_tree().process_frame
+	await wait.call(0.2); ok.call("country: home in the camp", w.in_camp()); ok.call("country: five minutes to wait", w.port_left() >= 296); ok.call("country: a way back stands there", w.L.objs.any(func(o): return o.k == "back")); await wait.call(0.5); await shot("portal_camp")
+	w.portal(); await wait.call(0.2); ok.call("not again before its time", w.port_t < 0.0)
+	w.go_back(); await wait.call(0.3); ok.call("country: back where you stood", w.me.p.distance_to(far) < 0.6 and not w.L.objs.any(func(o): return o.k == "back")); await shot("portal_back")
+	P.save(); w.H["pt"] = int(Time.get_unix_time_from_system()) + 99999; ok.call("a wrong clock never means more than five minutes", w.port_left() == 300)
+	w.H.erase("pt"); m.load_zone({"k": "z", "kind": "dun", "area": 0, "which": 1, "seed": 77, "tier": 0}); await wait.call(0.4); w.me.inv = 99.0
+	var lv = w.L; var k: Dictionary = lv.packs[0]; w.jump_to(m.near_open(lv, Vector2(k.x, k.y))); w.me.inv = 99.0; await wait.call(0.6); var here: Vector2 = w.me.p
+	var mine: Array = w.mobs.values().filter(func(q): return q.pack == k); var n0: int = mine.size(); if n0 > 1: w.strike(mine[0], 99999.0, 0, w.me.p, {})
+	await wait.call(0.2); var left: int = w.mobs.values().filter(func(q): return q.pack == k).size(); w.drop(P.roll(9, 3, "warrior"), here); await wait.call(0.6); var lay: int = w.loot.size()
+	w.portal()
+	while w.port_t >= 0.0: await get_tree().process_frame
+	await wait.call(0.3); ok.call("dungeon: home in the camp", w.L.kind == "over" and w.in_camp()); ok.call("dungeon: a way back stands there", w.L.objs.any(func(o): return o.k == "back"))
+	for i in 3: await get_tree().process_frame
+	w.go_back(); await wait.call(0.5); ok.call("dungeon: the same dungeon", w.L == lv); ok.call("dungeon: the same spot", w.me.p.distance_to(here) < 0.6); ok.call("dungeon: what lay on the floor still lies there", w.loot.size() >= mini(1, lay))
+	ok.call("dungeon: the dead stay dead (%d of %d left, %d now)" % [left, n0, w.mobs.values().filter(func(q): return q.pack == k).size()], w.mobs.values().filter(func(q): return q.pack == k).size() == left); ok.call("dungeon: the boss is there once", w.bosses_alive.size() == 1)
+	w.H.erase("pt"); w.me.inv = 0.0; w.portal(); await wait.call(0.2); w.me.hp = 0.0; await wait.call(1.2); ok.call("dying shuts it, and costs nothing", w.L == lv and w.port_left() == 0)
+	print("PORTAL ", "OK" if int(get_meta("bad", 0)) == 0 else "FAILED %d" % int(get_meta("bad", 0))); get_tree().quit()
 func hands() -> void:
 	set_process(false); await get_tree().create_timer(0.5).timeout; var bad := 0
 	P.create("sorcerer", "Hand"); m.start_game(); w.H.open = 4; gear(24); w.H.area = 2; m.go_area(2); await get_tree().create_timer(1.0).timeout; w.robot = false; ui.open("")
@@ -317,7 +361,9 @@ func hands() -> void:
 	w.take(bet); w.take(wor); w.loot.clear(); await get_tree().create_timer(0.25).timeout; await shot("cmp_offer")
 	for i in 9: P.put(w.H.bag, P.roll(26, w.R.randi_range(0, 3), "sorcerer"))
 	ui.open("bag"); ui.sel = bet; ui.sel_from = "bag"; await get_tree().create_timer(0.25).timeout; await shot("cmp_better"); ui.sel = wor; await get_tree().create_timer(0.25).timeout; await shot("cmp_worse"); ui.open("")
-	ui.found(bet); await get_tree().create_timer(0.2).timeout; touch(5, Vector2(12 + ui.safe + 255, ui.V.y * 0.36 + 34), true); await get_tree().create_timer(0.1).timeout; touch(5, Vector2(12 + ui.safe + 255, ui.V.y * 0.36 + 34), false); await get_tree().create_timer(0.3).timeout; var worn: bool = w.H.eq[bet.k].id == bet.id; print("HANDS one tap equip: ", worn); if not worn: bad += 1
+	w.combat = 5.0; ui.found(bet); await get_tree().process_frame; await get_tree().process_frame; var hush: bool = ui.eqr.size.x == 0.0; print("HANDS no pickup card in the middle of a fight: ", hush); if not hush: bad += 1
+	w.mobs.clear(); for k in w.L.packs: k.t = 1e9
+	w.combat = 0.0; await get_tree().create_timer(0.2).timeout; await shot("cmp_offer2"); var eb: Vector2 = ui.eqr.get_center(); touch(5, eb, true); await get_tree().create_timer(0.1).timeout; touch(5, eb, false); await get_tree().create_timer(0.3).timeout; var worn: bool = w.H.eq[bet.k].id == bet.id; print("HANDS one tap equip: ", worn); if not worn: bad += 1
 	ui.best(); var left: bool = w.H.bag.any(func(q): return P.can(q, w.H.cls) and (q.k != "weapon" or q.w == w.H.eq.weapon.w) and P.compare(w.H, q).pct > 3.0); print("HANDS Best left an upgrade behind: ", left)
 	ui.open("bag"); ui.sel = w.H.bag[1]; ui.sel_from = "bag"; await get_tree().create_timer(0.2).timeout; await shot("inv_bag"); ui.open("shop"); ui.sel = w.H.bag[0]; ui.sel_from = "bag"; await get_tree().create_timer(0.2).timeout; await shot("inv_shop")
 	print("HANDS ", "OK" if bad == 0 else "BAD %d" % bad); get_tree().quit()

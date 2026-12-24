@@ -47,9 +47,12 @@ func go_deep(d: int) -> void: # down, and down again
 	if not can_lead(): return
 	load_zone({"k": "z", "kind": "dun", "area": int(w.H.area), "which": 1, "seed": randi() % 1000000, "tier": 0, "deep": d, "ds": int(w.H.get("dseed", 1))})
 	w.banner.emit("Helgrind, depth %d" % d, "Level %d" % (9 + d) if w.L.mods.is_empty() else ", ".join(w.L.mods.map(func(q): return D.DEEP[q][0])), Color("b890e8"))
-func load_zone(z: Dictionary) -> void:
-	var l := Level.new(); var p := Vector2.INF
-	if z.kind == "over":
+func port_home(f: Dictionary) -> void: f["z"] = zone.duplicate(true); load_zone({"k": "z", "kind": "over", "area": w.L.area, "tier": int(w.H.tier), "back": false, "which": 1}); w.home_from = f
+func port_back(f: Dictionary) -> void: load_zone(f.z, f.lv, f.p)
+func load_zone(z: Dictionary, was: Level = null, at := Vector2.INF) -> void:
+	var l := was if was else Level.new(); var p := at; w.home_from = {}
+	if was: pass
+	elif z.kind == "over":
 		l.overworld(clampi(int(z.area), 0, 3), int(z.tier))
 		if z.get("back", false):
 			var o: Vector2 = l.door_at if int(z.get("which", 1)) == 1 else l.door2_at
