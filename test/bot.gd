@@ -290,7 +290,7 @@ func loot_test() -> void: # what lies on the ground, in peace and in a fight
 			if q == 1: w.mobs.clear(); for k in w.L.packs: k.t = 1e9
 			w.me.inv = 0.4; await get_tree().process_frame; await get_tree().process_frame; w.combat = 5.0 if q == 0 else 0.0; for o in w.loot: o.erase("lb")
 			await get_tree().process_frame; await get_tree().process_frame; var l: Array = w.loot.filter(func(o): return o.has("lb")).map(func(o): return o.lb); var cross := 0; for i in l.size(): for j in i: if (l[i] as Rect2).intersects(l[j]): cross += 1
-			var hud_ := 0; for b in l: for h in [Rect2(ui.V.x / 2 - 170, ui.V.y - 100, 340, 100), Rect2(ui.V.x - 236 - ui.safe, ui.V.y - 225, 236, 225), Rect2(ui.V.x - 230 - ui.safe, 0, 230, 140)]: if (b as Rect2).intersects(h): hud_ += 1
+			var hud_ := 0; for b in l: for h in [Rect2(ui.mid() - 170, ui.V.y - 100, 340, 100), Rect2(ui.V.x - 236 - ui.safe, ui.V.y - 225, 236, 225), Rect2(ui.V.x - 230 - ui.safe, 0, 230, 140)]: if (b as Rect2).intersects(h): hud_ += 1
 			print("LOOT land %d %s: %d names for %d things, crossing %d, over the controls %d" % [a, "fight" if q == 0 else "peace", l.size(), w.loot.size(), cross, hud_]); if cross + hud_ > 0 or l.size() > (3 if q == 0 else 8): bad += 1
 			await shot("loot%d_%d" % [a, q])
 		if a == 1: # the thing itself can be tapped, name or no name
@@ -324,7 +324,7 @@ func hands() -> void:
 	set_process(false); await get_tree().create_timer(0.5).timeout; var bad := 0
 	P.create("sorcerer", "Hand"); m.start_game(); w.H.open = 4; gear(24); w.H.area = 2; m.go_area(2); await get_tree().create_timer(1.0).timeout; w.robot = false; ui.open("")
 	var pk: Array = w.L.packs.filter(func(p): return p.mobs.size() > 3 and Vector2(p.x, p.y).distance_to(w.L.hub) > 25); w.me.p = Vector2(pk[0].x, pk[0].y) + Vector2(-3, 3); w.me.inv = 99.0
-	var A0 := Vector2(ui.V.x - 62 - ui.safe, ui.V.y - 58)
+	var A0: Vector2 = ui.thumb()
 	await get_tree().create_timer(2.5).timeout; var k0: int = w.kills; var idle: bool = w.me.cds.keys().all(func(k): return str(k).begins_with("g_") or w.me.cds[k] <= 0.0) and w.shotn == 0
 	print("HANDS untouched: no skill or attack fired by itself: ", idle); if not idle: bad += 1
 	touch(1, A0, true); var t0: float = w.T; while w.T - t0 < 3.0: await get_tree().process_frame

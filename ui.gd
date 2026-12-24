@@ -24,7 +24,7 @@ var px0 := Vector2(1912, 880); var z0 := 2.0
 func sheet_() -> void: # a page gets the whole height it was laid out for, whatever the phone
 	var k: float = minf(z0, px0.y / 440.0) if FULL.has(scr) else z0; if k != u: u = k; V = px0 / k
 func fit(px: Vector2, z: float) -> void:
-	px0 = px; z0 = z; u = z; V = px / z; var sa := DisplayServer.get_display_safe_area() if OS.has_feature("ios") else Rect2i(0, 0, int(px.x), int(px.y)); safe = clampf(maxf(sa.position.x, px.x - sa.end.x) / z, 0, 64) if OS.has_feature("ios") else 0.0
+	px0 = px; z0 = z; u = z; V = px / z; var sa := DisplayServer.get_display_safe_area() if OS.has_feature("ios") else Rect2i(0, 0, int(px.x), int(px.y)); safe = clampf(maxf(sa.position.x, px.x - sa.end.x) / z, 0, 64) if OS.has_feature("ios") else 0.0 if m == null else float(m.arg.get("safe", "0"))
 func open(s: String) -> void:
 	if s in ["bag", "stash", "shop", "gamble"]: P.settle_all()
 	grids.clear(); dr = {}; veil = Rect2(); wear = Rect2(); note_t = 0.0; scr = s; sel = null; sel_from = ""; scroll = 0; confirm = ""; opened = 0.0; page = 0; won = null; w.paused = s != ""; stick_id = -1; w.stick = Vector2.ZERO; w.sfx("page" if s != "" else "close", -8)
@@ -188,7 +188,7 @@ func world_text() -> void:
 	var seeds := used.size()
 	for o in w.loot: if o.land and (o.it.size() or o.c >= 3) and (o.p as Vector2).distance_to(w.me.p) < 15: names.append(o)
 	names.sort_custom(func(a, b): return (int(a.it.get("r", 2)) if a.it.size() else 2) > (int(b.it.get("r", 2)) if b.it.size() else 2))
-	used.append(Rect2(0, 0, 214 + safe, col_y + 6)); used.append(Rect2(V.x - 236 - safe, 0, 236 + safe, 146)); used.append(Rect2(V.x / 2 - 178, V.y - 104, 356, 104)); used.append(Rect2(V.x - 244 - safe, V.y - 232, 244 + safe, 232)) # what the screen needs for itself
+	used.append(Rect2(0, 0, 214 + safe, col_y + 6)); used.append(Rect2(V.x - 236 - safe, 0, 236 + safe, 146)); used.append(Rect2(mid() - 178, V.y - 104, 356, 104)); used.append(Rect2(V.x - 244 - safe, V.y - 232, 244 + safe, 232)) # what the screen needs for itself
 	if bans.size(): used.append(Rect2(V.x / 2 - 190, 54, 380, 60)) # a great name is being read out up there
 	var shown := 0; var most := 3 if busy else 8
 	for o in names: # flat, solid, and only what matters: what it is, and whether it beats yours
@@ -237,8 +237,10 @@ func plate(s: Vector2, nm: String, z: float) -> void: # a little dark behind a n
 func glyph(n: String, c: Vector2, s: float, col := Color.WHITE) -> void: im(n, c, s, col)
 func skill_icon(s: String, r: Rect2, dark := 0.0) -> void:
 	nine("slot", r, 6); im("k_" + s, r.get_center(), (r.size.x - 8) / 44.0); if dark > 0.0: box(Rect2(r.position + Vector2(4, 4), Vector2(r.size.x - 8, (r.size.y - 8) * dark)), Color(0, 0, 0, 0.72))
+func thumb() -> Vector2: return Vector2(V.x - 62 - safe * 0.35, V.y - 58) # the corner is clear of the camera: only the middle of that edge is not
+func mid() -> float: return minf(V.x / 2, thumb().x - 148.0 - 30.0 - 178.0) # the globes give way to the potion
 func hud() -> void:
-	var H: Dictionary = w.H; var cx := V.x / 2; var by := V.y - 50.0; var dt := get_process_delta_time(); var hp: float = clampf(w.me.hp / w.S.maxhp, 0, 1); shown_hp = lerpf(shown_hp, hp, 1.0 - exp(-dt * 9.0)); shown_fu = lerpf(shown_fu, w.fury, 1.0 - exp(-dt * 7.0))
+	var H: Dictionary = w.H; var cx := mid(); var by := V.y - 50.0; var dt := get_process_delta_time(); var hp: float = clampf(w.me.hp / w.S.maxhp, 0, 1); shown_hp = lerpf(shown_hp, hp, 1.0 - exp(-dt * 9.0)); shown_fu = lerpf(shown_fu, w.fury, 1.0 - exp(-dt * 7.0))
 	# level and progress, between the globes
 	nine("panel", Rect2(cx - 88, V.y - 46, 176, 50), 20); var xp: float = H.xp / float(D.need(int(H.l))); tx(Vector2(cx, V.y - 21), "Level %d" % int(H.l), 15, GOLD, 1, fs); box(Rect2(cx - 62, V.y - 14, 124, 6), Color("0c0908")); box(Rect2(cx - 62, V.y - 14, 124 * xp, 6), Color("c8963e")); for i in range(1, 5): box(Rect2(cx - 62 + 24.8 * i, V.y - 14, 1, 6), Color(0, 0, 0, 0.7))
 	for i in 2:
@@ -248,7 +250,7 @@ func hud() -> void:
 	if w.fury >= 1.0: tx(Vector2(cx + 130, by - 2), "Unleash", 13, Color("ffe8b0").lerp(Color("ff9030"), 0.5 + 0.5 * sin(t * 8)), 1, fs)
 	if down(Rect2(cx + 84, by - 50, 92, 92)): w.unleash()
 	# right thumb
-	var A0 := Vector2(V.x - 62 - safe, V.y - 58); var arc := func(rad: float, deg: float) -> Vector2: return A0 + Vector2(cos(deg_to_rad(deg)), sin(deg_to_rad(deg))) * rad
+	var A0 := thumb(); var arc := func(rad: float, deg: float) -> Vector2: return A0 + Vector2(cos(deg_to_rad(deg)), sin(deg_to_rad(deg))) * rad
 	var ar := Rect2(A0 - Vector2(48, 48), Vector2(96, 96)); w.hold = pressing(ar.grow(4)) and w.me.hp > 0.0; hot.append(ar.grow(4)); var ac := A0 + (Vector2(0, 1.5) if w.hold else Vector2.ZERO)
 	hot_a = move_toward(hot_a, 0.94 if w.combat > 0.0 or w.hold else 0.46, dt * 3.0); var ha := hot_a # quiet until there is a fight
 	ringy(ac, 41.0, 1.0, INK, ha * (1.0 if w.hold else 0.75)); im("I%s%d" % [w.S.w, int((H.eq.get("weapon", {}) as Dictionary).get("t", 1))], ac, 1.22, Color(1.7, 1.6, 1.45, ha) if w.hold else Color(1.4, 1.35, 1.25, ha))
