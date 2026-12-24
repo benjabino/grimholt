@@ -11,8 +11,8 @@ const CLS := {
 	"archer": {"n": "Archer", "w": ["b", "x"], "hp": 104, "hpl": 13, "arm": 10, "spd": 4.45, "d": "Fills the sky with arrows and the moor with wolves."}}
 ## weapon kinds: rate = swings a second, m = damage per swing
 const WPN := {
-	"s": {"n": "Longsword", "c": "warrior", "r": 2.3, "rate": 1.35, "m": 1.0, "arc": 2.1, "el": 0, "gain": "+3% damage, +0.5% attack speed"},
-	"a": {"n": "Axe", "c": "warrior", "r": 2.1, "rate": 1.05, "m": 1.4, "arc": 2.9, "el": 1, "gain": "+3% damage, +2% critical damage"},
+	"s": {"n": "Longsword", "c": "warrior", "r": 2.3, "rate": 1.35, "m": 1.12, "arc": 2.1, "el": 0, "gain": "+3% damage, +0.5% attack speed"},
+	"a": {"n": "Axe", "c": "warrior", "r": 2.1, "rate": 1.05, "m": 1.54, "arc": 2.9, "el": 1, "gain": "+3% damage, +2% critical damage"},
 	"t": {"n": "Staff", "c": "sorcerer", "r": 7.5, "rate": 1.05, "m": 1.15, "arc": 0.0, "el": 2, "gain": "+3% damage, +0.6% area"},
 	"n": {"n": "Wand", "c": "sorcerer", "r": 7.0, "rate": 1.8, "m": 0.72, "arc": 0.0, "el": 4, "gain": "+3% damage, +0.5% faster casting"},
 	"d": {"n": "Dagger", "c": "rogue", "r": 1.85, "rate": 2.3, "m": 0.86, "arc": 1.5, "el": 0, "gain": "+3% damage, +0.4% critical chance"},
@@ -175,11 +175,11 @@ static func deep_mods(d: int, s: int) -> Array: # the same depth on the same nig
 	return o
 static func deep_find(d: int, mods: Array) -> float: return d * 2.0 + mods.size() * 14.0
 const DROPN := {2: "Pelt", 5: "Silk", 4: "Heart"}
-static func hp_at(l: int) -> float: return (11.0 * pow(1.162, l - 1) + 4.2 * l) * (lerpf(1.6, 2.0, clampf((l - 1) / 9.0, 0.0, 1.0)) if l < 10 else lerpf(2.0, 1.8, (l - 10) / 6.0) if l < 16 else lerpf(1.8, 2.7, (l - 16) / 9.0) if l < 25 else lerpf(2.7, 2.2, clampf((l - 25) / 12.0, 0.0, 1.0)))
-static func dm_at(l: int) -> float: return (6.4 * pow(1.112, l - 1) + 1.7 * l) * lerpf(0.70, 1.0, clampf((l - 1) / 15.0, 0.0, 1.0))
+static func hp_at(l: int) -> float: return (11.0 * pow(1.162, l - 1) + 4.2 * l) * (lerpf(1.15, 2.0, clampf((l - 1) / 9.0, 0.0, 1.0)) if l < 10 else lerpf(2.0, 1.8, (l - 10) / 6.0) if l < 16 else lerpf(1.8, 2.7, (l - 16) / 9.0) if l < 25 else lerpf(2.7, 2.2, clampf((l - 25) / 12.0, 0.0, 1.0)))
+static func dm_at(l: int) -> float: return (6.4 * pow(1.112, l - 1) + 1.7 * l) * lerpf(0.55, 1.0, clampf((l - 1) / 14.0, 0.0, 1.0)) * (1.0 + 0.16 * clampf((l - 19) / 12.0, 0.0, 1.0)) # kind at first
 static func wd_at(l: int) -> float: return 6.2 * pow(1.118, l - 1) + 1.1 * l
 static func xp_at(l: int) -> float: return 7.0 * pow(1.115, l - 1) + 3.0 * l
-static func need(l: int) -> int: return int(xp_at(l) * (4.0 + 9.0 * pow(l, 1.52)) * (lerpf(1.0, 0.95, (l - 5) / 13.0) if l < 18 else lerpf(0.95, 1.6, clampf((l - 18) / 10.0, 0.0, 1.0))))
+static func need(l: int) -> int: return int(xp_at(l) * (4.0 + 9.0 * pow(l, 1.52)) * (lerpf(1.0, 0.95, (l - 5) / 13.0) if l < 18 else lerpf(0.95, 1.22, clampf((l - 18) / 10.0, 0.0, 1.0))))
 static func wneed(l: int) -> int: return int(24 + 20.0 * pow(l, 1.4))
 static func num(v: float) -> String:
 	if v >= 1e6: return "%.1fm" % (v / 1e6)

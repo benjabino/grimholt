@@ -1041,7 +1041,7 @@ func do_skill(s: String, rk: int, p: Vector2, tp: Vector2, mult: float, elo: int
 			var c := tp if not k.has("follow") else p
 			zones.append({"p": c, "r": r, "t": 0.0, "dur": k.dur * (1.0 + 0.08 * rk), "m": m, "el": el, "k": k.kind, "mine": mine, "tk": 0.0, "follow": who if k.has("follow") else -1, "rate": 0.4, "slow": o.slow, "poison": o.poison, "pull": k.has("pull"), "s": R.randf()}); sfx({"fire": "fire", "ice": "ice", "void": "void", "venom": "venom", "arrows": "bow"}[k.kind]); add_shake(3)
 func smear(ci: Node2D, o: Dictionary, q: Vector2) -> void: # one sheet of moving steel, from the hand to the edge
-	var a := fposmod(T * 42.0, 16.0) * TAU / 16.0; var c := q - Vector2(0, 17); var r1: float = o.r * 46.0; var fade := clampf((o.dur - o.t) * 5.0, 0.0, 1.0) * clampf(o.t * 8.0, 0.0, 1.0); var n := 34; var ext := 2.9; var tf := clampf(71.0 / r1, 0.5, 0.94); var rs := [0.26, tf * 0.62, tf * 0.86, tf, lerpf(tf, 1.0, 0.45), 1.0]; var pw := [0.02, 0.20, 0.42, 1.05, 0.20, 0.0]; var tn := Color(1.30, 0.34, 0.28) if int(o.el) == 1 else Color(1, 1, 1) if int(o.el) == 0 else (D.ECOL[o.el] as Color) * 1.15
+	var a := fposmod(T * 42.0, 16.0) * TAU / 16.0; var c := q - Vector2(0, 17); var r1: float = o.r * 46.0; var fade := clampf((o.dur - o.t) * 5.0, 0.0, 1.0) * clampf(o.t * 8.0, 0.0, 1.0); var n := 34; var ext := 2.9; var tf := clampf(71.0 / r1, 0.5, 0.94); var rs := [0.26, tf * 0.62, tf * 0.86, tf, lerpf(tf, 1.0, 0.45), 1.0]; var pw := [0.02, 0.20, 0.42, 1.05, 0.20, 0.0]; var tn := Color(1.14, 0.70, 0.66) if int(o.el) == 1 else Color(1, 1, 1) if int(o.el) == 0 else (D.ECOL[o.el] as Color) * 1.15
 	for i in n:
 		var f0 := i / float(n); var f1 := (i + 1) / float(n); var d0 := Vector2(-cos(a - f0 * ext), sin(a - f0 * ext) * 0.5) * r1; var d1 := Vector2(-cos(a - f1 * ext), sin(a - f1 * ext) * 0.5) * r1; var k0 := pow(1.0 - f0, 1.9) * smoothstep(0.0, 0.10, f0) * fade; var k1 := pow(1.0 - f1, 1.9) * smoothstep(0.0, 0.10, f1) * fade
 		for b in 5: # torn a little, as fast things are
@@ -1379,7 +1379,7 @@ func draw_main() -> void:
 	stand(K); if not attract: K.append([hs.y, 10, me, hs - cam])
 	for g in guests: var s := iso(g.p); K.append([s.y, 28, g, s - cam])
 	K.sort_custom(func(a, b): return a[0] < b[0]) # far to near, everything in one pile
-	var fln := 0
+	var fln := 0; var veil := false
 	for e in K:
 		var q: Vector2 = (e[3] as Vector2).round()
 		if e[1] >= 20: stand_draw(ci, e[1], e[2], q); continue
@@ -1408,7 +1408,7 @@ func draw_main() -> void:
 				else: var bk: float = 1.36 if L.kind == "dun" else 1.2; c = Color(bk, bk, bk); if m.hp < m.mhp * 0.5: c = c.lerp(D.ECOL[m.d().el] * 1.5, 0.20 + 0.12 * sin(T * 7.0)); c.a = 1.0
 				if c.a > 1.04: c.g = minf(1.0, (T - m.born) * 3.0)
 				else: c.a = minf(1.0, (T - m.born) * 3.0)
-				if m.boss >= 0 and c.a <= 1.04 and q.y > hs.y + 3 and absf(q.x - hs.x) < 34.0 and q.y - hs.y < 60.0: c.a *= 0.66 # you never lose sight of yourself behind him
+				if m.boss >= 0 and c.a <= 1.04 and q.y > hs.y + 3 and absf(q.x - hs.x) < 34.0 and q.y - hs.y < 60.0: c.a *= 0.72; veil = true # you never lose sight of yourself behind him
 				var u := q + m.rx.limit_length(16.0).round() - Vector2(0, roundf(m.z))
 				if m.an == "a" and m.t != 1 and m.t != 3: var lk: float = m.ft / (0.95 if m.boss >= 0 or m.t == 4 else 0.62); u += (Vector2(sin(m.dir * PI / 4), cos(m.dir * PI / 4) * 0.5) * (smoothstep(0.38, 0.52, lk) * (1.0 - smoothstep(0.62, 0.95, lk)) * 11.0 - smoothstep(0.0, 0.34, lk) * (1.0 - smoothstep(0.38, 0.46, lk)) * 5.0)).round()
 				var sq := 1.0 if m.lag <= 0.0 or m.boss >= 0 else 0.92
@@ -1448,6 +1448,7 @@ func draw_main() -> void:
 				var c := md(7, 0.55) if me.hit > 0.12 else Color(1.18, 1.08, 0.90) if ultt > 0 else md(10, float(armt)); if me.inv > 0.4 and me.hp > 0 and int(T * 16) % 2 == 0 and (c.a <= 1.0 or c.a > 1.45): c = Color(1, 1, 1, 0.55)
 				if me.an == "s": for gk in [3, 2, 1]: var gq := posmod(int(T * 42.0) - gk * 2, 16); spr(ci, "H%s_s%d_%d" % [D.SHEET[S.w], gq / 2, gq % 2], q, Color(1.10, 0.80, 0.76, 0.14 + 0.13 * (3 - gk))) # too fast to be in one place
 				spr(ci, hero_frame("H" + D.SHEET[S.w], S.w, me.an, me.dir, me.ft, me.adur), q + me.o.limit_length(11.0).round() - Vector2(0, roundf(me.z)), c)
+	if veil and me.hp > 0.0: spr(ci, hero_frame("H" + D.SHEET[S.w], S.w, me.an, me.dir, me.ft, me.adur), (hs - cam).round() + me.o.limit_length(11.0).round() - Vector2(0, roundf(me.z)), Color(1.25, 1.2, 1.1, 0.50)) # and you are there, through him
 	weather(ci)
 	for i in pp.size():
 		var k := pk[i]; if k == 2 or hid(pp[i], pz[i]): continue
