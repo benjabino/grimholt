@@ -30,6 +30,8 @@ func _process(dt: float) -> void:
 		"zones": zones()
 		"clip": clip()
 		"deep": deep()
+		"reach": reach_()
+		"duns": duns()
 		"col": col()
 		"hands": hands()
 func nearest(r: float):
@@ -188,6 +190,7 @@ func tick(dt: float) -> void:
 	if int(sim * 4) != int((sim - dt) * 4): var a1 := Time.get_ticks_usec(); w.effects(0.25); var a2 := Time.get_ticks_usec(); brain(); stall(); prof[1] += a2 - a1; prof[2] += Time.get_ticks_usec() - a2
 	if int(w.H.l) != lastl: lastl = int(w.H.l); print("%5.1f min  level %d  area %d%s  gold %d  dps %d  hp %d  deaths %d  %s  hits/draugr %.1f" % [sim / 60.0, lastl, w.L.area, " dungeon" if w.L.kind == "dun" else "", P.d.gold, P.dps(w.H), w.S.maxhp, deaths, w.S.w + str(w.S.ml), D.hp_at(w.H.l) * 1.25 / (w.S.wd * D.WPN[w.S.w].m)])
 	if sim > float(m.arg.get("min", "240")) * 60.0: fin("time up")
+	if int(sim / 300.0) != int((sim - dt) / 300.0): var fo = nearest(12.0); print("   at %.0f  %s %s  goal %s  kills %d  mobs %d  bosses %d  foe %s  tasks %d  hugs %d" % [sim / 60.0, w.L.def.n, str(w.me.p.round()), str(goal.round()), int(w.H.kills), w.mobs.size(), w.bosses_alive.size(), "none" if fo == null else "%d %s hp %.0f/%.0f ward %.1f d %.1f sees %s" % [fo.t, fo.nm, fo.hp, fo.mhp, fo.ward, fo.p.distance_to(w.me.p), str(w.sees(w.me.p, fo.p))], ui.done_n(w.L.area), hugs])
 var lk := 0; var ls := 0.0; var hugs := 0
 func stall() -> void:
 	if w.kills != lk: lk = w.kills; ls = sim; return
@@ -264,7 +267,7 @@ func route(a: Vector2, b: Vector2) -> Array:
 	var W: int = w.L.W; var from := {}; var q := [int(b.y) * W + int(b.x)]; from[q[0]] = -1; var g := int(a.y) * W + int(a.x); var h := 0
 	while h < q.size():
 		var i: int = q[h]; h += 1; if i == g: break
-		for o in [1, -1, W, -W]: var j: int = i + o; if j >= 0 and j < w.L.solid.size() and not from.has(j) and (w.L.solid[j] == 0 or j == g): from[j] = i; q.append(j)
+		for o in [1, -1, W, -W]: var j: int = i + o; if j >= 0 and j < w.L.solid.size() and not from.has(j) and (w.L.solid[j] == 0 or j == g) and not w.L.fenced(Vector2(i % W + 0.5, i / W + 0.5), Vector2(j % W + 0.5, j / W + 0.5)): from[j] = i; q.append(j)
 	if not from.has(g): return []
 	var r: Array = []; var c := g; while c != -1: r.append(Vector2(c % W + 0.5, c / W + 0.5)); c = from[c]
 	return r
@@ -375,3 +378,42 @@ func deep() -> void: # Helgrind, ten times down
 		if d == 8: await get_tree().create_timer(0.3).timeout; await shot("deep_in")
 		print("DEEP %d  %s  boss %s  lvl %d  mods %s  packs %d biggest %d  boss time %.0fs  saves %d  way down %s  find +%d" % [d, w.L.def.n, D.BOSSES[w.L.def.boss].n, w.L.lvl, str(w.L.mods), pk.size(), mx, t0, hurt_, str(w.L.objs.any(func(o): return o.k == "deeper")), int(w.mf_total())])
 	print("DEEP OK"); get_tree().quit()
+
+func nigh(seen: Dictionary, p: Vector2) -> bool:
+	var pq := Vector2i((p * 2.0).round())
+	for j in range(-3, 4): for i in range(-3, 4): if seen.has(pq + Vector2i(i, j)): return true
+	return false
+func lands() -> void: # and every country
+	for a in 4:
+		var l := Level.new(); l.overworld(a, 0); var seen := {}; var q: Array = [Vector2i((l.start * 2.0).round())]; seen[q[0]] = 1; var h := 0
+		while h < q.size():
+			var c: Vector2i = q[h]; h += 1
+			for o in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]: var z: Vector2i = c + o; if not seen.has(z) and l.clear(Vector2(z) * 0.5, 0.28): seen[z] = 1; q.append(z)
+		var cut := 0; for pk in l.packs: if not nigh(seen, Vector2(pk.x, pk.y)): cut += 1
+		var ob := []; for o in l.objs: if not nigh(seen, Vector2(o.x, o.y)): ob.append(o.k)
+		print("REACH land %d  walkable %d  door %s  bounty %s  packs cut %d of %d  things cut %s" % [a, seen.size(), str(nigh(seen, l.door_at)), str(nigh(seen, l.bounty)), cut, l.packs.size(), str(ob)])
+func reach_() -> void: # can every hall ever built be walked to its end?
+	lands(); set_process(false); var bad := 0; var tot := 0; var kinds := [[0, 1, 0], [1, 1, 0], [1, 2, 0], [2, 1, 0], [3, 1, 0]]; for i in 8: kinds.append([0, 1, 1 + i * 4])
+	for k in kinds:
+		var b := 0; var why := {}
+		for s in int(m.arg.get("n", "60")):
+			var l := Level.new(); l.dungeon(k[0], k[1], s * 7717 + 13, 0, k[2], s); tot += 1; var st: Vector2 = l.start; var seen := {}; var q: Array = [Vector2i((st * 2.0).round())]; seen[q[0]] = 1; var h := 0; var want: Vector2 = l.boss_at; var ok := false
+			while h < q.size():
+				var c: Vector2i = q[h]; h += 1; if (Vector2(c) * 0.5).distance_to(want) < 1.2: ok = true
+				for o in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]: var z: Vector2i = c + o; if not seen.has(z) and l.clear(Vector2(z) * 0.5, 0.28): seen[z] = 1; q.append(z)
+			var cut := 0; for pk in l.packs: var pq := Vector2i((Vector2(pk.x, pk.y) * 2.0).round()); var f := false; for j in range(-2, 3): for i in range(-2, 3): if seen.has(pq + Vector2i(i, j)): f = true; if not f: cut += 1
+			if not ok or cut > 0: b += 1; why["boss" if not ok else "pack"] = int(why.get("boss" if not ok else "pack", 0)) + 1; if b < 3: print("   REACH bad seed %d kind %s  start clear %s boss clear %s seen %d def %s boss %d" % [s, str(k), str(l.clear(l.start, 0.28)), str(l.clear(l.boss_at, 0.28)), seen.size(), l.def.n, int(l.def.boss)])
+		bad += b; print("REACH kind %s  bad %d %s" % [str(k), b, str(why)])
+	print("REACH total %d bad %d" % [tot, bad]); get_tree().quit()
+
+func duns() -> void: # the same barrow again and again, played to the end
+	set_process(false); var cls: String = m.arg.get("cls", "archer"); P.create(cls, "Bot"); m.start_game(); w.set_process(false); w.auto_on = true; w.robot = true; step = 1; var bad := 0
+	for n in int(m.arg.get("n", "24")):
+		var a: int = [1, 1, 0, 2, 3][n % 5]; w.H.open = 4; w.H.area = a; w.H.tier = 0; for k in 4: w.H.erase("bd%d_0" % k)
+		w.H.tasks = {str(a): {"0": 9999, "1": 9999, "2": 9999, "3": 9999, "4": 9999}}; m.go_area(a); w.H.l = [18, 18, 8, 28, 37][n % 5]; lastl = w.H.l; gear(int(w.H.l)); w.refresh(); w.me.hp = w.S.maxhp; m.go_dungeon(1); goal = Vector2.ZERO; path = []; avoid.clear(); var t0 := sim; var h0 := hugs; lk = w.kills; ls = sim
+		while sim - t0 < 900.0 and not w.H.has("bd%d_0" % a) and w.L.kind == "dun": tick(1.0 / 30.0)
+		if not w.H.has("bd%d_0" % a):
+			bad += 1; var bs := ""; for x in w.bosses_alive.values(): bs += "boss at %s hp %.0f/%.0f awake %s an %s z %.1f held %.1f clear %s chg %.1f pt %.1f; " % [str(x.p), x.hp, x.mhp, str(x.awake), x.an, x.z, x.held, str(w.L.clear(x.p, 0.2)), x.chg, x.pt]
+			print("DUN STUCK n %d %s seed %s me %s clear %s hp %.0f goal %s boss_at %s  %s mobs %d hugs %d stick %s cds %s" % [n, w.L.def.n, str(m.zone.get("seed")), str(w.me.p), str(w.L.clear(w.me.p, 0.28)), w.me.hp, str(goal), str(w.L.boss_at), bs, w.mobs.size(), hugs - h0, str(w.stick), str(w.me.cd)])
+		else: print("DUN ok %d %s in %.0fs deaths %d" % [n, w.L.def.n, sim - t0, deaths])
+	print("DUN bad %d" % bad); get_tree().quit()

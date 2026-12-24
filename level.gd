@@ -48,10 +48,13 @@ func fenced(a: Vector2, b: Vector2) -> bool: # stakes between here and there
 		var ly: float = hb.y + sd; if (a.y - ly) * (b.y - ly) < 0.0: var x := lerpf(a.x, b.x, (ly - a.y) / (b.y - a.y)); if pal.has(int(ly) * W + int(x)): return true
 		var lx: float = hb.x + sd; if (a.x - lx) * (b.x - lx) < 0.0: var y := lerpf(a.y, b.y, (lx - a.x) / (b.x - a.x)); if pal.has(-(int(y) * W + int(lx)) - 1): return true
 	return false
+const BRUSH := [["trunk1", "stump1", "bram1", "fern1", "fern1", "fern3", "bram1"], ["trunk2", "stump2", "bram2", "fern2", "fern2", "fern1", "bram2"], ["strunk", "stump2", "bram4", "fern3", "bram4", "fern3"], ["ctrunk", "bram3", "bram3", "stump2"]]
+func brush(x: float, y: float) -> void: var l: Array = BRUSH[area]; var n: String = l[R.randi() % l.size()]; prop(x, y, n, 1 if n.contains("trunk") or n.contains("stump") else 0) # what grows and rots between the trees
 func prop(x: float, y: float, n: String, s := 0, light := 0.0, fl := "") -> void:
 	props.append([x, y, n, s, light, fl])
 	if s:
 		if n == "palx" or n == "paly": for k in [-0.34, 0.0, 0.34]: disk(x + (k if n == "palx" else 0.0), y + (0.0 if n == "palx" else k), 0.20)
+		elif n.contains("trunk"): for k in [-1.0, -0.5, 0.0, 0.5, 1.0]: disk(x + 0.25 * k, y - 0.62 * k, 0.15)
 		else: disk(x, y, float(WIDE.get(n, WIDE.get(n.rstrip("0123456789"), 0.24))))
 func block(x: float, y: float, rx: int, ry: int) -> void:
 	for j in range(-ry, ry + 1): for i in range(-rx, rx + 1): solid[clampi(int(y) + j, 0, H - 1) * W + clampi(int(x) + i, 0, W - 1)] = 1
@@ -104,7 +107,9 @@ func overworld(i: int, t := 0) -> Level:
 				elif (x + y * 2) % 3 != 0:
 					if u < 0.34: prop(jx, jy, tr[R.randi() % tr.size()], 1)
 					elif u < 0.41: prop(jx, jy, rk[R.randi() % rk.size()], 1)
+					elif u < 0.60: brush(jx, jy)
 			elif not bog and dh > 13:
+				if dp > 1.6 and u > 0.965: brush(jx, jy)
 				if dp > 1.9 and u < 0.010: prop(jx, jy, tr[R.randi() % tr.size()], 1)
 				elif dp > 1.6 and u < 0.019: prop(jx, jy, rk[R.randi() % rk.size()], 1)
 				elif u < 0.0215: prop(jx, jy, ["skulls", "skulls1", "skulls2"][R.randi() % 3])

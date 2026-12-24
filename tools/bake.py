@@ -65,7 +65,7 @@ elif P=='env':
     import env
     A=At(2048,P)
     for n,f in env.PROPS.items():
-        big=n in('barrow','cavern','longhouse');sc={'gallows':1.12,'roost':1.25,'prow':1.2,'idol':1.1,'dead1':1.35,'dead2':1.35,'dead3':1.35,'char1':1.3,'char2':1.3}.get(n,1.15 if n[:3] in('aut','moo') else 1)
+        big=n in('barrow','cavern','longhouse');sc={'gallows':1.12,'roost':1.25,'prow':1.2,'idol':1.1,'dead1':1.35,'dead2':1.35,'dead3':1.35,'dead4':1.42,'dead5':1.3,'trunk1':1.15,'trunk2':1.05,'strunk':1.15,'ctrunk':1.1,'stump1':1.15,'bram1':1.45,'bram2':1.4,'bram3':1.35,'bram4':1.4,'fern1':1.4,'fern2':1.35,'fern3':1.3,'char1':1.3,'char2':1.3}.get(n,1.15 if n[:3] in('aut','moo') else 1)
         W=300;A.add(n,env.bk(f,env.YA.get(n,0),W,300,230,sc),W//2,230)
     for n,y in(('palx',-45),('paly',45)):A.add(n,env.bk(env.PROPS['pal1'],y,300,300,230),150,230)
     for st in(0,1,2):

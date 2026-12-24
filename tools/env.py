@@ -26,6 +26,33 @@ def leafy(seed,cs,c='#4a3a2a',dens=9,H=20):
         branch(s,m,(0,9,0),(R.uniform(-.14,.14),1,R.uniform(-.1,.1)),H,3.8,3,R,tip)
         for i in range(26):a=R.random()*6.28;r=R.uniform(6,24);s.ell((1.8,.35,1.3),R.choice(M),(r*sin(a),.3,r*cos(a)),ry=R.uniform(0,180))
     return f
+def trunk(seed,c='#33291f',moss='#38441f',sn=0): # it fell a long time ago
+    def f(s):
+        R=random.Random(seed);m=bark(s,c);w=s.mat('#6a5238','logs',1.4,.8);L=R.uniform(27,33);s.limb((-L,5,0),(L*.8,3.6,R.uniform(-3,3)),5.6,3.4,m);s.cyl(4.6,.8,w,(-L-.6,5,0),rz=90);M=s.mat('#c4d0dc' if sn else moss,'leaf',2.2,.8)
+        for i in range(5):x=R.uniform(-L*.5,L*.8);a=R.uniform(-1.1,1.1);s.limb((x,6,0),(x+R.uniform(2,9),R.uniform(12,21),14*sin(a)),1.7,.4,m)
+        for i in range(4):a=-1.4+i*.9;s.limb((-L+1,5,0),(-L-R.uniform(5,10),5+9*sin(a),9*cos(a)),1.9,.5,m)
+        for i in range(9):x=R.uniform(-L*.9,L*.7);s.ell((R.uniform(3,6),1.3,R.uniform(2.4,3.8)),M,(x,9.4-abs(x)*.03,R.uniform(-1.6,1.6)),k=1)
+    return f
+def stump(seed,c='#33291f'):
+    def f(s):
+        R=random.Random(seed);m=bark(s,c);w=s.mat('#7a5e40','logs',1.2,.9);s.cone(7.4,5.4,11,m);s.cyl(5,.7,w,(0,11,0),rx=8);[s.limb((0,3,0),(14*sin(a),.3,14*cos(a)),3,.7,m) for a in(.2,1.5,2.9,4.2,5.4)];[s.cry(1.2,R.uniform(4,8),.9,w,(4.4*sin(a),11,4.4*cos(a)),n=4) for a in(.9,1.3,1.7)];M=s.mat('#3c4a22','leaf',2,.9);[s.ell((3.4,1.2,2.6),M,(6*sin(a),R.uniform(2,6),6*cos(a)),k=1) for a in(2.4,3.6,5.1)]
+    return f
+def bramble(seed,c='#2c221c',leaf=('#2e3a1c','#3a4420','#22301a'),n=26,berry=None):
+    def f(s):
+        R=random.Random(seed);m=s.mat(c,'logs',1.4);M=[s.mat(q,'leaf',1.3,1.1) for q in leaf]
+        for i in range(n):
+            a=R.random()*6.283;r=R.uniform(8,19);h=R.uniform(7,17);p=(r*.45*sin(a),h,r*.45*cos(a));q=(r*sin(a+.3),R.uniform(1,7),r*cos(a+.3));s.limb((R.uniform(-3,3),0,R.uniform(-3,3)),p,.9,.6,m);s.limb(p,q,.6,.25,m)
+            for j in range(4 if leaf else 0):t=R.random();z=lerp(p,q,t);s.ell((R.uniform(1.6,2.8),.6,R.uniform(1.2,2)),R.choice(M),z,rx=R.uniform(-60,60),ry=R.uniform(0,180))
+            if berry and R.random()<.5:s.ell(1.1,s.mat(berry,spec=.8),lerp(p,q,.6))
+    return f
+def fern(seed,cs=('#34481e','#46582a','#5a5a28'),n=13,L=20):
+    def f(s):
+        R=random.Random(seed);M=[s.mat(q,'leaf',1.2,1) for q in cs]
+        for i in range(n):
+            a=i*6.283/n+R.uniform(-.2,.2);l=L*R.uniform(.7,1.1);h=R.uniform(7,12);P=[(l*t*sin(a),h*sin(min(1,t*1.25)*2.6)+1,l*t*cos(a)) for t in(0,.25,.5,.75,1)];m=R.choice(M)
+            for p,q in zip(P,P[1:]):s.limb(p,q,.6,.45,m)
+            for t in(1,2,3,4):p=P[t];w=3.8*(1-t*.17);[s.limb(p,(p[0]+w*sin(a+k*1.2),p[1]-.6,p[2]+w*cos(a+k*1.2)),.75,.25,m) for k in(-1,1)]
+    return f
 def fir(seed,c='#2c3e2c',sn=0,H=96):
     def f(s):
         R=random.Random(seed);m=bark(s);s.cone(3.4,1,H,m);G=s.mat(c,'thatch',1.5,1.5);N=s.mat('#b8c4d0','leaf',2.4,.5);n=12
@@ -278,7 +305,7 @@ def idol(s): # iron, and hungry
         for q,r in(((x*21,90,2),4.8),((x*30,102,5),3.4),((x*29,118,7),.8)):s.limb(p,q,r+1,r,g);p=q
     s.ell((13,15,13),ir,(0,77,2),k=2);[s.ell((3.4,2,2),hot,(x*5.4,79,13),rz=x*18) for x in(-1,1)];s.box((6.4,2.4,3),s.mat('#ff7a24',emis=.9),(0,69.6,12.6),rd=1);[s.cone(1.1,.2,4,ir,(x*2.6,72,15),rx=180) for x in(-2,-1,0,1,2)]
     [s.ell((2.6,2.6,2.6),s.mat(BONE,'fur',2,.8),(18*sin(a),23,15*cos(a))) for a in np.arange(-1.3,1.4,.4)]
-PROPS=dict(dead1=dead(3),dead2=dead(8),dead3=dead(14),aut1=leafy(4,('#7a3c18','#94581e','#5c2816','#3e2414'),H=24),aut2=leafy(9,('#8a6420','#7a4a1c','#54301a'),dens=6,H=22),aut3=leafy(12,('#6a2016','#7a3018','#4a1c14','#8a4a1c'),H=26),moor1=leafy(6,('#35401f','#434c26','#2a3418'),dens=7,H=21),fir1=fir(1),fir2=fir(2,'#26382c',0,112),sfir1=fir(3,'#2a3c36',1),sfir2=fir(4,'#2c3a34',1,112),char1=dead(5,'#262020'),char2=dead(11,'#2a2222'),
+PROPS=dict(dead1=dead(3,'#3b3027'),dead2=dead(8,'#352b25'),dead3=dead(14,'#40332a'),dead4=dead(23,'#2e2621'),dead5=dead(31,'#443529'),trunk1=trunk(2),trunk2=trunk(7,'#2a211b'),strunk=trunk(5,'#3a322c',sn=1),ctrunk=trunk(9,'#1c1817','#2a2220'),stump1=stump(3),stump2=stump(8,'#2a211b'),bram1=bramble(1),bram2=bramble(4,leaf=('#5a3016','#6e4a1c','#3c3018'),berry='#8a1c14'),bram3=bramble(6,'#1a1615',()),bram4=bramble(8,'#2a2624',('#8a98a4','#a8b4c0')),fern1=fern(2),fern2=fern(5,('#6a4a20','#7a5a28','#5a3818')),fern3=fern(7,('#6e6a4a','#8a8462','#a09a78'),11,17),aut1=leafy(4,('#7a3c18','#94581e','#5c2816','#3e2414'),H=24),aut2=leafy(9,('#8a6420','#7a4a1c','#54301a'),dens=6,H=22),aut3=leafy(12,('#6a2016','#7a3018','#4a1c14','#8a4a1c'),H=26),moor1=leafy(6,('#35401f','#434c26','#2a3418'),dens=7,H=21),fir1=fir(1),fir2=fir(2,'#26382c',0,112),sfir1=fir(3,'#2a3c36',1),sfir2=fir(4,'#2c3a34',1,112),char1=dead(5,'#262020'),char2=dead(11,'#2a2222'),
  rock1=boulder(1,'#4a463f','#3c4422'),rock2=boulder(2,'#4a463f'),rock3=boulder(3,'#46423b',None,9,1.5),srock1=boulder(4,'#4a525e','#b8c4d0'),srock2=boulder(5,'#4a525e','#b8c4d0',9,1.5),arock1=boulder(6,'#38302e'),arock2=boulder(7,'#38302e',None,9,1.6),
  gallows=gallows,roost=roost,prow=prow,idol=idol,**{n+'_%d'%v:(lambda s,c=c,g=g,v=v:rune(s,c,g,v)) for n,c,g in(('rune','#5a564e','#58c8ff'),('runef','#5a6270','#a0e8ff'),('runea','#38302e','#ff7a20')) for v in range(4)},grave1=grave(1),grave2=grave(2),grave3=grave(3),skulls=skulls(0),skulls1=skulls(1),skulls2=skulls(2),pal1=palis(1),pal2=palis(2),rack=rack,hides=hides,logs=logs,cauldron=cauldron,table=table,hay=hay,totem=totem,boxes=boxes,spike=spike,fence=fence,brazier=brazier,campfire=campfire,stash=stash,chest=lambda s:chest(s),chesto=lambda s:chest(s,1),flag=flag,tent=ltent,longhouse=longhouse,forge=forge,wagon=wagon,barrow=barrow,cavern=cavern,gate=gate,urn=urn,barrel=brl,sarc=sarc,pillar=pill)
 YA=dict({n+'_%d'%v:(20 if n!='runef' else -20)+v*9 for n in('rune','runef','runea') for v in range(4)},gallows=-38,roost=15,prow=42,idol=20,stash=45,chest=45,chesto=45,tent=-45,longhouse=45,forge=20,wagon=-45,barrow=0,cavern=0,rune=20,runef=-20,runea=20,grave1=30,grave2=30,grave3=40,fence=45,sarc=45,spike=20,flag=10,pal1=0,pal2=0,rack=45,hides=-45,logs=45,table=-45,hay=30,totem=0,boxes=20)

@@ -161,7 +161,7 @@ func _process(dt: float) -> void:
 		mapt -= dt; if mapt <= 0.0: mapt = 0.3; chart()
 	queue_redraw()
 func _draw() -> void:
-	sheet_(); hot = []; var play := w.L != null and not w.attract and not scr in ["title", "create"]; orbs[0].visible = play and scr == ""; orbs[1].visible = orbs[0].visible
+	sheet_(); hot = []; var play = w.L != null and not w.attract and not scr in ["title", "create"]; orbs[0].visible = play and scr == ""; orbs[1].visible = orbs[0].visible
 	match scr:
 		"title": title()
 		"create": create()
@@ -185,7 +185,7 @@ func world_text() -> void:
 		if busy and it_ and r <= 1 and not o.up: continue # the fight first
 		if it_ and (o.get("want", false) or (r == 0 and not o.up and (o.p as Vector2).distance_to(w.me.p) > 5.0)): continue
 		var s: Vector2 = World.iso(o.p) - w.camf + Vector2(0, -26 - (22 if r > 2 else 0)); if s.x < -60 or s.y < 0 or s.x > V.x + 60 or s.y > V.y: continue
-		var ww := fb.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, int(z * u)).x / u + (46.0 if o.up else 0.0); var b := Rect2(s.x - ww / 2 - 5, s.y - z, ww + 10, z + 5)
+		var ww := fb.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, int(z * u)).x / u * 1.04 + (56.0 if o.up else 0.0); var b := Rect2(s.x - ww / 2 - 5, s.y - z, ww + 10, z + 5)
 		for k in 14:
 			var hit := false
 			for q in used: if (q as Rect2).intersects(b): hit = true; b.position.y = q.position.y - b.size.y - 1; break
@@ -264,7 +264,7 @@ func hud() -> void:
 	offer(); people(); minimap(Rect2(V.x - 156 - safe, 56, 146, 84)); tracker(Vector2(10 + safe, 18)); boss_bar(); banners()
 	var y := 0.0
 	if w.net: for id in w.net.mates: var o: Dictionary = w.net.mates[id]; var q := Vector2(12 + safe, 150 + y); tx(q, "%s  %d" % [o.n, int(o.l)], 11, INK); box(Rect2(q + Vector2(0, 3), Vector2(96, 5)), Color("120c0a")); box(Rect2(q + Vector2(0, 3), Vector2(96 * clampf(o.hp / maxf(o.mhp, 1), 0, 1), 5)), Color("a8241c")); y += 26
-	streak_f = maxf(0.0, streak_f - dt); if streak_f > 0.0: tx(Vector2(V.x - 82 - safe, 212), streak_s, 17 + 8 * maxf(0.0, streak_f - 1.7), Color(0.9, 0.35, 0.2, minf(streak_f, 1.0)), 1, ft, 140)
+	streak_f = maxf(0.0, streak_f - dt); if streak_f > 0.0: tx(Vector2(V.x - 206 - safe, 122), streak_s, 16 + 7 * maxf(0.0, streak_f - 1.7), Color(0.9, 0.35, 0.2, minf(streak_f, 1.0)), 1, ft, 140)
 	if w.streak >= 5: var z := 22.0 + minf(w.streak, 100) * 0.10 + 5.0 * maxf(0, w.streak_t - 3.0) * 5.0; tx(Vector2(V.x - 206 - safe, 78), str(w.streak), z, Color("ffd890").lerp(RED, minf(w.streak / 60.0, 1.0)), 1, fb); tx(Vector2(V.x - 206 - safe, 92), "kills", 15, DIM, 1, fs); box(Rect2(V.x - 236 - safe, 97, 60 * clampf(w.streak_t / 3.2, 0, 1), 2), RED)
 	if stick_id >= 0: draw_arc(stick_o * u, 40 * u, 0, TAU, 40, Color(0.85, 0.75, 0.55, 0.22), 2 * u); draw_circle((stick_o + (stick_p - stick_o).limit_length(40)) * u, 17 * u, Color(0.85, 0.75, 0.55, 0.28))
 	if w.me.hp < w.S.maxhp * 0.3 or w.me.hit > 0: var a: float = 0.30 * (0.6 + 0.4 * sin(t * 7)) if w.me.hp < w.S.maxhp * 0.3 else 0.22; for i in 5: draw_rect(R4(Rect2(i * 3, i * 3, V.x - i * 6, V.y - i * 6)), Color(0.6, 0.02, 0.0, a * (1.0 - i / 5.0)), false, 3 * u)
@@ -653,14 +653,14 @@ func s_party() -> void:
 # ------------------------------------------------------------ the tree
 func s_tree() -> void:
 	var H: Dictionary = w.H; var r := frame_("Abilities"); if close_btn(r): open(""); return
-	tx(r.position + Vector2(30, 36), "%d points" % int(H.sp), 14, Color("ffd040") if H.sp > 0 else DIM, 0, fs); var cw := (r.size.x - 290) / 3; var top := r.position.y + 78; var bot := r.end.y - 24; var sp_ := 64.0; scroll = clampf(scroll, minf(0, bot - top - 9 * sp_ - 6), 0)
+	tx(r.position + Vector2(30, 36), "%d points" % int(H.sp), 14, Color("ffd040") if H.sp > 0 else DIM, 0, fs); var cw := (r.size.x - 290) / 3; var top := r.position.y + 78; var bot := r.end.y - 24; var sp_ := (bot - top - 52.0) / 8.0; scroll = 0.0 # all nine, at a glance
 	for b in 3:
 		var tr: Dictionary = D.TREE[H.cls][b]; var x := r.position.x + 28 + b * cw; var c := x + cw / 2; box(Rect2(x + 3, top - 28, cw - 6, bot - top + 28), Color(D.ECOL[tr.el].r, D.ECOL[tr.el].g, D.ECOL[tr.el].b, 0.05)); var ps := PackedVector2Array()
-		for i in 9: ps.append(Vector2(c + [0, -32, 32, 0, -32, 0, 32, 0, 0][i], top + 24 + i * sp_ + scroll))
+		for i in 9: ps.append(Vector2(c + (-31 if i % 2 == 0 else 31), top + 26 + i * sp_))
 		for i in 8: var a := ps[i]; var z := ps[i + 1]; if z.y > top and a.y < bot: draw_line(a.clamp(Vector2(0, top), Vector2(V.x, bot)) * u, z.clamp(Vector2(0, top), Vector2(V.x, bot)) * u, D.ECOL[tr.el] if P.rank(H, b, i + 1) > 0 else Color("3a342c"), 3 * u)
 		for i in 9:
 			var q := Rect2(ps[i] - Vector2(23, 23), Vector2(46, 46)); if q.position.y < top - 4 or q.end.y > bot + 6: continue
-			var e: Array = tr.x[i]; var rk := P.rank(H, b, i); var can := P.why_not(H, b, i) == ""; nine("slotg" if rk > 0 or can else "slot", q, 6); im("k_" + (e[1] if e[0] != "p" else "p_" + e[2]), q.get_center(), 0.86, Color.WHITE if rk > 0 else Color(0.62, 0.6, 0.58) if can else Color(0.28, 0.27, 0.27))
+			var e: Array = tr.x[i]; var rk := P.rank(H, b, i); var can := P.why_not(H, b, i) == ""; nine("slotg" if rk > 0 or can else "slot", q, 6); im("k_" + (e[1] if e[0] != "p" else "p_" + e[2]), q.get_center(), 0.86, Color.WHITE if rk > 0 else Color(0.86, 0.83, 0.80) if can else Color(0.56, 0.54, 0.53))
 			if node[0] == b and node[1] == i: draw_rect(R4(q.grow(2)), Color("ffe0a0"), false, 1.5 * u)
 			if can: draw_rect(R4(q.grow(0.5)), Color(1, 0.8, 0.3, 0.35 + 0.3 * sin(t * 5)), false, 1.5 * u)
 			if e[0] != "k": tx(q.position + Vector2(44, 46), str(rk), 13, Color("ffe0a0") if rk else DIM, 2, fb)
@@ -725,7 +725,7 @@ func people() -> void:
 		if btn(Rect2(q.position + Vector2(174, 40), Vector2(126, 34)), "Not now"): w.shard.to(trade.id, {"k": "tr", "s": "no"}); trade = {}; return
 	if who >= 0 and (not w.others.has(who) or (w.others[who].p as Vector2).distance_to(w.me.p) > 13): who = -1
 	if who >= 0:
-		var o: Dictionary = w.others[who]; var s := (World.iso(o.p) - w.camf).clamp(Vector2(120, 120), V - Vector2(260, 200)); var q := Rect2(s + Vector2(34, -96), Vector2(172, 196)); nine("panel", q, 20); tx(Vector2(q.get_center().x, q.position.y + 34), o.n, 15, GOLD, 1, fs); tx(Vector2(q.get_center().x, q.position.y + 47), ("Level %d %s" % [int(o.l), D.CLS[o.c].n]) + ("" if str(o.get("g", "")) == "" else "   " + str(o.g)), 10.5, DIM, 1, null, 140); var near_: bool = (o.p as Vector2).distance_to(w.me.p) < 6.0; var x := q.position.x + 24
+		var o: Dictionary = w.others[who]; var s = (World.iso(o.p) - w.camf).clamp(Vector2(120, 120), V - Vector2(260, 200)); var q := Rect2(s + Vector2(34, -96), Vector2(172, 196)); nine("panel", q, 20); tx(Vector2(q.get_center().x, q.position.y + 34), o.n, 15, GOLD, 1, fs); tx(Vector2(q.get_center().x, q.position.y + 47), ("Level %d %s" % [int(o.l), D.CLS[o.c].n]) + ("" if str(o.get("g", "")) == "" else "   " + str(o.g)), 10.5, DIM, 1, null, 140); var near_: bool = (o.p as Vector2).distance_to(w.me.p) < 6.0; var x := q.position.x + 24
 		if btn(Rect2(x, q.position.y + 54, 124, 36), "Invite", w.sh() and not w.friend(who), "btng"): m.invite_player(who); who = -1; return
 		if btn(Rect2(x, q.position.y + 92, 124, 36), "Trade" if near_ else "Too far to trade", w.sh() and near_): trade = {"id": who, "n": o.n, "st": "wait", "t": 0.0}; w.shard.to(who, {"k": "tr", "s": "ask", "n": w.H.n}); w.feed.emit("You hold out your open hands to %s" % o.n, INK); who = -1; return
 		for i in 6: var b := Rect2(x + (i % 3) * 42, q.position.y + 131 + (i / 3) * 24, 40, 22); nine("btn", b, 9); tx(b.get_center() + Vector2(0, 3.5), EMO[i + 1], 8, INK, 1, null, 36); if tap(b): w.shard.say({"k": "emote", "e": i + 1}); who = -1; return
