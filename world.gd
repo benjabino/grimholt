@@ -73,7 +73,7 @@ func enter(lv: Level, p := Vector2.INF) -> void:
 	gm.set_shader_parameter("splat", ImageTexture.create_from_image(L.img)); gm.set_shader_parameter("lsize", Vector2(L.W, L.H)); fm.set_shader_parameter("lsize", Vector2(L.W, L.H)); fm.set_shader_parameter("walled", L.kind == "dun")
 	var wk := Image.create(L.W, L.H, false, Image.FORMAT_L8)
 	for y in L.H: for x in L.W: if L.at(x, y) == 1: wk.set_pixel(x, y, Color.WHITE)
-	var wt_ := ImageTexture.create_from_image(wk); fm.set_shader_parameter("walk", wt_); gm.set_shader_parameter("walk", wt_); gm.set_shader_parameter("walled", L.kind == "dun")
+	var wt_ := ImageTexture.create_from_image(wk); fm.set_shader_parameter("walk", wt_); gm.set_shader_parameter("walk", wt_); gm.set_shader_parameter("walled", L.kind == "dun"); gm.set_shader_parameter("ember", L.kind == "over" and L.area == 3); gm.set_shader_parameter("drift", L.kind == "over" and L.area == 2)
 	if L.kind == "over": gm.set_shader_parameter("base", L.def.base); gm.set_shader_parameter("alt", L.def.alt); gm.set_shader_parameter("path", 1 if L.area != 3 else 7); gm.set_shader_parameter("wet", 8 if L.area != 3 else 4)
 	else: gm.set_shader_parameter("base", L.def.fl); gm.set_shader_parameter("alt", 1 if L.def.st == 1 else 3 if L.def.st == 2 else 7)
 	refresh(); me = {"p": p if p != Vector2.INF else L.start, "dir": 0, "an": "i", "ft": 0.0, "hp": S.maxhp, "cd": 0.0, "cds": {}, "roll": 0.0, "rollv": Vector2.ZERO, "rollcd": 0.0, "inv": 1.0, "hit": 0.0, "slow": 0.0, "mv": Vector2.ZERO, "atk": 0.0, "adur": 0.4, "act": null, "dash": [], "o": Vector2.ZERO, "ov": Vector2.ZERO, "z": 0.0}
@@ -322,7 +322,7 @@ func hurt(dmg: float, el: int, from: Vector2, who = null) -> void:
 	if me.inv > 0.0:
 		if me.roll > 0.0 and T - evade_t > 0.5: evade_t = T; say(me.p, "Dodged", Color("e8e0c8"), 0); sfx("evade", -6.0); slowmo = maxf(slowmo, 0.16); fury = minf(1.0, fury + 0.03)
 		return
-	var v = dmg * (1.0 - S.mit) * (1.0 if el <= 0 else 1.0 - clampf(S.res / 100.0, 0.0, 0.7)); v = maxf(v, 1.0); me.hp -= v; me.hit = 0.16; combat = 5.0; add_shake(2.0 + 8.0 * v / S.maxhp); blood(me.p, (me.p - from).normalized(), 5, 0); sfx("hurt", -4); say(me.p, D.num(v), Color("ff5040"), 1); last_hit = T
+	var v = dmg * (1.0 - S.mit) * (1.0 if el <= 0 else 1.0 - clampf(S.res / 100.0, 0.0, 0.7)); v = maxf(v, 1.0); me.hp -= v; me.hit = 0.16; combat = 5.0; add_shake(2.0 + 8.0 * v / S.maxhp); blood(me.p, (me.p - from).normalized(), 5, 0); sfx("hurt", -4); say(me.p, D.num(v), Color("ff5040"), 1, -20.0); last_hit = T
 	if S.thorn > 0 and who is Mob and mobs.has(who.id): strike(who, S.thorn / maxf(S.wd, 1.0), 0, me.p, {"nocrit": 1})
 	if S.keys.has("unbroken"): wound += 1; if wound % 5 == 0: cast_at("nova", 3, me.p, me.p, 1.6, 7)
 	if me.hp <= 0.0:
@@ -337,7 +337,9 @@ func strike(m: Mob, mult: float, el: int, from: Vector2, o := {}) -> void:
 	if cr and S.keys.has("static") and R.randf() < 0.5 and not o.has("proc"): chain(m, 3, 0.5, 4)
 	if cr and full and S.keys.has("firstb"): fx(5, 5, m.p, 74, 37, 0.32, 0, 0.55, 0)
 	if S.keys.has("frenzy") and kill_as >= 10 and not o.has("proc") and R.randf() < 0.3: boom(m.p, 1.3, 0.5, 1, 0.4, {"proc": 1}); fx(3, 1, m.p, 80, 80, 0.4, R.randf(), 1.0, 20)
-	if o.has("w"): m.set_meta("w", S.w)
+	if o.has("w"):
+		m.set_meta("w", S.w)
+		if T - bar_t > 0.05: bar_id = m.id; bar_t = T
 	m.set_meta("me", T); var kb: float = o.get("kb", 0.5) * (1.5 if cr else 1.0); show_hit(m, v, cr, el, from, kb)
 	var st := {"slow": o.get("slow", 0.0), "frz": o.get("freeze", 0.0), "poi": o.get("poison", 0.0) * S.wd * 0.35 * (1.0 + S.e6 / 100.0), "el": el}
 	if o.has("cut"): st["cut"] = 1
@@ -560,7 +562,7 @@ func tasks(what: String, e: Dictionary) -> void:
 			tk[k] += 1; task_step.emit(i)
 			if tk[k] >= t[2]:
 				var g := int((60 + 40 * L.lvl_hi()) * pow(1.045, L.lvl_hi())); P.d.gold += g; drop(P.roll(L.lvl_hi(), 3 if R.randf() < 0.08 else 2, H.cls), me.p); banner.emit("Task finished", "%s.  +%s gold" % [t[3], D.num(g)], Color("e0c080")); sfx("quest"); fx(8, 7, me.p, 200, 100, 1.6, 0, 1.0, 0, 0)
-				if P.gain_xp(H, D.need(int(H.l)) * 0.4) > 0: levelup()
+				if P.gain_xp(H, D.need(int(H.l)) * 0.5) > 0: levelup()
 func boss_down(_e: Dictionary) -> void:
 	if L.kind != "dun": return
 	if L.deep > 0:
@@ -804,8 +806,8 @@ func pattern(m: Mob, tp: Vector2, tid: int, rage: bool) -> void:
 		"slam": tele(tp, 2.7, 0.95, m.dm * 1.7, el); if rage: for k in 6: var q := m.p + Vector2.from_angle(k * TAU / 6) * 3.4; later.append([0.5, func(): tele(q, 1.5, 0.8, m.dm, el)])
 		"ring":
 			var n := 18 if not rage else 26
-			for w in (2 if rage else 1): later.append([w * 0.5, func(): for k in n: fire(m.p, Vector2.from_angle((k + w * 0.5) * TAU / n) * 4.4, m.dm * 0.8, el, "orb")])
-		"cone": for w in 3: later.append([w * 0.26, func(): for k in range(-3, 4): var v := (tp - m.p).normalized().rotated(k * 0.17 + (w - 1) * 0.08); fire(m.p + v, v * (6.0 + w), m.dm * 0.75, el, "orb")])
+			for w in (2 if rage else 1): later.append([w * 0.5, func(): for k in n: fire(m.p, Vector2.from_angle((k + w * 0.5) * TAU / n) * 4.4, m.dm * 0.8, el, "soul" if m.boss in [0, 3] else "orb")])
+		"cone": for w in 3: later.append([w * 0.26, func(): for k in range(-3, 4): var v := (tp - m.p).normalized().rotated(k * 0.17 + (w - 1) * 0.08); fire(m.p + v, v * (6.0 + w), m.dm * 0.75, el, "soul" if m.boss in [0, 3] else "orb")])
 		"rain": for k in (9 if rage else 6): var q := tp + (Vector2.from_angle(R.randf() * TAU) * R.randf_range(0.0, 4.2) if k else Vector2.ZERO); later.append([k * 0.13, func(): tele(q, 1.55, 1.0, m.dm * 1.2, el)])
 		"charge":
 			var v := (tp - m.p).normalized()
@@ -905,7 +907,7 @@ func projectiles(dt: float) -> void:
 		var was_: Vector2 = s.p; s.p += s.v * dt; var end: bool = L.fenced(was_, s.p) or s.t > s.life or (L.at(int(s.p.x), int(s.p.y)) == 1 and not s.has("wave")); s.tr -= dt
 		if s.tr <= 0.0:
 			s.tr = 0.03; var h := 24.0
-			if s.k in ["orb", "bolt", "lance"]: part(s.p, Vector2(R.randf_range(-0.4, 0.4), R.randf_range(-0.4, 0.4)), h + R.randf_range(-3, 3), 0.0, 0.35, D.ECOL[s.el], 2)
+			if s.k in ["orb", "bolt", "lance", "soul"]: part(s.p, Vector2(R.randf_range(-0.4, 0.4), R.randf_range(-0.4, 0.4)), h + R.randf_range(-3, 3), 0.0, 0.35, D.ECOL[s.el], 2)
 			elif s.k == "shard": part(s.p, Vector2.ZERO, h, -8, 0.25, D.ECOL[3], 2)
 			elif s.has("wave"): part(s.p + Vector2(-s.v.y, s.v.x).normalized() * R.randf_range(-1.2, 1.2), s.v * 0.2, R.randf_range(4, 30), 20, 0.4, D.ECOL[s.el], 2)
 		if s.foe:
@@ -1097,7 +1099,7 @@ func companions(dt: float) -> void:
 		c.mv = v != Vector2.ZERO; if c.mv: c.p = L.slide(c.p, v * dt, 0.25); c.dir = dirof(v)
 # ------------------------------------------------------------ show
 func sfx(n: String, db := 0.0, p = null, pitch := 0.0) -> void: if snd: snd.play(n, db, pitch, iso(p) - iso(me.p) if p != null else null)
-var voxt := {}; var beat := 0.0; var hearth_t := 0.0; var evade_t := -9.0
+var bar_id := -1; var bar_t := -9.0; var voxt := {}; var beat := 0.0; var hearth_t := 0.0; var evade_t := -9.0
 func vox(m: Mob, k: String, db: float) -> void: throat(m.t, m.boss, m.el, m.p, k, db)
 func throat(mt: int, mb: int, me_: String, mp: Vector2, k: String, db: float) -> void: # they are dead, not silent
 	var key := k + str(mt if mb < 0 else 100 + mb); if T - float(voxt.get(k, -9.0)) < (0.10 if k == "d" else 0.22) or T - float(voxt.get(key, -9.0)) < (0.16 if k == "d" else 0.7): return
@@ -1352,7 +1354,7 @@ func oval(ci: CanvasItem, c: Vector2, rx: float, a: float) -> void: # a soft lit
 func pet_frame(c: Dictionary) -> String:
 	if c.k == "wolf": return "M2_a%d_%d" % [c.dir, mini(9, int(c.ft / 0.42 * 10))] if c.an == "a" else "M2_w%d_%d" % [c.dir, int(c.ft * 15) % 10] if c.mv else "M2_i%d_%d" % [c.dir, int(c.ft * 5) % 6]
 	return hero_frame(c.sh, S.w, "a" if c.an == "a" else ("w" if c.mv else "i"), c.dir, c.ft, 0.42)
-const FAM := [Color(0.90, 1.12, 1.22), Color(0.98, 0.99, 0.98), Color(1.04, 0.98, 0.90), Color(0.94, 0.92, 0.95), Color(0.92, 1.02, 0.94), Color(1.06, 0.96, 0.88), Color(0.98, 1.30, 1.26), Color(1.06, 1.0, 0.95)] # each kin has a colour of its own, so you know what is coming
+const FAM := [Color(1.06, 1.00, 0.92), Color(0.98, 0.99, 0.98), Color(1.04, 0.98, 0.90), Color(0.94, 0.92, 0.95), Color(0.92, 1.02, 0.94), Color(1.06, 0.96, 0.88), Color(0.98, 1.13, 1.12), Color(1.06, 1.0, 0.95)] # each kin has a colour of its own, so you know what is coming
 var armt := 1
 func buzz(ms: int) -> void: if OS.has_feature("mobile") and opt("shake") > 0.0: Input.vibrate_handheld(ms)
 func draw_main() -> void:
@@ -1377,6 +1379,7 @@ func draw_main() -> void:
 	stand(K); if not attract: K.append([hs.y, 10, me, hs - cam])
 	for g in guests: var s := iso(g.p); K.append([s.y, 28, g, s - cam])
 	K.sort_custom(func(a, b): return a[0] < b[0]) # far to near, everything in one pile
+	var fln := 0
 	for e in K:
 		var q: Vector2 = (e[3] as Vector2).round()
 		if e[1] >= 20: stand_draw(ci, e[1], e[2], q); continue
@@ -1393,17 +1396,18 @@ func draw_main() -> void:
 			3:
 				var m: Mob = e[2]; var c := Color.WHITE
 				if m.shock > 0.0 and m.boss < 0: c = md(4, float(int(T * 30.0 + m.id) % 2))
-				elif m.hit > 0.072: c = md(7, 1.0 if m.boss < 0 else 0.40)
+				elif m.hit > 0.072: c = md(7, 0.40 if m.boss >= 0 else 1.0 if m.id == bar_id or fln == 0 else 0.30); fln += 1
 				elif m.frz > 0.0: c = md(3)
 				elif m.burn > 0.35 and m.boss < 0: c = md(9)
 				elif m.poi > 0.0: c = md(2, 0.9)
 				elif m.slow > 0.0: c = md(3, 0.5)
 				elif m.el != "": c = md(8, D.ELITE[m.el][1])
-				elif m.has_meta("guard"): c = Color.WHITE.lerp(D.ECOL[D.ELITE[m.get_meta("guard")][1]], 0.28)
+				elif m.has_meta("guard"): c = Color(1.06, 1.06, 1.06).lerp(D.ECOL[D.ELITE[m.get_meta("guard")][1]], 0.11); c.a = 1.0
 				elif m.boss < 0: var hv := float((m.id * 7919) % 97) / 97.0; var hw := float((m.id * 104729) % 89) / 89.0; c = Color(L.def.tint).lerp(Color.WHITE, 0.74) * FAM[m.t]; var sn_ := 0.82 if L.area == 2 and L.kind == "over" else 1.0; c = Color(sn_ * c.r * (0.86 + 0.26 * hv), sn_ * c.g * (0.88 + 0.20 * hv + 0.04 * hw), sn_ * c.b * (0.84 + 0.24 * hw)); c.a = 1.0 # no two alike
 				else: var bk: float = 1.36 if L.kind == "dun" else 1.2; c = Color(bk, bk, bk); if m.hp < m.mhp * 0.5: c = c.lerp(D.ECOL[m.d().el] * 1.5, 0.20 + 0.12 * sin(T * 7.0)); c.a = 1.0
 				if c.a > 1.04: c.g = minf(1.0, (T - m.born) * 3.0)
 				else: c.a = minf(1.0, (T - m.born) * 3.0)
+				if m.boss >= 0 and c.a <= 1.04 and q.y > hs.y + 3 and absf(q.x - hs.x) < 34.0 and q.y - hs.y < 60.0: c.a *= 0.66 # you never lose sight of yourself behind him
 				var u := q + m.rx.limit_length(16.0).round() - Vector2(0, roundf(m.z))
 				if m.an == "a" and m.t != 1 and m.t != 3: var lk: float = m.ft / (0.95 if m.boss >= 0 or m.t == 4 else 0.62); u += (Vector2(sin(m.dir * PI / 4), cos(m.dir * PI / 4) * 0.5) * (smoothstep(0.38, 0.52, lk) * (1.0 - smoothstep(0.62, 0.95, lk)) * 11.0 - smoothstep(0.0, 0.34, lk) * (1.0 - smoothstep(0.38, 0.46, lk)) * 5.0)).round()
 				var sq := 1.0 if m.lag <= 0.0 or m.boss >= 0 else 0.92
@@ -1453,7 +1457,7 @@ func draw_main() -> void:
 		ci.draw_rect(Rect2(s.floor(), Vector2(2, 2) if (i % 3 or k == 3) else Vector2(3, 2)), c)
 	# bars over the wounded and the named
 	for m in mobs.values():
-		if m.boss >= 0 or (m.hp >= m.mhp and m.el == ""): continue
+		if m.boss >= 0 or (m.el == "" and (m.id != bar_id or T - bar_t > 3.0)): continue # the one you are fighting, and the ones with names
 		var s := (iso(m.p) - cam - Vector2(13, m.d().h + 9)).floor(); if not on(s): continue
 		ci.draw_rect(Rect2(s.x - 1, s.y - 1, 28, 4), Color(0.05, 0.03, 0.03)); ci.draw_rect(Rect2(s.x, s.y, 26 * clampf(m.hp / m.mhp, 0, 1), 2), Color("b8241c") if m.el == "" else Color("d8902c"))
 func hid(p: Vector2, z: float) -> bool:
@@ -1514,6 +1518,9 @@ func stand_draw(ci: Node2D, k: int, o, q: Vector2) -> void:
 			elif o.k == "web":
 				var wv := iso(o.v).normalized(); for wi in 5: var wa := wv.rotated((wi - 2) * 0.34); ci.draw_line(s - wv * 13.0, s + wa * 9.0, Color(0.86, 0.88, 0.80, 0.85), 1.0)
 				for wi in 3: ci.draw_arc(s - wv * 13.0, 9.0 + wi * 6.0, wv.angle() - 0.68, wv.angle() + 0.68, 6, Color(0.86, 0.88, 0.80, 0.7), 1.0)
+			elif o.k == "soul": # the ones who went down with him
+				q8(ci, 0, o.el, Rect2(s.x - 15, s.y - 15, 30, 30), 0, 0, 0.8); ci.draw_set_transform(s, iso(o.v).angle()); q8(ci, 11, o.el, Rect2(-34, -7, 36, 14), 0.5, 0, 0.55); ci.draw_set_transform(Vector2.ZERO, 0)
+				spr(ci, "soul%d_%d" % [dirof(o.v), int(T * 7.0 + o.p.x) % 2], s + Vector2(0, sin(T * 9.0 + o.p.y * 3.0) * 1.5).round(), Color(1.25, 1.25, 1.25, 0.94))
 			elif o.k in ["orb", "bolt", "lance"]:
 				var w := 34.0 if o.k == "orb" else 26.0 if o.k == "bolt" else 44.0; q8(ci, 0, o.el, Rect2(s.x - w / 2, s.y - w / 2, w, w), 0, 0, 1.9)
 				if o.k != "orb": ci.draw_set_transform(s, iso(o.v).angle()); q8(ci, 11, o.el, Rect2(-46, -10, 58, 20), 0.5, 0, 1.2); ci.draw_set_transform(Vector2.ZERO, 0)

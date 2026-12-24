@@ -62,9 +62,9 @@ elif P[:4]=='boss':
         knob('CRK',.30 if i==4 else .17)
         for d in range(8):
             for an,c in(('idle',6),('walk',10),('atk',12)):
-                for k in range(c):A.add(f'B{i}_{an[0]}{d}_{k}',fr(f,AN8[d],an,k/c,384 if i==4 else 250,1.0),192 if i==4 else 125,292 if i==4 else 190)
+                for k in range(c):A.add(f'B{i}_{an[0]}{d}_{k}',fr(f,AN8[d],an,k/c,384 if i==4 else 320 if i==0 else 250,1.0),192 if i==4 else 160 if i==0 else 125,292 if i==4 else 243 if i==0 else 190)
             if d in(1,7):
-                for k in range(8):A.add(f'B{i}_d{d}_{k}',fr(f,AN8[d],'die',k/8,400 if i==4 else 320,1.0),200 if i==4 else 160,304 if i==4 else 243)
+                for k in range(8):A.add(f'B{i}_d{d}_{k}',fr(f,AN8[d],'die',k/8,400 if i in(0,4) else 320,1.0),200 if i in(0,4) else 160,304 if i in(0,4) else 243)
 elif P=='env':
     import env
     A=At(2048,P)

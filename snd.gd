@@ -3,6 +3,7 @@ class_name Snd extends Node
 var bank := {}; var flat: Array = []; var near: Array = []; var last := {}; var took := {}; var R := RandomNumberGenerator.new(); var px := Vector2(1912, 880); var z := 2.0
 var mus: Array = []; var drm: Array = []; var air: Array = []; var fire: AudioStreamPlayer; var cur := ""; var on := 0; var acur := ""; var aon := 0; var heat := 0.0; var recent: Array = []; var hearth := 0.0; var verb: AudioEffectReverb; var calm := 0.0
 const DRY := ["level", "quest", "ult", "drop3", "drop4", "tick", "page", "close", "flip", "sell", "take", "equip", "dice", "learn", "wlevel", "anvil", "denied", "heart"]
+const BIG := ["heavy", "crit", "chop", "kill", "boom", "thunder", "blade"]
 const SAME := ["level", "quest", "ult", "drop3", "drop4", "heart"]
 func bus(n: String, to: String, fx: Array) -> void:
 	if AudioServer.get_bus_index(n) >= 0: return
@@ -39,6 +40,8 @@ func play(n: String, db := 0.0, pitch := 0.0, off = null) -> void: # off: how fa
 	pool.erase(b); pool.append(b); b.stream = l[i]; b.volume_db = db + (-4.0 if SAME.has(n) else 2.0 if dry else 5.0) + linear_to_db(v); b.pitch_scale = pitch if pitch > 0.0 else 1.0 if SAME.has(n) else R.randf_range(0.95, 1.05)
 	if not dry: b.max_distance = px.x * 1.15; b.position = px * 0.5 + ((off as Vector2) * z if off != null else Vector2(R.randf_range(-6, 6), 0))
 	b.play()
+	if BIG.has(n) and db > -6.0: # a heavy blow clears the room for itself
+		for a in near: if a != b and a.playing and a.get_playback_position() > 0.05: a.volume_db -= 6.0
 func music(n: String) -> void:
 	if n == cur or not bank.has("m_" + n): return
 	cur = n; on = 1 - on; mus[on].stream = bank["m_" + n][0]; var d: Array = bank.get("m_" + n + "_d", []); drm[on].stream = d[0] if d.size() else null; mus[on].play(); if d.size(): drm[on].play()

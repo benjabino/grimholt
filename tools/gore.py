@@ -118,7 +118,7 @@ def human(s,G,an,ph):
         q=sin(p2);hR=(hR[0],hR[1]+abs(q),hR[2]-q*(4 if W else 7));hL=(hL[0],hL[1]+abs(q),hL[2]+q*6);lean+=g('run',9);tw=q*9
     elif an=='idle':hR=(hR[0],hR[1]+.6*sin(p2),hR[2]);hL=(hL[0],hL[1]+.6*sin(p2),hL[2])
     elif an=='atk':
-        f=min(ph,.9999)*len(K);i=int(f);tt=f-i;tt=tt*tt*(3-2*tt);a,b_=K[i%len(K)],K[min(i+1,len(K)-1)];hR,dR,hL=lerp(a[0],b_[0],tt),lerp(a[1],b_[1],tt),lerp(a[2],b_[2],tt);l1=a[3]+(b_[3]-a[3])*tt;tw=a[4]+(b_[4]-a[4])*tt;heft=st[:4] in('slas','stab');l1*=1.35 if heft else 1;tw*=1.4 if heft else 1;lean+=l1;lun=kf([-3,-6,9,11,8,1],ph) if heft else kf([0,-3,-4,4,3,0],ph)*(.8 if g('robe') else 1);drop=kf([.6,1.4,4.2,4.0,2.4,.3],ph) if heft else kf([0,.4,.6,1.6,1,0],ph)
+        f=min(ph,.9999)*len(K);i=int(f);tt=f-i;tt=tt*tt*(3-2*tt);a,b_=K[i%len(K)],K[min(i+1,len(K)-1)];hR,dR,hL=lerp(a[0],b_[0],tt),lerp(a[1],b_[1],tt),lerp(a[2],b_[2],tt);l1=a[3]+(b_[3]-a[3])*tt;tw=a[4]+(b_[4]-a[4])*tt;heft=st[:4] in('slas','stab');l1*=1.55 if heft else 1;tw*=1.85 if heft else 1;lean+=l1;lun=kf([-4,-8,12,15,11,2],ph) if heft else kf([0,-3,-4,4,3,0],ph)*(.8 if g('robe') else 1);drop=kf([.6,1.0,5.6,5.4,3.2,.3],ph) if heft else kf([0,.4,.6,1.6,1,0],ph)
         if g('deep'):lun*=1.45;drop=kf([1,3.0,6.4,6.0,3.4,.4],ph);lean+=kf([0,-6,5,3,1,0],ph);up=sin(math.radians(max(0,lean)));dR=(dR[0],dR[1]+up*1.05,dR[2]);hR=(hR[0],hR[1]+up*9,hR[2]+kf([0,-3,3,2,0,0],ph));hL=(hL[0]+kf([0,1,5,4,1,0],ph),hL[1]+up*7,hL[2])
         if W=='staff' and st[:4]=='cast':dR=(dR[0],1,dR[2]*.5)
     if an=='atk' and W in('bow','xbow'):
@@ -159,7 +159,11 @@ def human(s,G,an,ph):
             b=s.mat(BONE,'fur',2,.7);s.limb((0,0,-1),(0,18,-1),1.5,1.5,b);[s.arc(5.4,.85,2.5,.6,b,(0,7+i*2.7,0),rx=-90) for i in range(4)];s.ell((4.6,2.6,3.2),b,(0,0,0));s.cone(5,4,5,cl,(0,-2,0))
         else:s.cone(5.2*B,6.7*B,11,ar if g('plate') else Sk if LV else cl,(0,2,0),k=1);s.ell((8*B,6.6,5.6*B),ar if g('plate') else (cl if g('robe') else Sk if LV else lea),(0,13.5,.3),k=2)
         if LV:[s.ell((3.9*B,3.2,2.4*B),Sk,(x*3.3*B,14.6,3.9*B),k=1.6) for x in(-1,1)];[s.ell((1.9*B,1.5,1.4*B),Sk,(x*1.8*B,9.4-i*3.0,4.9*B-i*.3),k=1.2) for x in(-1,1) for i in range(3)];s.ell((4.0*B,2.6,3.0*B),Sk,(0,16.4,-1.8),k=2)
-        if g('mail'):ml=s.mat(g('mail'),'shingle',1.25,.9,0,.55);s.push((0,2,0),rx=-lean*.95);s.fru((10.4 if not g('hem') else 8.9)*B,6.2*B,16.5 if not g('hem') else 11,ml,(0,-16.5 if not g('hem') else -11,.8),k=.6);[s.cloth(3.1*B,2.5*B,8.5+3.2*sin(q*2.7+1),.9,ml,(8.5*B*sin(q*.785),-9.6,.8+8.5*B*cos(q*.785)),ph=q*1.3+p2,tear=2.8,ry=q*45,rx=-8) for q in range(8 if g('hem') else 0)];(s.tor(10.2*B,.8,s.mat('#5e4a28','fur',2,.7,0,.4),(0,-16.2,.8)) if not g('hem') else None);s.pop();s.ell((7.4*B,7.4,5.9*B),ml,(0,12,.5),k=1.5)
+        if g('mail') and g('hem')==2: # what is left of a coat: rags and rings, and the legs showing through
+            ml=s.mat(g('mail'),'shingle',1.25,.9,0,.55);s.push((0,2,0),rx=-lean*.9);s.fru((7.9)*B,6.0*B,5.5,ml,(0,-5.5,.6),k=.6)
+            for q,Lq in((1,9),(2,13),(3,7),(4,14),(5,10),(6,6),(7,11)):s.cloth(2.7*B,(1.5+.5*(q%3))*B,Lq,1.3,ml if q%2 else cl,(7.2*B*sin(q*.785),-4.4,.6+7.0*B*cos(q*.785)),ph=q*1.7+p2,tear=3.4,ry=q*45,rx=-13+(q%3)*4)
+            s.pop();s.ell((7.4*B,7.4,5.9*B),ml,(0,12,.5),k=1.5)
+        elif g('mail'):ml=s.mat(g('mail'),'shingle',1.25,.9,0,.55);s.push((0,2,0),rx=-lean*.95);s.fru((10.4 if not g('hem') else 8.9)*B,6.2*B,16.5 if not g('hem') else 11,ml,(0,-16.5 if not g('hem') else -11,.8),k=.6);[s.cloth(3.1*B,2.5*B,8.5+3.2*sin(q*2.7+1),.9,ml,(8.5*B*sin(q*.785),-9.6,.8+8.5*B*cos(q*.785)),ph=q*1.3+p2,tear=2.8,ry=q*45,rx=-8) for q in range(8 if g('hem') else 0)];(s.tor(10.2*B,.8,s.mat('#5e4a28','fur',2,.7,0,.4),(0,-16.2,.8)) if not g('hem') else None);s.pop();s.ell((7.4*B,7.4,5.9*B),ml,(0,12,.5),k=1.5)
         s.tor(5.7*B,1.3,lea,(0,1.4,0));s.box((2,1.8,.9),tr,(0,1.4,6*B),rd=.4)
         if g('strap',1):s.limb((-5.6*B,18,3.4),(5*B,4,5),.9,.9,lea);s.ell((1.3,1.3,.7),tr,(-.6,11.4,6.4*B))
         if g('plate'):s.box((.7,5.5,.8),tr,(0,11,6.1*B));s.box((5,.6,.8),tr,(0,16,5.6*B))
@@ -228,7 +232,7 @@ def human(s,G,an,ph):
                     if g('orb') :s.ell(2.2,s.mat(g('orb'),emis=.95),(h2[0],h2[1]+2,h2[2]+1))
     s.pop()
 HERO=dict(
- sword=dict(w='sword',armor=STEEL,plate=1,cloth='#6a1f1c',cape='#4a1614',mantle=1,hat='horns',beard=1,hair='#6e4a28',bulk=1.12),
+ sword=dict(w='sword',wlen=1.12,armor=STEEL,plate=1,cloth='#6a1f1c',cape='#4a1614',mantle=1,hat='horns',beard=1,hair='#6e4a28',bulk=1.12),
  axe=dict(w='axe',armor='#70747c',plate=1,cloth='#6a1f1c',cape='#4a1614',mantle=1,hat='horns',beard=1,hair='#6e4a28',bulk=1.12),
  staff=dict(w='staff',style='cast',robe=1,trim=1,cloth='#2c3a66',cloth2='#1f2338',mantle=1,fur='#8a8478',hair='#c8c0ac',beard=1,bulk=.94,orb='#ff9a40',strap=0),
  wand=dict(w='wand',style='cast',robe=1,trim=1,cloth='#2c3a66',cloth2='#1f2338',mantle=1,fur='#8a8478',hair='#c8c0ac',beard=1,bulk=.94,orb='#58b8ff',strap=0),
@@ -277,7 +281,7 @@ def M(G,sc=1,**k):
     def f(s,an,ph):
         with s.push(sc=sc):human(s,{**G,'sl':1,**k},an,ph)
     return f
-DR=dict(w='axe',skin='#7c8a74',bone=0,skull=1,skullc='#a8a488',armor='#54453c',grime=1.5,spec=.45,plate=1,cloth='#274048',cloth2='#4a5548',hat='helm',eyes='#8ae4ff',hunch=15,arm=1.18,run=2,shield='#6a2e22',spk=1,mantle=1,fur='#3a3026',tier=1,mail='#4a4c4e')
+DR=dict(w='axe',skin='#7c8a74',bone=0,skull=1,skullc='#a8a488',armor='#54453c',grime=1.5,spec=.45,plate=1,cloth='#274048',cloth2='#4a5548',hat='helm',eyes='#8ae4ff',hunch=15,arm=1.18,run=2,shield='#6a2e22',spk=1,mantle=1,fur='#3a3026',tier=1,mail='#4a4c4e',hem=2)
 MOBS=[('draugr',M(DR),96),('hunter',M(dict(w='bow',style='shoot',bone=1,skull=1,cloth='#38362c',cloth2='#24231f',hat='hood',eyes='#ffb040',hunch=11,run=2)),96),('wolf',lambda s,a,p:quadr(s,a,p),96),
  ('shaman',M(dict(w='staff',style='cast',robe=1,skull=1,cloth='#6a2c20',cloth2='#2a2020',mantle=1,fur='#8a7c64',trim=1,hat='antler',eyes='#ff6a30',hunch=15,wcol='#ff6a2a',run=2,strap=0)),104),
  ('troll',M(dict(w=None,skin='#7a8464',bare=1,bulk=1.46,arm=1.62,hunch=24,neck=21,head=1.12,cloth='#5a4028',cloth2='#3a3a30',hair='#24201a',mantle=1,fur='#4a3a2a',beard=1,spk=1,eyes='#ffd040',run=2,strap=1),1.22),136),
@@ -290,7 +294,7 @@ MOBS2=[('draugr',M(dict(DR,w='sword',hat='horns',shield=None,armor='#6e5238',clo
  ('spider',lambda s,a,p:spider(s,a,p,c='#26242a',c2='#5a5a2c',eye='#d0ff40'),96),('wight',lambda s,a,p:wight(s,a,p,c='#6e5c50',eye='#ffc080'),96),
  ('nisse',M(dict(w='axe',style='slash',skin='#6c7258',bare=1,hat='spikes',eyes='#ffb040',hunch=20,head=1.5,cloth='#3e3a30',cloth2='#4a3a28',arm=1.15,run=6,strap=1,mantle=1,fur='#4a4034'),.68),76)]
 def jarl(s,an,ph): # drowned in his mail, and still in it
-    with s.push(sc=1.72):
+    with s.push(sc=2.2):
         human(s,dict(DR,hem=1,w='sword',wlen=1.38,style='slash',hat='crown',shield=None,armor='#3e4b49',skin='#66786e',cloth='#1d3833',cape='#16302d',mantle=1,fur='#2a3428',spk=0,bulk=1.18,eyes='#5affc8',tier=1,wcol='#7a5a44',beard=1,hair='#39483c',run=2,mail='#3a4644',skullc='#8f947c',barn=1),an,ph)
 def rimeg(s,an,ph):
     with s.push(sc=2.05):

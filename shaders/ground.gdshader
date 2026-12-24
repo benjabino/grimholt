@@ -6,7 +6,7 @@ uniform sampler2D splat : filter_linear, repeat_disable;
 uniform sampler2D noise : filter_linear, repeat_enable;
 uniform vec2 cam; uniform vec2 size; uniform vec2 lsize;
 uniform int base = 0; uniform int alt = 1; uniform int path = 1; uniform int pave = 5; uniform int wet = 8;
-uniform vec3 sky = vec3(0.3); uniform float t; uniform float day = 1.0; uniform sampler2D walk : filter_linear, repeat_disable; uniform bool walled = false; uniform sampler2D lightmap : filter_linear, repeat_disable;
+uniform vec3 sky = vec3(0.3); uniform float t; uniform float day = 1.0; uniform sampler2D walk : filter_linear, repeat_disable; uniform bool walled = false; uniform bool ember = false; uniform bool drift = false; uniform sampler2D lightmap : filter_linear, repeat_disable;
 vec3 mat(int m, vec2 w){ vec2 u = vec2(mod(w.x, 512.0), mod(w.y, 256.0) + float(m) * 256.0); return texelFetch(tex, ivec2(u), 0).rgb; }
 void fragment(){
 	vec2 w = floor(cam + UV * size);
@@ -22,6 +22,12 @@ void fragment(){
 	vec2 q = w; k = s.a + g * 0.25;
 	bool water = false;
 	if (k > 0.5) { water = true; q += vec2(sin(t * 0.7 + w.y * 0.09) * 2.0, cos(t * 0.5 + w.x * 0.05)); }
+	if (ember && !water) { // the fire runs in rivers. between them the rock is only rock
+		float r1 = texture(noise, w / vec2(1500.0, 750.0) + 0.37).r * 0.7 + texture(noise, w / vec2(420.0, 210.0)).r * 0.3; float rv = smoothstep(0.075, 0.020, abs(r1 - 0.5)); float gl = clamp((col.r - col.b * 1.7) * 2.2, 0.0, 1.0); vec3 rock = vec3(dot(col, vec3(0.20, 0.40, 0.40))) * vec3(0.76, 0.80, 0.94) * 0.80 + 0.010;
+		col = mix(mix(col, rock, gl * 0.88), col * (1.0 + 0.45 * gl) + vec3(0.30, 0.085, 0.012) * rv * gl, rv); }
+	if (drift && !water) { // snow lies on top of the ground: it has a lit lip and throws a shadow
+		vec2 w2 = w + vec2(-3.0, -2.0); vec2 c2 = vec2(w2.x / 64.0 + w2.y / 32.0, w2.y / 32.0 - w2.x / 64.0); vec4 s2 = texture(splat, c2 / lsize); float n2 = texture(noise, w2 / vec2(620.0, 310.0)).r * 0.65 + texture(noise, w2 / vec2(96.0, 48.0)).r * 0.35 - 0.5; float g2 = n2 * 0.95 + (texture(noise, w2 / vec2(30.0, 15.0)).r - 0.5) * 0.15;
+		float b0 = max(max(s.b + g, s.r + g), s.g + g * 0.6); float b1 = max(max(s2.b + g2, s2.r + g2), s2.g + g2 * 0.6); float nr = smoothstep(0.11, 0.0, abs(b0 - 0.5)); float sl = clamp((b0 - b1) * 13.0, -1.0, 1.0) * nr; float sn = smoothstep(0.52, 0.46, b0); col *= 1.0 + sl * mix(0.0, 0.0, sn); col = mix(col, col * vec3(0.50, 0.56, 0.68), clamp(sl, 0.0, 1.0) * 0.85 * (1.0 - sn * 0.35)); col += vec3(0.20, 0.21, 0.23) * clamp(-sl, 0.0, 1.0) * sn; }
 	if (water) col = mat(wet, q);
 	col *= 0.80 + 0.20 * smoothstep(0.0, 0.5, e); // damp where they meet
 	if (water) { // black water with the sky lying on it

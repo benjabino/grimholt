@@ -45,6 +45,14 @@ for d in range(8):
         s=Sc()
         with s.push(ry=d*45,sc=.95):raven(s,k)
         A.add(f'rav{d}_{k}',s.img(56,56,28,28,1,2,P30),28,28)
+def soul(s,k): # a drowned face, and the water it drags behind it
+    w=s.mat('#8ff0c0',emis=.55);d_=s.mat('#062018');h=s.mat('#4fc890',emis=.45);s.ell((5.6,6.0,5.8),w,(0,1.5,3),k=1);s.box((3.4,1.6+k*.5,2.2),w,(0,-5.0-k*1.2,5),rd=.9);[s.ell((1.7,2.0,1.6),d_,(x*2.3,2,8.2)) for x in(-1,1)];s.ell((.8,1.2,1),d_,(0,-1.2,8.8));s.ell((2.3,1.5+k*.7,1.4),d_,(0,-3.6-k*.4,7.6))
+    for i,(x,y) in enumerate(((0,3),(-3.4,0),(3.4,0),(0,-3))):s.limb((x,y,0),(x*1.5+2*sin(i*2+k*3),y+2+1.5*cos(i+k*3),-15-3*(i%2)),3.2,.25,h,k=1.2)
+for d in range(8):
+    for k in range(2):
+        s=Sc()
+        with s.push(ry=d*45,sc=.92):soul(s,k)
+        A.add(f'soul{d}_{k}',s.img(56,56,28,28,1,2,P30),28,28)
 for i,g in enumerate(GI):
     for k in range(4):
         s=Sc()

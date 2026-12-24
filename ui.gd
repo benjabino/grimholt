@@ -282,7 +282,7 @@ func hud() -> void:
 	if w.me.hp <= 0.0: tx(Vector2(cx, V.y * 0.36), "You have fallen", 32, RED, 1, ft); tx(Vector2(cx, V.y * 0.36 + 24), "The hearth calls you back", 14, DIM, 1)
 var hot_a := 0.5
 func ringy(c: Vector2, rad: float, f: float, col: Color, a: float) -> void: # a quiet button: dark glass and one thin line
-	draw_circle(c * u, rad * u, Color(0.03, 0.025, 0.02, 0.42 * a)); draw_arc(c * u, rad * u, -PI / 2, -PI / 2 + TAU * clampf(f, 0.0, 1.0), 56, Color(col.r, col.g, col.b, 0.72 * a), 1.6 * u)
+	draw_circle(c * u, rad * u, Color(0.03, 0.025, 0.02, 0.62 * a)); draw_arc(c * u, rad * u, -PI / 2, -PI / 2 + TAU * clampf(f, 0.0, 1.0), 56, Color(col.r, col.g, col.b, 0.72 * a), 1.6 * u)
 func disc(n: String, c: Vector2, rad: float, col: Color) -> void: # an icon cut to a circle
 	var e = A.get(n); if e == null: return
 	var tz: Vector2 = (e[0] as Texture2D).get_size(); var m: Vector2 = e[1].get_center(); var h: Vector2 = e[1].size * 0.45; var pts := PackedVector2Array(); var uv := PackedVector2Array()
@@ -327,7 +327,7 @@ func feedlist() -> void:
 	var y := V.y - 74.0
 	for i in range(feeds.size() - 1, -1, -1): var f: Array = feeds[i]; var c: Color = f[1]; c.a = clampf(4.0 - f[2], 0, 1); tx(Vector2(12 + safe, y), f[0], 11.5, c); y -= 14
 func tracker(p: Vector2) -> void:
-	soft(Rect2(-230, -70, 470 + p.x, 170), 0.62 if w.L.area == 2 and w.L.kind == "over" else 0.42) # a little dusk behind the words, for the bright countries
+	soft(Rect2(-230, -70, 470 + p.x, 170), 0.86 if w.L.area == 2 and w.L.kind == "over" else 0.50) # a little dusk behind the words, for the bright countries
 	var H: Dictionary = w.H; var L: Level = w.L; tx(p, L.def.n if L.kind == "dun" else L.def.zones[L.zone_at(w.me.p)], 14, GOLD, 0, fs); tx(p + Vector2(0, 13), "Level %d" % L.lv_at(w.me.p) + ("" if L.kind == "dun" else ",  " + L.def.n), 10.5, DIM); var y := p.y + 30; var tk: Dictionary = H.tasks.get(str(L.area), {}); var n := 0
 	if L.deep > 0: for q in L.mods: tx(Vector2(p.x, y), D.DEEP[q][0], 12, Color("ff9a70")); y += 14
 	if L.deep > 0: return
@@ -799,7 +799,7 @@ func s_trade() -> void:
 func backdrop() -> void:
 	for i in 10: box(Rect2(0, i * 11, V.x, 11), Color(0.01, 0.008, 0.006, 0.80 * (1.0 - i / 10.0))); box(Rect2(0, V.y - 110 + i * 11, V.x, 11), Color(0.01, 0.008, 0.006, 0.85 * (i / 10.0)))
 func title() -> void:
-	backdrop(); var cx := V.x / 2; im("logo", Vector2(cx, 62), minf(1.0, V.x * 0.55 / 420.0)); tx(Vector2(cx, 118), "The dead do not keep their oaths", 14, Color("b8a888"), 1); var hs: Array = P.d.heroes; var n := hs.size(); var y := V.y - 60
+	backdrop(); var cx := V.x / 2; im("logo", Vector2(cx, 62), minf(1.0, V.x * 0.55 / 420.0)); soft(Rect2(cx - 170, 94, 340, 42), 0.85); tx(Vector2(cx, 118), "The dead do not keep their oaths", 14, Color("b8a888"), 1); var hs: Array = P.d.heroes; var n := hs.size(); var y := V.y - 60
 	for i in w.guests.size():
 		var g: Dictionary = w.guests[i]; var c: Vector2 = World.iso(g.p) - w.camf; g.on = int(P.d.cur) == i; g.an = "a" if g.on and fmod(t, 3.2) < 0.5 else "i"; var h: Dictionary = hs[i]; tx(c + Vector2(0, 17), h.n, 13.5, GOLD if g.on else Color("a89c84"), 1, fs)
 		if g.on: tx(c + Vector2(0, 30), "Level %d %s" % [int(h.l), D.CLS[h.cls].n], 11.5, INK, 1)

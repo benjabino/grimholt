@@ -86,6 +86,13 @@ func overworld(i: int, t := 0) -> Level:
 		wind(near, p, 3, 7.0)
 	if def.has("dun2"): door2_at = spots[4]
 	bounty = spots[3]
+	var sites: Array = [] # places somebody would remember, a little way off the road
+	for k in 1500:
+		if sites.size() >= 18: break
+		var q := Vector2(R.randf_range(16, W - 16), R.randf_range(16, H - 16)); var dq := dpath(q)
+		if dq < 4.6 or dq > 9.0 or q.distance_to(hub) < 19.0 or q.distance_to(door_at) < 9.0 or N2.get_noise_2d(q.x + 300, q.y) < -0.26: continue
+		if spots.any(func(a): return (a as Vector2).distance_to(q) < 8.5) or sites.any(func(a): return (a as Vector2).distance_to(q) < 12.5): continue
+		sites.append(q)
 	var tr: Array = def.trees; var rk: Array = def.rocks
 	for y in H:
 		for x in W:
@@ -93,7 +100,11 @@ func overworld(i: int, t := 0) -> Level:
 			for s in spots: ds = minf(ds, p.distance_to(s))
 			ds = minf(ds, p.distance_to(door_at)); var n := N.get_noise_2d(x, y); var n2 := N2.get_noise_2d(x + 300, y)
 			var wood := n > 0.13 and dp > 2.6 and dh > 13.5 and ds > 6.5
+			var near_ := 99.0
+			for s in sites: near_ = minf(near_, p.distance_to(s))
+			if near_ < 4.8: wood = false
 			if edge < 11: wood = true
+			var cl := N.get_noise_2d(x * 2.3 + 500.0, y * 2.3); var thick := clampf(0.62 + cl * 2.6, 0.22, 1.40); var tuft := 3.0 if cl > 0.13 else 0.30 # things grow in company
 			var bog := n2 < -0.36 and dp > 4.5 and dh > 17 and ds > 8 and edge > 12 and not wood
 			img.set_pixel(x, y, Color(clampf(1.25 - dp * 0.42, 0, 1) * (0.86 if dh > 9 else 0.4), clampf(1.45 - dh / 7.0, 0, 1), clampf(n2 * 2.6 - (0.30 if area == 0 else 0.0), 0, 0.85), 0.0))
 			if bog: img.set_pixel(x, y, Color(0, 0, 0, clampf((-0.30 - n2) * 9.0, 0.0, 1.0)))
@@ -105,17 +116,19 @@ func overworld(i: int, t := 0) -> Level:
 					if u < 0.66: prop(jx, jy, tr[R.randi() % tr.size()], 1)
 					elif u < 0.95: prop(jx, jy, rk[R.randi() % rk.size()], 1)
 				elif (x + y * 2) % 3 != 0:
-					if u < 0.34: prop(jx, jy, tr[R.randi() % tr.size()], 1)
-					elif u < 0.41: prop(jx, jy, rk[R.randi() % rk.size()], 1)
-					elif u < 0.60: brush(jx, jy)
-			elif not bog and dh > 13:
-				if dp > 1.6 and u > 0.965: brush(jx, jy)
-				if dp > 1.9 and u < 0.010: prop(jx, jy, tr[R.randi() % tr.size()], 1)
-				elif dp > 1.6 and u < 0.019: prop(jx, jy, rk[R.randi() % rk.size()], 1)
+					if u < 0.34 * thick: prop(jx, jy, tr[R.randi() % tr.size()], 1)
+					elif u < 0.41 * thick: prop(jx, jy, rk[R.randi() % rk.size()], 1)
+					elif u < 0.62 * thick: brush(jx, jy)
+			elif not bog and dh > 13 and near_ > 4.4:
+				var v_ := R.randf()
+				if dp > 1.6 and v_ > 1.0 - 0.040 * tuft: brush(jx, jy)
+				if dp > 1.9 and v_ < 0.012 * tuft: prop(jx, jy, tr[R.randi() % tr.size()], 1)
+				elif dp > 1.6 and v_ < 0.024 * tuft: prop(jx, jy, rk[R.randi() % rk.size()], 1)
 				elif u < 0.0215: prop(jx, jy, ["skulls", "skulls1", "skulls2"][R.randi() % 3])
 				elif dp > 1.2 and u < 0.025: prop(jx, jy, "spike", 1)
 				elif dp > 1.5 and u < 0.029 and x > 40: prop(jx, jy, ["grave1", "grave2", "grave3"][R.randi() % 3], 1)
 				elif u < 0.034: objs.append({"k": "pot", "x": jx, "y": jy, "n": ["urn", "barrel"][R.randi() % 2]})
+	for k in sites.size(): site(sites[k], (k * 5 + area) % 6, k)
 	# the hub: a walled yard around one fire. Everything you need is on one screen, and no two camps are laid out alike
 	start = hub + Vector2(2.9, 2.9)
 	var C: Dictionary = CAMP[area]; var keep: Array = [] # [where on screen, half width, room behind, room in front]
@@ -168,6 +181,28 @@ func overworld(i: int, t := 0) -> Level:
 	for k in 62:
 		var q := spot(); if q.distance_to(hub) > 17: packs.append(mkpack(q, R.randf() < 0.16))
 	return done()
+func site(c: Vector2, kd: int, k: int) -> void:
+	var put_ := func(x: float, y: float, n: String, s := 1, li := 0.0) -> void: prop(c.x + x, c.y + y, n, s, li)
+	var rk: Array = def.rocks; var tr: Array = def.trees; var a0 := R.randf() * TAU
+	if k == 1 or k == 9: put_.call(0.0, 0.0, ["gallows", "roost", "prow", "idol"][area], 1, 0.6 if area == 3 else 0.0); for i in 4: var a := a0 + i * TAU / 4.0; put_.call(cos(a) * 2.4, sin(a) * 2.4, ["skulls", "spike", "skulls1", "spike"][i], i % 2); return
+	match kd:
+		0: # a ring of stones, and what was left in the middle
+			for i in 8: var a := a0 + i * TAU / 8.0; if i != 3: put_.call(cos(a) * 3.1, sin(a) * 3.1, "grave2" if i % 3 == 1 else rk[i % rk.size()])
+			put_.call(0.0, 0.0, "brazier", 1, 0.8); put_.call(0.9, 0.7, "skulls", 0); put_.call(-1.0, 0.5, "skulls2", 0)
+		1: # somebody's last journey
+			put_.call(0.0, 0.0, "wagon"); for e in [[2.0, 0.6, "barrel"], [1.5, 1.7, "boxes"], [-1.8, 1.3, "barrel"], [-0.4, 2.3, "logs"], [2.8, -0.9, "skulls1"], [-2.3, -0.8, "skulls"], [0.7, 2.9, "hides"]]: put_.call(e[0], e[1], e[2], 0 if (e[2] as String).begins_with("sk") else 1)
+		2: # a graveyard, in rows, as the living like it
+			for i in 4: for j in 3: if R.randf() < 0.84: put_.call(-2.7 + i * 1.8 + R.randf_range(-0.15, 0.15), -1.9 + j * 1.9 + R.randf_range(-0.15, 0.15), ["grave1", "grave2", "grave3"][R.randi() % 3])
+			put_.call(3.9, 0.0, tr[R.randi() % tr.size()]); put_.call(-3.9, -0.3, "brazier", 1, 0.7); put_.call(0.1, 3.4, "skulls2", 0)
+		3: # they stood here with their backs together
+			for i in 7: var a := a0 + i * 0.62; put_.call(cos(a) * 3.0, sin(a) * 3.0, "spike")
+			for e in [[0.3, 0.2, "skulls"], [-0.9, 0.9, "skulls1"], [1.1, -0.8, "skulls2"], [0.4, 1.5, "skulls"]]: put_.call(e[0], e[1], e[2], 0)
+			put_.call(-0.6, -0.9, "rack"); put_.call(1.9, 1.2, "totem")
+		4: # the old wood, lying down
+			var l: Array = BRUSH[area]; put_.call(-1.2, -0.4, l[0]); put_.call(1.6, 1.1, l[0]); put_.call(0.6, -1.9, l[1] if area != 3 else "bram3", 1 if area != 3 else 0)
+			for i in 9: var a := a0 + i * 0.7; put_.call(cos(a) * R.randf_range(1.6, 3.4), sin(a) * R.randf_range(1.6, 3.4), l[R.randi_range(2, l.size() - 1)], 0)
+		5: # a camp that did not wake up
+			put_.call(-1.6, -1.6, "tent"); put_.call(1.9, -1.2, "tent"); put_.call(0.0, 0.8, "cauldron"); for e in [[2.6, 1.4, "logs"], [-2.4, 1.2, "hides"], [-0.9, 2.3, "skulls"], [1.2, 2.5, "skulls2"], [3.3, 0.1, "barrel"], [-3.4, -0.4, "boxes"]]: put_.call(e[0], e[1], e[2], 0 if (e[2] as String).begins_with("sk") else 1)
 func spot() -> Vector2:
 	for k in 400:
 		var q := Vector2(R.randf_range(13, W - 13), R.randf_range(13, H - 13))
