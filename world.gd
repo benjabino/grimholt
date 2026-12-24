@@ -263,7 +263,7 @@ func basic(t) -> void:
 	var w: String = S.w; var d: Dictionary = D.WPN[w]; var to: Vector2 = t.p - me.p if t and mobs.has(t.id) else facing(); var an := iso(to).angle()
 	if d.arc > 0.0:
 		var sz = 34.0 + d.r * 66.0; if w in ["d", "c"] and me.an == "a": fx(20 if w == "d" else 21, d.el, me.p, sz, sz, 0.17, an, 1.0, 22)
-		else: fx(1, d.el, me.p, sz, sz, 0.20, an, 0.80 if w in ["s", "a"] else 0.7, 22)
+		else: fx(1, d.el, me.p, sz * (1.0 if w in ["s", "a"] else 0.84), sz * (1.0 if w in ["s", "a"] else 0.84), 0.20, an, 0.80 if w in ["s", "a"] else 0.7, 22)
 		me.ov += iso(to).normalized() * (190.0 if w != "a" else 250.0); sfx("swing" if w in ["s", "a"] else "slash", -12 if w != "a" else -10, null, 0.88 if w == "a" else 1.0 + 0.05 * (int(T * 3.0) % 3)); var n := 0; var nm = null
 		for id in mobs.keys():
 			if not mobs.has(id): continue
@@ -350,14 +350,14 @@ func strike(m: Mob, mult: float, el: int, from: Vector2, o := {}) -> void:
 		var d := {"k": "d", "e": m.id, "v": v, "x": from.x, "y": from.y, "kb": kb, "st": st}
 		if sh(): shard.to(m.own, d)
 		else: net.send(d)
-func tally(m: Mob, v: float, cr: bool, el: int) -> void: # one running total for each knot of enemies, not a snowstorm
+func tally(m: Mob, v: float, cr: bool, el: int) -> void: # one number for each knot of enemies, not a snowstorm
 	var few := 0; var at := iso(m.p)
 	for x in texts:
 		if not x.has("m"): continue
 		few += 1
 		if x.m == m.id and x.t < 0.55 or x.t < 0.40 and (x.at as Vector2).distance_to(at) < (76.0 if cr else 52.0) and (x.b == 2 or not cr):
-			x.v += v; x.s = D.num(x.v) + ("!" if cr or x.b == 2 else ""); x.t = minf(x.t, 0.08)
-			if cr: x.b = 2; x.c = Color("ffd860")
+			if (x.m != m.id and v <= float(x.v)) or (x.b == 2 and not cr and x.t < 0.30): return # a number is always one real blow: the best of the moment
+			x.v = v; x.m = m.id; x.b = 2 if cr else 0; x.c = Color("ffd860") if cr else D.ECOL[el].lightened(0.45); x.s = D.num(v) + ("!" if cr else ""); x.t = minf(x.t, 0.08)
 			return
 	if few >= (6 if cr else 5): return
 	say(m.p, D.num(v) + ("!" if cr else ""), Color("ffd860") if cr else D.ECOL[el].lightened(0.45), 2 if cr else 0, m.d().h + 8.0); var n: Dictionary = texts[-1]; n["m"] = m.id; n["v"] = v; n["at"] = at
@@ -418,7 +418,7 @@ func on_kill(e: Dictionary, mine: bool, credit := true) -> void:
 	if p.distance_to(me.p) > EV_R or not credit: return
 	kills += 1; H.kills += 1; streak += 1; streak_t = 3.2; H.best = maxi(int(H.best), streak)
 	for k in (5 if big else 1): if wisps.size() < 26: wisps.append({"p": iso(p) - Vector2(0, df.h * 0.4), "v": Vector2.from_angle(R.randf() * TAU) * R.randf_range(60, 150), "t": 0.0, "el": 1 if g != 2 else 6})
-	fury = minf(1.0, fury + (0.012 if e.b < 0 else 0.4) * (4.0 if e.el != "" else 1.0) * (1.0 + minf(streak, 60) * 0.012)); flask = minf(3.0, flask + (0.055 if not big else 0.6)); me.hp = minf(S.maxhp, me.hp + S.maxhp * S.ls / 100.0)
+	fury = minf(1.0, fury + (0.012 if e.b < 0 else 0.4) * (4.0 if e.el != "" else 1.0) * (1.0 + minf(streak, 60) * 0.012)); flask = minf(3.0, flask + (0.055 if not big else 0.6)); me.hp = 0.0 if me.hp <= 0.0 else minf(S.maxhp, me.hp + S.maxhp * S.ls / 100.0)
 	if streak in [10, 25, 50, 100, 200]: streaked.emit({10: "Bloodied", 25: "Merciless", 50: "Reaver", 100: "Widowmaker", 200: "Ragnarok"}[streak]); sfx("streak")
 	if mine:
 		if S.keys.has("frenzy"): kill_as = mini(10, kill_as + 1); kill_t = 4.0
@@ -435,7 +435,7 @@ func on_kill(e: Dictionary, mine: bool, credit := true) -> void:
 	tasks("kill", e)
 	if e.b >= 0: boss_down(e)
 func levelup() -> void:
-	refresh(); me.hp = S.maxhp; flask = 3.0; banner.emit("Level %d" % int(H.l), "Ability point earned", Color("f0c860")); fx(4, 7, me.p, 110, 260, 1.1, 0, 1.4, 0); fx(2, 7, me.p, 300, 150, 0.8, 0, 1.2, 0); fx(8, 7, me.p, 170, 85, 1.6, 0, 1.0, 0, 0); sparks(me.p, 7, 40, 4.0); add_shake(5); sfx("level"); buzz(70); leveled.emit(); boom(me.p, 4.0, 0.8, 7, 2.5, {"nocrit": 1})
+	refresh(); me.hp = S.maxhp if me.hp > 0.0 else 0.0; flask = 3.0; banner.emit("Level %d" % int(H.l), "Ability point earned", Color("f0c860")); fx(4, 7, me.p, 110, 260, 1.1, 0, 1.4, 0); fx(2, 7, me.p, 300, 150, 0.8, 0, 1.2, 0); fx(8, 7, me.p, 170, 85, 1.6, 0, 1.0, 0, 0); sparks(me.p, 7, 40, 4.0); add_shake(5); sfx("level"); buzz(70); leveled.emit(); boom(me.p, 4.0, 0.8, 7, 2.5, {"nocrit": 1})
 # ------------------------------------------------------------ loot
 func drop_from(e: Dictionary, p: Vector2, df: Dictionary) -> void:
 	var luck := 1.0; var n := 0; var mf := mf_total()
@@ -1387,6 +1387,7 @@ func draw_main() -> void:
 			0, 2:
 				var a = A.get(e[2]); if a == null: continue
 				var m := Color.WHITE if e[1] == 0 else tint
+				if L.area < 2 and (e[2] as String).begins_with("bram"): m = Color(0.62, 0.57, 0.52) # dead briars, not bones
 				if e[4].y > hs.y + 4 and a[1].size.y > 50: var bx := Rect2(e[4].x - a[2], e[4].y - a[3], a[1].size.x, a[1].size.y); if bx.grow(-6).intersects(Rect2(hs.x - 12, hs.y - 52, 24, 50)): m.a = 0.38
 				spr(ci, e[2], q, m)
 			1:
@@ -1396,7 +1397,7 @@ func draw_main() -> void:
 			3:
 				var m: Mob = e[2]; var c := Color.WHITE
 				if m.shock > 0.0 and m.boss < 0: c = md(4, float(int(T * 30.0 + m.id) % 2))
-				elif m.hit > 0.072: c = md(7, 0.40 if m.boss >= 0 else 1.0 if m.id == bar_id or fln == 0 else 0.30); fln += 1
+				elif m.hit > 0.062: c = md(7, 0.40 if m.boss >= 0 else 1.0 if m.id == bar_id or fln == 0 else 0.30); fln += 1
 				elif m.frz > 0.0: c = md(3)
 				elif m.burn > 0.35 and m.boss < 0: c = md(9)
 				elif m.poi > 0.0: c = md(2, 0.9)

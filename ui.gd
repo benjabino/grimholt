@@ -98,7 +98,7 @@ func soft(r: Rect2, a: float) -> void: # shade with no edge
 func box(r: Rect2, c: Color) -> void: draw_rect(R4(r), c)
 func tx(p: Vector2, s: String, z: float, c := INK, al := 0, f: Font = null, mw := -1.0) -> float:
 	if f == null: f = fb
-	z = maxf(z * (1.10 if z < 15.0 else 1.0), 12.4 if f == fb else 13.4)
+	z = maxf(z * (1.10 if z < 15.0 else 1.0), 13.0 if f == fb else 13.6)
 	var z2 := int(z * u); var ww := f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, z2).x
 	if mw > 0 and ww > mw * u: z2 = int(z2 * mw * u / ww); ww = f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, z2).x
 	var q := (p * u - Vector2([0.0, ww * 0.5, ww][al], 0)).round(); draw_string_outline(f, q, s, HORIZONTAL_ALIGNMENT_LEFT, -1, z2, int(maxf(3, u * 1.3)), Color(0.02, 0.015, 0.01, c.a)); draw_string(f, q, s, HORIZONTAL_ALIGNMENT_LEFT, -1, z2, c); return ww / u
@@ -645,7 +645,10 @@ func s_map() -> void:
 	var r := frame_("The waygate"); if close_btn(r): open(""); return
 	for i in D.AREAS.size():
 		var d: Dictionary = D.AREAS[i]; var cw := (r.size.x - 70) / 4; var q := Rect2(r.position + Vector2(29 + i * (cw + 4), 62), Vector2(cw, r.size.y - 172)); var on: bool = i < int(w.H.open); nine("slotg" if w.L.area == i else "slot", q, 6, Color.WHITE if on else Color(0.5, 0.5, 0.5)); var c := q.get_center().x
-		foot(d.trees[0], Vector2(c - 34, q.position.y + 98), 0.9, Color.WHITE if on else Color(0.1, 0.1, 0.1)); foot(d.trees[1], Vector2(c + 30, q.position.y + 103), 0.9, Color.WHITE if on else Color(0.1, 0.1, 0.1)); foot(d.rune + "_0", Vector2(c, q.position.y + 108), 0.9, Color.WHITE if on else Color(0.1, 0.1, 0.1))
+		var gc: Color = [Color("5c6a3c"), Color("8a4a24"), Color("a8bcd4"), Color("e8581c")][i]
+		for k in 6: draw_set_transform(Vector2(c, q.position.y + 104) * u, 0.0, Vector2(1.0, 0.30)); draw_circle(Vector2.ZERO, (cw * 0.47 - k * 9.0) * u, Color(gc.r, gc.g, gc.b, (0.10 if i != 3 else 0.07 + k * 0.03) * (1.0 if on else 0.25)))
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		foot([d.trees[0], d.trees[0], d.trees[0], "idol"][i], Vector2(c - 34, q.position.y + 98), 0.9, Color.WHITE if on else Color(0.1, 0.1, 0.1)); foot(d.trees[1], Vector2(c + 30, q.position.y + 103), 0.9, Color.WHITE if on else Color(0.1, 0.1, 0.1)); foot(d.rune + "_0", Vector2(c, q.position.y + 108), 0.9, Color.WHITE if on else Color(0.1, 0.1, 0.1))
 		tx(Vector2(c, q.position.y + 132), d.n, 16, GOLD if on else DIM, 1, fs, cw - 10); tx(Vector2(c, q.position.y + 147), "Levels %d to %d" % [d.lv[0] + int(w.H.tier) * 38, d.lv[1] + int(w.H.tier) * 38], 11.5, INK if on else DIM, 1); var y := q.position.y + 166
 		for k in ["dun", "dun2"]: if d.has(k): tx(Vector2(c, y), "%s,  %d" % [d[k].n, d[k].lv + int(w.H.tier) * 38], 11, DIM, 1, null, cw - 10); y += 14
 		if btn(Rect2(q.position.x + 10, q.end.y - 48, cw - 20, 40), "You are here" if w.L.area == i and w.L.kind == "over" else "Travel" if on else "Locked", on and not (w.L.area == i and w.L.kind == "over"), "btng"): open(""); m.go_area(i); return

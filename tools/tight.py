@@ -5,9 +5,9 @@ R=np.random.RandomState(4)
 # name: low shelf dB under 170 Hz, longest useful length, click level
 # what the body is made of: grains of (count, spread s, low Hz, high Hz, level)
 G=dict(blade=(9,.07,3200,9000,.42),chop=(5,.05,900,4200,.40),stab=(4,.03,2600,8000,.34),hit=(8,.06,350,1900,.55),hbone=(6,.08,1100,3600,.62),hchit=(9,.07,1800,6500,.55),cut=(12,.12,500,2600,.50),kill=(9,.11,300,1700,.50),crit=(10,.10,2400,8500,.45))
-W=dict(chop=(.40,26),kill=(.45,22),crit=(.55,20),heavy=(.80,14),boom=(.80,11),thud=(.55,24),hit=(.18,34))
+W=dict(chop=(.40,26),kill=(.45,22),crit=(.55,20),heavy=(.70,20),boom=(.62,20),thud=(.55,24),hit=(.18,34))
 S=dict(blade=(1350,.34,26),chop=(760,.22,34),stab=(2100,.28,40),clang=(980,.45,11),crit=(1700,.30,14))
-T=dict(blade=(-14,.22,.30),chop=(-3,.28,.32),stab=(-12,.13,.25),hit=(-13,.16,.28),hbone=(-15,.16,.35),hchit=(-14,.16,.30),hghost=(-12,.45,0),cut=(-14,.38,.30),kill=(-5,.36,.30),crit=(-5,.42,.35),heavy=(3,.55,.40),boom=(3,.60,.40),thud=(0,.24,.25),smash=(0,.32,.35),clang=(0,.30,0),fire=(-4,.50,.12),thunder=(-3,.95,.4))
+T=dict(blade=(-14,.22,.30),chop=(-3,.28,.32),stab=(-12,.13,.25),hit=(-13,.16,.28),hbone=(-15,.16,.35),hchit=(-14,.16,.30),hghost=(-12,.45,0),cut=(-14,.38,.30),kill=(-5,.36,.30),crit=(-5,.42,.35),heavy=(2,.36,.40),boom=(1,.36,.40),thud=(0,.24,.25),smash=(0,.32,.35),clang=(0,.30,0),fire=(-4,.50,.12),thunder=(-5,.60,.4))
 for f in sorted(glob.glob(os.path.dirname(os.path.abspath(__file__))+'/../snd/*.wav')):
     k=os.path.basename(f)[:-4].split('__')[0]
     if k in('swing','slash','whirl'): # air, not static: each pass sits in its own place, and leans as it goes by

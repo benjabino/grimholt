@@ -48,7 +48,7 @@ func fenced(a: Vector2, b: Vector2) -> bool: # stakes between here and there
 		var ly: float = hb.y + sd; if (a.y - ly) * (b.y - ly) < 0.0: var x := lerpf(a.x, b.x, (ly - a.y) / (b.y - a.y)); if pal.has(int(ly) * W + int(x)): return true
 		var lx: float = hb.x + sd; if (a.x - lx) * (b.x - lx) < 0.0: var y := lerpf(a.y, b.y, (lx - a.x) / (b.x - a.x)); if pal.has(-(int(y) * W + int(lx)) - 1): return true
 	return false
-const BRUSH := [["trunk1", "stump1", "bram1", "fern1", "fern1", "fern3", "bram1"], ["trunk2", "stump2", "bram2", "fern2", "fern2", "fern1", "bram2"], ["strunk", "stump2", "bram4", "fern3", "bram4", "fern3"], ["ctrunk", "bram3", "bram3", "stump2"]]
+const BRUSH := [["trunk1", "stump1", "bram1", "fern1", "fern1", "fern3", "fern2", "fern1", "stump1"], ["trunk2", "stump2", "bram2", "fern2", "fern2", "fern1", "bram2", "fern3"], ["strunk", "stump2", "bram4", "fern3", "bram4", "fern3"], ["ctrunk", "bram3", "bram3", "stump2"]]
 func brush(x: float, y: float) -> void: var l: Array = BRUSH[area]; var n: String = l[R.randi() % l.size()]; prop(x, y, n, 1 if n.contains("trunk") or n.contains("stump") else 0) # what grows and rots between the trees
 func prop(x: float, y: float, n: String, s := 0, light := 0.0, fl := "") -> void:
 	props.append([x, y, n, s, light, fl])
@@ -124,10 +124,10 @@ func overworld(i: int, t := 0) -> Level:
 				if dp > 1.6 and v_ > 1.0 - 0.040 * tuft: brush(jx, jy)
 				if dp > 1.9 and v_ < 0.012 * tuft: prop(jx, jy, tr[R.randi() % tr.size()], 1)
 				elif dp > 1.6 and v_ < 0.024 * tuft: prop(jx, jy, rk[R.randi() % rk.size()], 1)
-				elif u < 0.0215: prop(jx, jy, ["skulls", "skulls1", "skulls2"][R.randi() % 3])
-				elif dp > 1.2 and u < 0.025: prop(jx, jy, "spike", 1)
-				elif dp > 1.5 and u < 0.029 and x > 40: prop(jx, jy, ["grave1", "grave2", "grave3"][R.randi() % 3], 1)
-				elif u < 0.034: objs.append({"k": "pot", "x": jx, "y": jy, "n": ["urn", "barrel"][R.randi() % 2]})
+				elif u < 0.0008: prop(jx, jy, ["skulls", "skulls1", "skulls2"][R.randi() % 3])
+				elif dp > 1.2 and u < 0.0022: prop(jx, jy, "spike", 1)
+				elif dp > 1.5 and u < 0.0040 and x > 40: prop(jx, jy, ["grave1", "grave2", "grave3"][R.randi() % 3], 1)
+				elif u < 0.0095: objs.append({"k": "pot", "x": jx, "y": jy, "n": ["urn", "barrel"][R.randi() % 2]})
 	for k in sites.size(): site(sites[k], (k * 5 + area) % 6, k)
 	# the hub: a walled yard around one fire. Everything you need is on one screen, and no two camps are laid out alike
 	start = hub + Vector2(2.9, 2.9)
