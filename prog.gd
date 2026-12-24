@@ -149,6 +149,26 @@ static func score(it: Dictionary, h: Dictionary) -> float:
 	else: v += it.b / pow(1.085, int(h.l)) * 1.2
 	for a in it.a: v += a[1] / maxf(affv(a[0], int(h.l), 1.0), 0.01) * 14.0
 	return v + (22.0 if it.has("g") else 0.0)
+## What would change if you put this on. pct is one honest number; rows say where it comes from
+static func compare(h: Dictionary, it: Dictionary) -> Dictionary:
+	var cur: Dictionary = h.eq.get(it.k, {}); var h2: Dictionary = h.duplicate(false); h2.eq = (h.eq as Dictionary).duplicate(false); h2.eq[it.k] = it
+	var a := stats(h); var b := stats(h2); var rows: Array = []; var l := int(h.l)
+	var fa := 0.0; var fb := 0.0
+	for s in h.bar: var br := skill_branch(h, s); fa += 1.0 if br.is_empty() or (br.w as String).contains(a.w) else 0.68; fb += 1.0 if br.is_empty() or (br.w as String).contains(b.w) else 0.68
+	var da: float = a.wd * D.WPN[a.w].m * a.rate * (1.0 + a.critc * (a.critm - 1.0)); var db: float = b.wd * D.WPN[b.w].m * b.rate * (1.0 + b.critc * (b.critm - 1.0))
+	for e in [["Damage", da, db], ["Life", a.maxhp, b.maxhp], ["Armor", a.armor, b.armor]]: var d: float = (e[2] / maxf(e[1], 0.1) - 1.0) * 100.0; if absf(d) >= 0.5: rows.append([e[0], D.num(e[1]), D.num(e[2]), d, absf(d) + 200.0])
+	var util := 0.0
+	for k in D.AFF:
+		if k in ["flat", "dmg", "as", "crit", "critd", "hp", "life", "arm"]: continue
+		var d: float = b[k] - a[k]; if absf(d) < 0.05: continue
+		var n: float = d / maxf(affv(k, l, 1.0), 0.01); util += n * (0.06 if k == "sk" else 0.022); rows.append([(D.AFF[k][0] as String) % (str(int(roundf(absf(d)))) if absf(absf(d) - roundf(absf(d))) < 0.05 else str(snappedf(absf(d), 0.1))), "", "", d, absf(n) * 10.0])
+	if fb < fa - 0.1: rows.append(["Weakens abilities you use", "", "", -1.0, 500.0])
+	elif fb > fa + 0.1: rows.append(["Strengthens abilities you use", "", "", 1.0, 500.0])
+	if it.has("g") and it.get("g") != cur.get("g", ""): util += 0.08; rows.append(["Gains %s" % D.SK[it.g].n, "", "", 1.0, 400.0])
+	if cur.has("g") and it.get("g", "") != cur.g: util -= 0.08; rows.append(["Loses %s" % D.SK[cur.g].n, "", "", -1.0, 400.0])
+	rows.sort_custom(func(x, y): return x[4] > y[4])
+	var off := db / maxf(da, 0.1) * (fb / maxf(fa, 0.01) if h.bar.size() else 1.0); var def = (b.maxhp / (1.0 - b.mit)) / maxf(a.maxhp / (1.0 - a.mit), 0.1)
+	return {"pct": (pow(off, 0.6) * pow(def, 0.4) * maxf(0.2, 1.0 + util) - 1.0) * 100.0, "rows": rows, "cur": cur, "dmg": (db / maxf(da, 0.1) - 1.0) * 100.0, "life": (b.maxhp / maxf(a.maxhp, 0.1) - 1.0) * 100.0, "arm": (b.armor / maxf(a.armor, 0.1) - 1.0) * 100.0}
 static func can(it: Dictionary, cls: String) -> bool: return it.k != "weapon" or D.WPN[it.w].c == cls
 # ------------------------------------------------------------ carving runes: the currency
 const CNAME := ["Iron Rune", "Ember Rune", "Raven Rune", "Blood Rune", "Star Rune", "Hel Rune"]

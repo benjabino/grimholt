@@ -295,5 +295,19 @@ func hands() -> void:
 	var over := func(l: Array) -> int: return l.filter(func(q): return not P.open_(P.occ(l, int(q.get("pg", 0)), q), int(q.gx), int(q.gy), P.dim(q))).size()
 	print("HANDS overlaps: stash ", over.call(P.d.stash), " bag ", over.call(w.H.bag)); if over.call(P.d.stash) + over.call(w.H.bag) > 0: bad += 1
 	ui.sel = w.H.bag[2]; ui.sel_from = "bag"; await get_tree().create_timer(0.2).timeout; await shot("inv_card"); P.tidy(P.d.stash, 6); P.tidy(w.H.bag); ui.sel = null; await get_tree().create_timer(0.2).timeout; await shot("inv_tidy"); print("HANDS after tidy overlaps ", over.call(P.d.stash) + over.call(w.H.bag), " count ", P.d.stash.size() == n0 + 1)
+	ui.open(""); w.me.inv = 99.0; w.loot.clear(); var bet: Dictionary = {}; var wor: Dictionary = {}
+	for i in 200:
+		var q: Dictionary = P.roll(27, w.R.randi_range(1, 3), "sorcerer", ["helm", "gloves", "boots", "armor"][i % 4]); var pc: float = P.compare(w.H, q).pct
+		if pc > 8.0 and bet.is_empty(): bet = q
+		elif pc < -6.0 and wor.is_empty(): wor = q
+	print("HANDS better item ", snappedf(P.compare(w.H, bet).pct, 0.1), " worse item ", snappedf(P.compare(w.H, wor).pct, 0.1)); w.H.bag.clear(); w.me.p += Vector2(4, -4)
+	w.drop(bet, w.me.p + Vector2(2.6, -2.6)); w.drop(wor, w.me.p + Vector2(-2.6, 0.5)); var t1: float = w.T; while w.T - t1 < 0.75: w.me.p = w.me.p; await get_tree().process_frame
+	for o in w.loot: print("LOOT ", o.it.get("n", ""), " land ", o.land, " t ", snappedf(o.t, 0.01), " up ", o.up, " pct ", snappedf(o.get("pct", 0.0), 0.1), " dist ", snappedf((o.p as Vector2).distance_to(w.me.p), 0.1), " at ", World.iso(o.p) - w.camf)
+	await shot("cmp_ground")
+	w.take(bet); w.take(wor); w.loot.clear(); await get_tree().create_timer(0.25).timeout; await shot("cmp_offer")
+	for i in 9: P.put(w.H.bag, P.roll(26, w.R.randi_range(0, 3), "sorcerer"))
+	ui.open("bag"); ui.sel = bet; ui.sel_from = "bag"; await get_tree().create_timer(0.25).timeout; await shot("cmp_better"); ui.sel = wor; await get_tree().create_timer(0.25).timeout; await shot("cmp_worse"); ui.open("")
+	ui.found(bet); await get_tree().create_timer(0.2).timeout; touch(5, Vector2(12 + ui.safe + 255, ui.V.y * 0.36 + 34), true); await get_tree().create_timer(0.1).timeout; touch(5, Vector2(12 + ui.safe + 255, ui.V.y * 0.36 + 34), false); await get_tree().create_timer(0.3).timeout; var worn: bool = w.H.eq[bet.k].id == bet.id; print("HANDS one tap equip: ", worn); if not worn: bad += 1
+	ui.best(); var left: bool = w.H.bag.any(func(q): return P.can(q, w.H.cls) and (q.k != "weapon" or q.w == w.H.eq.weapon.w) and P.compare(w.H, q).pct > 3.0); print("HANDS Best left an upgrade behind: ", left)
 	ui.open("bag"); ui.sel = w.H.bag[1]; ui.sel_from = "bag"; await get_tree().create_timer(0.2).timeout; await shot("inv_bag"); ui.open("shop"); ui.sel = w.H.bag[0]; ui.sel_from = "bag"; await get_tree().create_timer(0.2).timeout; await shot("inv_shop")
 	print("HANDS ", "OK" if bad == 0 else "BAD %d" % bad); get_tree().quit()

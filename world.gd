@@ -80,7 +80,10 @@ func enter(lv: Level, p := Vector2.INF) -> void:
 	paused = false; dead_t = 0.0; camf = iso(me.p) - vs / 2; arrived.emit()
 	if L.kind == "dun" and host(): spawn_boss()
 	if snd: snd.music("hub" if L.kind == "over" else "dun")
+signal got(it: Dictionary)
+var eqv := 0
 func refresh() -> void:
+	eqv += 1
 	S = P.stats(H); armt = maxi(1, int((H.eq.get("armor", {}) as Dictionary).get("t", 1)))
 	if me.has("hp"): me.hp = minf(me.hp, S.maxhp)
 func mf_total() -> float: return S.mf + 35.0 * (party() - 1)
@@ -436,7 +439,7 @@ func drop(it: Dictionary, p: Vector2) -> void:
 	var a := R.randf() * TAU; var q := p
 	for k in 8: q = p + Vector2.from_angle(a + k) * R.randf_range(0.6, 1.7); if L.clear(q, 0.2): break
 	if not L.clear(q, 0.15): q = p
-	var o := {"it": it, "p": p, "q": q, "a": p, "t": 0.0, "g": 0, "c": -1, "land": false, "fly": false}; o["up"] = P.can(it, H.cls) and it.k != "relic" and P.score(it, H) > P.score(H.eq.get(it.k, {}), H) * 1.02 and (it.k != "weapon" or it.w == S.w); loot.append(o); drops += 1; sfx("flip", -8)
+	var o := {"it": it, "p": p, "q": q, "a": p, "t": 0.0, "g": 0, "c": -1, "land": false, "fly": false}; o["pct"] = P.compare(H, it).pct if P.can(it, H.cls) else 0.0; o["up"] = float(o.pct) >= 1.0 or (P.can(it, H.cls) and (H.eq.get(it.k, {}) as Dictionary).is_empty()); loot.append(o); drops += 1; sfx("flip", -8)
 	if int(it.r) >= 3: stop = maxf(stop, 0.10); slowmo = maxf(slowmo, 0.45 if it.r == 3 else 0.9) # the world holds its breath
 func toss(p: Vector2, g: int, c: int) -> void: var q := p + Vector2.from_angle(R.randf() * TAU) * R.randf_range(0.5, 1.3); loot.append({"it": {}, "p": p, "q": q if L.clear(q, 0.2) else p, "a": p, "t": 0.0, "g": g, "c": c, "land": false, "fly": false, "up": false})
 func gold(p: Vector2, v: int) -> void:
@@ -504,7 +507,7 @@ func take(it: Dictionary) -> bool:
 	if not P.put(H.bag, it):
 		if T - float(me.get("fullt", -9.0)) > 3.0: me["fullt"] = T; feed.emit("No room in your bag", Color("e06040"))
 		return false
-	H.found += 1; it["new"] = 1; feed.emit(it.n, D.RCOL[int(it.r)]); sfx("take", -4); return true
+	H.found += 1; it["new"] = 1; feed.emit(it.n, D.RCOL[int(it.r)]); sfx("take", -4); got.emit(it); return true
 func open_chest(o: Dictionary) -> void:
 	if o.has("open"): return
 	o["open"] = 1; o.n = "chesto"; var p := Vector2(o.x, o.y); sfx("chest"); var l := L.lv_at(p); var good: bool = o.has("good")
