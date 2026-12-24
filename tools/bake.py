@@ -38,7 +38,7 @@ if P[0]=='h':
     for w in(('sword','axe','staff','wand') if P=='h0' else ('dagger','claw','bow','xbow')):
         f=lambda s,a,p,G=HERO[w]:human(s,G,a,p)
         for d in range(8):
-            for an,n in(('idle',6),('walk',12),('atk',10)):
+            for an,n in(('idle',6),('walk',12),('atk',10))+((('btk',10),) if w not in('bow','xbow') else ()):
                 for k in range(n):A.add(f'H{CODE[w]}_{an[0]}{d}_{k}',fr(f,AN8[d],an,k/n,112),56,85)
             for k in(0,1):A.add(f'H{CODE[w]}_s{d}_{k}',fr(f,AN8[d]+22.5*k,'spin',0,132),66,100)
             if w in('sword','staff','dagger','bow'):

@@ -9,6 +9,9 @@ S=dict(blade=(1350,.34,26),chop=(760,.22,34),stab=(2100,.28,40),clang=(980,.45,1
 T=dict(blade=(-14,.22,.30),chop=(-8,.28,.32),stab=(-12,.13,.25),hit=(-13,.16,.28),hbone=(-15,.16,.35),hchit=(-14,.16,.30),hghost=(-12,.45,0),cut=(-14,.38,.30),kill=(-11,.40,.30),crit=(-12,.48,.35),heavy=(-6,.75,.40),boom=(-6,.95,.40),thud=(-5,.24,.25),smash=(0,.32,.35),clang=(0,.45,0),fire=(-4,.50,.12),thunder=(-3,1.3,.4))
 for f in sorted(glob.glob(os.path.dirname(os.path.abspath(__file__))+'/../snd/*.wav')):
     k=os.path.basename(f)[:-4].split('__')[0]
+    if k in('swing','slash','whirl'): # air, not static: each pass sits in its own place, and leans as it goes by
+        w=wave.open(f);sr,ch=w.getframerate(),w.getnchannels();x=np.frombuffer(w.readframes(w.getnframes()),np.int16).reshape(-1,ch).astype(float)/32768;w.close();p0=np.abs(x).max();n=len(x);t=np.linspace(0,1,n);c0=R.uniform(700,1500);parts=[sosfilt(butter(2,[c0*a,c0*b],'band',fs=sr,output='sos'),x,axis=0) for a,b in((.5,1.1),(1.0,2.0),(1.9,3.4))]
+        g=[np.exp(-((t-m)/.24)**2) for m in(.18,.42,.62)];x=sum(p*q[:,None]*a for p,q,a in zip(parts,g,(1,.9,.55)));x*=p0*.8/np.abs(x).max();o=wave.open(f,'wb');o.setnchannels(ch);o.setsampwidth(2);o.setframerate(sr);o.writeframes((np.clip(x,-1,1)*32767).astype(np.int16).tobytes());o.close();continue
     if k not in T:continue
     lo,ln,cl=T[k];w=wave.open(f);sr,ch=w.getframerate(),w.getnchannels();x=np.frombuffer(w.readframes(w.getnframes()),np.int16).reshape(-1,ch).astype(float)/32768;w.close();p0=np.abs(x).max()
     if k in('blade','stab','hit','hbone','hchit','cut'):x=sosfilt(butter(4,230,'high',fs=sr,output='sos'),x,axis=0)

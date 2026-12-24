@@ -193,15 +193,16 @@ func hero(dt: float) -> void:
 			var gap: float = (t.p as Vector2).distance_to(me.p) - t.rad
 			if gap > wr - 0.55 and gap < 4.2: v = ((t.p as Vector2) - (me.p as Vector2)).normalized() * S.spd * 0.95
 		if me.slow > 0.0: v *= 0.6
-		if me.atk > 0.0: v *= 0.62
+		if me.atk > 0.0: v *= 0.62 if wr > 3.0 else 0.50
 		if want != "": want_t -= dt; if want_t <= 0.0 or cast(want): want = ""
 		fight(t, wr)
 	if v != Vector2.ZERO:
 		var o: Vector2 = me.p; me.p = L.slide(me.p, v * dt, 0.28); walked += o.distance_to(me.p)
 		if me.atk <= 0.0: me.dir = dirof(v); 
-		if me.an != "w": me.an = "w"; me.ft = 0.0
+		if me.an != "w" and me.atk <= 0.0: me.an = "w"; me.ft = 0.0
+		stepd += o.distance_to(me.p)
 		if S.keys.has("dance") and walked > 5.0: walked = 0.0; cast_at("knives", 1, me.p, me.p, 0.55)
-		if int(me.ft * 2.83) != int((me.ft - dt) * 2.83): sfx(underfoot(me.p), -21.0 if S.armor < 200 else -20.0); 
+		if stepd > S.spd / 2.83: stepd = 0.0; sfx(underfoot(me.p), -21.0 if S.armor < 200 else -20.0); 
 	elif me.atk <= 0.0 and me.an != "i": me.an = "i"; me.ft = 0.0
 	me.mv = v; near = null; var bd := 1.9
 	for o in L.objs:
@@ -253,7 +254,8 @@ func fight(t, wr: float) -> void:
 		var rate: float = S.rate * (1.0 + 0.04 * kill_as) * (1.35 if ultt > 0.0 else 1.0); me.cd = 1.0 / rate; swing(t.p if t != null and gap <= wr + 2.0 else me.p + facing(), minf(0.42, 0.92 / rate)); later.append([me.adur * 0.42, func(): basic(t)])
 		if t != null: combat = 4.0
 func aff(s: String) -> float: var b := P.skill_branch(H, s); return 1.0 if b.is_empty() or (b.w as String).contains(S.w) else 0.68
-func swing(p: Vector2, dur: float) -> void: me.dir = dirof(p - me.p); me.an = "a"; me.ft = 0.0; me.atk = dur; me.adur = dur; tell("atk", {"d": me.dir, "t": dur})
+var hand := false; var stepd := 0.0
+func swing(p: Vector2, dur: float) -> void: me.dir = dirof(p - me.p); hand = not hand and T - float(me.get("sw", -9.0)) < 1.6; me["sw"] = T; me.an = "b" if hand and not S.w in ["b", "x"] else "a"; me.ft = 0.0; me.atk = dur; me.adur = dur; tell("atk", {"d": me.dir, "t": dur, "h": hand})
 func basic(t) -> void:
 	if me.hp <= 0: return
 	var w: String = S.w; var d: Dictionary = D.WPN[w]; var to: Vector2 = t.p - me.p if t and mobs.has(t.id) else facing(); var an := iso(to).angle()
@@ -828,7 +830,7 @@ func hear(d: Dictionary, f: int, my: int) -> void: # what the others here did
 			if not others.has(f): return
 			var o: Dictionary = others[f]; var e: Dictionary = d.e
 			match e.k2:
-				"atk": o.an = "a"; o.ft = 0.0; o.atk = e.t; o.dir = int(e.d) & 7
+				"atk": o.an = "b" if e.get("h", false) and not o.w in ["b", "x"] else "a"; o.ft = 0.0; o.atk = e.t; o.dir = int(e.d) & 7
 				"cast": if D.SK.has(e.s): do_skill(e.s, clampi(int(e.rk), 1, 9), Vector2(e.x, e.y), Vector2(e.tx, e.ty), 1.0, int(e.el), false, f)
 				"ult": ultfx(o.p, int(e.el), false)
 				"look": o.w = e.w if D.WPN.has(e.w) else "s"
@@ -1031,11 +1033,17 @@ func do_skill(s: String, rk: int, p: Vector2, tp: Vector2, mult: float, elo: int
 		"zone":
 			var c := tp if not k.has("follow") else p
 			zones.append({"p": c, "r": r, "t": 0.0, "dur": k.dur * (1.0 + 0.08 * rk), "m": m, "el": el, "k": k.kind, "mine": mine, "tk": 0.0, "follow": who if k.has("follow") else -1, "rate": 0.4, "slow": o.slow, "poison": o.poison, "pull": k.has("pull"), "s": R.randf()}); sfx({"fire": "fire", "ice": "ice", "void": "void", "venom": "venom", "arrows": "bow"}[k.kind]); add_shake(3)
+func smear(ci: Node2D, o: Dictionary, q: Vector2) -> void: # one sheet of moving steel, from the hand to the edge
+	var a := fposmod(T * 42.0, 16.0) * TAU / 16.0; var c := q - Vector2(0, 17); var r1: float = o.r * 46.0; var fade := clampf((o.dur - o.t) * 5.0, 0.0, 1.0) * clampf(o.t * 8.0, 0.0, 1.0); var n := 30; var ext := 2.5; var rs := [0.26, 0.50, 0.74, 0.90, 0.975, 1.0]; var pw := [0.0, 0.10, 0.24, 0.46, 0.85, 0.0]
+	for i in n:
+		var f0 := i / float(n); var f1 := (i + 1) / float(n); var d0 := Vector2(-cos(a - f0 * ext), sin(a - f0 * ext) * 0.5) * r1; var d1 := Vector2(-cos(a - f1 * ext), sin(a - f1 * ext) * 0.5) * r1; var k0 := pow(1.0 - f0, 1.5) * fade; var k1 := pow(1.0 - f1, 1.5) * fade
+		for b in 5: # torn a little, as fast things are
+			var h := 0.72 + 0.28 * sin(b * 2.1 + i * 0.9 + a * 3.0); ci.draw_polygon(PackedVector2Array([c + d0 * float(rs[b]), c + d0 * float(rs[b + 1]), c + d1 * float(rs[b + 1]), c + d1 * float(rs[b])]), PackedColorArray([lit(float(pw[b]) * k0 * h), lit(float(pw[b + 1]) * k0 * h), lit(float(pw[b + 1]) * k1 * h), lit(float(pw[b]) * k1 * h)]))
+static func lit(k: float) -> Color: return Color(1.02 * k, 1.07 * k, 1.18 * k, 1.0)
 func spin_(z: Dictionary) -> void:
 	me.an = "s"; me.atk = maxf(me.atk, 0.05); me.adur = 0.4; me.ft = 0.24; var q := int(T * 42.0) % 16; me.dir = q / 2
 	if int(z.get("q", -1)) == q / 5: return
-	z["q"] = q / 5; var a := q * TAU / 16.0; var w: float = z.r * 100.0; var sa := Vector2(-cos(a), sin(a) * 0.5).angle(); var e := Vector2.from_angle(a)
-	for k in 5: fx(1, 0, me.p, w * (0.44 + 0.14 * k), w * (0.44 + 0.14 * k), 0.09 + 0.01 * k, sa - 0.10 * k, 0.34 + 0.13 * k, 18) # one smear from the hilt to the edge
+	z["q"] = q / 5; var a := q * TAU / 16.0; var e := Vector2.from_angle(a)
 	dust(me.p + e * float(z.r) * 0.7, 1); part(me.p + e * float(z.r) * 0.9, e * 2.0, 18, 40, 0.5, Color("7c0f0c"), 0)
 func aoe(dt: float) -> void:
 	for i in range(zones.size() - 1, -1, -1):
@@ -1306,6 +1314,7 @@ func hero_frame(sh: String, w: String, an: String, dir: int, ft: float, adur: fl
 	match an:
 		"w": return "%s_w%d_%d" % [sh, dir, int(ft * 17.0) % 12]
 		"s": var q := int(T * 42.0) % 16; return "%s_s%d_%d" % [sh, q / 2, q % 2] # low, wide, the blade at the end of the arm
+		"b": return "%s_b%d_%d" % [sh, dir, clampi(int(ft / maxf(adur, 0.05) * 10.0), 0, 9)] # the way back is a blow too
 		"a": return "%s_a%d_%d" % [sh, dir, mini(9, int(ft / maxf(adur, 0.05) * 10.0))]
 		"d": return "H%s_d%d_%d" % [D.DIE[w], dir, mini(7, int(ft * 11.0))]
 	return "%s_i%d_%d" % [sh, dir, int(ft * 5.0) % 6]
@@ -1508,6 +1517,7 @@ func stand_draw(ci: Node2D, k: int, o, q: Vector2) -> void:
 func draw_spark() -> void:
 	if L == null: return
 	var ci: Node2D = lay.spark
+	for z in zones: if z.k == "whirl": smear(ci, z, iso(z.p) - cam)
 	for i in pp.size(): if pk[i] == 2 and not hid(pp[i], pz[i]): var s := (iso(pp[i]) - cam - Vector2(0, pz[i])).floor(); var k := 1.0 - pt[i] / pl[i]; ci.draw_rect(Rect2(s, Vector2(2, 2) if k > 0.4 else Vector2(1, 1)), pc[i] * (0.35 + k))
 	for w in wisps: var s: Vector2 = (w.p - cam).floor(); var c: Color = D.ECOL[w.el]; var f := clampf(w.t * 5.0, 0.0, 1.0) * 0.75; ci.draw_rect(Rect2(s, Vector2(2, 2)), c * f); for k in 4: var b: Vector2 = (w.p - cam - w.v * (0.010 * (k + 1)) + Vector2(sin(w.t * 14.0 + k * 0.9) * (k + 1) * 0.6, 0)).floor(); ci.draw_rect(Rect2(b, Vector2(1, 1)), c * f * (0.62 - k * 0.14))
 	for f in fxs: if f.k == -1 and f.t >= 0: # lightning, walked pixel by pixel

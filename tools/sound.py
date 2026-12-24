@@ -82,6 +82,13 @@ def bow(m,d,v=1):
     f=note(m);t=T(d);vib=1+.004*np.sin(2*np.pi*4.8*t+R.rand()*6)*np.minimum(t/1.2,1);y=0
     for det in(-.0035,0,.004):y=y+(np.cumsum(f*(1+det)*vib)/SR%1-.5)
     e=np.minimum(t/(d*.3),1)*np.minimum((d-t)/(d*.34),1);return lp(y,620+260*v,2)*e**1.2
+def fid(m,d,g=1): # a tagelharpa: gut, horsehair, and a hollow box that has opinions
+    f=note(m);t=T(d);vib=1+.0065*np.sin(2*np.pi*5.3*t+R.rand()*6)*np.clip((t-.28)/.5,0,1)-.018*np.exp(-t*16);y=0
+    for det in(-.0022,.0026):y=y+(np.cumsum(f*(1+det)*vib)/SR%1-.5)
+    e=np.minimum(t/.11,1)*np.minimum((d-t)/(d*.30),1)*(.80+.20*np.sin(np.pi*np.clip(t/d,0,1)));rs=bp(N(d),1700,5200)*(.055+.12*np.exp(-t*14))
+    return (lp(y,2900,1)*.42+bp(y,380,640)*.95+bp(y,900,1500)*.85+bp(y,2000,3100)*.50+rs)*np.clip(e,0,1)**1.1*1.5*g
+def flt(m,d): # breath across a willow pipe
+    f=note(m);t=T(d);vib=1+.005*np.sin(2*np.pi*4.6*t)*np.clip((t-.4)/.6,0,1)+.02*np.exp(-t*22);ph=2*np.pi*np.cumsum(f*vib)/SR;e=np.minimum(t/.09,1)*np.minimum((d-t)/(d*.32),1);return (np.sin(ph)+.32*np.sin(2*ph)+.12*np.sin(3*ph)+bp(N(d),f*.9,f*3.4)*(.10+.30*np.exp(-t*18)))*np.clip(e,0,1)*.9
 def choir(m,d):t=T(d);e=np.minimum(t/(d*.35),1)*np.minimum((d-t)/(d*.35),1);return vow(d,note(m),((420,1),(760,.6),(2400,.12)),.006)*e*2.2
 def horn(m,d):t=T(d);f=note(m);e=np.minimum(t/.18,1)*np.minimum((d-t)/.5,1);return sat(sum(np.sin(2*np.pi*f*h*t)/h**(1.5-.4*np.minimum(t/.4,1)) for h in range(1,8))*e*.7,1.4)
 def drum(d=1.2,f=62,k=6):return sat(sw(d,f*2.1,f,20)*E(d,.002,k),2)+lp(N(d),420)*E(d,.002,16)*.6
@@ -105,13 +112,14 @@ for r in range(2):
         if r:
             for k in(0,1):
                 q=mel[(i*2+k)%16]
-                if q:ev.append((bow(q,2*b+.9,1.6),o+k*2*b,.24))
+                if q:ev.append((fid(q,2*b+.9),o+k*2*b,.34))
         if i%2==0:ev.append((drum(1.4,55),o,.25))
 piece('m_hub',16*4*b,ev)
 b=60/58;ev=[]
 for i in range(12):
     o=i*4*b;bs=(26,26,27,26,24,26,31,30,26,27,24,25)[i];ev+=[(bow(bs+12,4*b+3),o,.8),(bow(bs+19,4*b+3),o+.4,.3),(choir((62,62,63,62,60,62,67,66,62,63,60,61)[i]-12,4*b+2),o+b,.35 if i%2 else .2),(lp(N(4*b),240)*np.sin(np.pi*T(4*b)/(4*b)),o,.35)]
     if i%3==1:ev.append((bell(note((74,75,69,73)[i//3%4]),4,.9),o+2*b,.12))
+    if i%3==0:ev+=[(fid((62,65,67,63)[i//3],2.4*b),o+b,.22,.2),(fid((61,64,65,62)[i//3],2.2*b),o+3*b,.18,.2)]
     if i%2:ev+=[(drum(2,44,3),o,.6),(drum(1.4,52,5),o+b*.5,.25)]
     if i%4==3:ev.append((pluck((50,51,55,49)[i//4],4,.3),o+3*b,.4))
 piece('m_dun',12*4*b,ev,.8)
@@ -122,6 +130,7 @@ for i in range(16):
     ev+=[(drum(.7,58,9),o,1.05),(drum(.6,58,10),o+1.5*b,.7),(drum(.7,58,9),o+2*b,.95),(drum(.5,86,13),o+3*b,.5),(drum(.5,86,13),o+3.5*b,.55)]
     ev+=[(bp(N(.08),2200,8000)*E(.08,.001,45),o+k*b/2+b/4*0,.10+.06*(k%2)) for k in range(8)]
     if i%2==0:ev+=[(choir(r+24,8*b+.4),o,.5),(choir(r+31,8*b+.4),o,.35)]
+    if i%4 in(1,3):ev+=[(fid(r+36+z,b*.55,1.1),o+q*b,.36,.25) for z,q in((0,0),(1,.5),(0,1),(3,1.5),(1,2),(0,2.5),(-2,3))]
     if i>=8:ev.append((horn((62,65,63,60,62,65,67,63)[i-8],4*b),o,.34))
     if i%4==3:ev+=[(drum(.4,100,14),o+2*b+k*b/4,.4+.08*k) for k in range(8)]
 piece('m_boss',16*4*b,ev,.35)
@@ -247,7 +256,7 @@ for r in range(2): # Skarnmoor: a lyre in slow threes over an open drone
         o=(r*8+i)*3*b;ev+=[(bow(bs,3*b+2.2),o,.5,-.2),(bow(bs+7,3*b+2),o+.2,.16,.3)]
         for k in range(6):ev.append((pluck((c[0],c[1],c[2],c[1]+12,c[2],c[1])[k],2.6,.45),o+k*b/2,(.42,.26,.3,.24,.3,.22)[k],-.35+.14*k))
         for k,m in enumerate(ph[i]):
-            if m and r:ev.append((bow(m+(12 if i in(4,5) else 0),1.3*b+1,1.4),o+k*b,.24,.25))
+            if m:ev.append(((fid if r else flt)(m+(12 if (i in(4,5)) != (not r) else 0),1.3*b+.9),o+k*b,.34 if r else .17,.25 if r else -.3))
         if i in(3,7) and not r:ev.append((horn(ph[i][0]-12,3*b),o,.20,.5))
         for k,(q,f,g) in enumerate(((0,54,.9),(1.5,60,.5),(2,60,.6),(2.5,82,.4))):dr.append((tom(f,8),o+q*b,g,(-.2,.2,-.1,.4)[k]))
         dr+=[(bp(N(.07),2600,8500)*E(.07,.001,50),o+k*b/2,.10,.3) for k in range(6)]
@@ -259,7 +268,8 @@ for r in range(2): # Hrafnwood: a hum under the trees, and a flat second that wi
         for k in range(8):
             if k in(0,3,5,6):ev.append((pluck((bs+12,0,0,bs+13,0,bs+19,bs+12,0)[k],2.4,.2),o+k*b/2,.32,(k%3-1)*.5))
         for k,m in enumerate(ph[i]):
-            if m and (r or i<4):ev.append((bow(m,b*1.5+.8,1.7),o+k*b,.23,.15))
+            if m and (r or i<4):ev.append((fid(m,b*1.5+.8),o+k*b,.32,.15))
+            if m and r and k==2:ev.append((flt(m+12,b*1.8+.6),o+k*b+b*.5,.13,-.45))
         for q,f,g,pn in((0,48,.9,0),(.75,70,.45,.4),(1.5,70,.5,-.4),(2,48,.8,0),(3,90,.4,.5),(3.5,90,.5,-.5)):dr.append((tom(f,9),o+q*b,g,pn))
         dr+=[(sw(.05,1300,900,30)*E(.05,.0008,70),o+q*b,.22,p_) for q,p_ in((.5,.6),(1.25,-.6),(2.5,.6),(3.25,-.6))]
 song('m_a1',16*4*b,ev,dr,.6)
@@ -268,7 +278,8 @@ for r in range(2): # Jotunfell: glass, breath, and a great deal of nothing
     for i,(bs,c) in enumerate(ch):
         o=(r*8+i)*4*b;ev+=[(choir(c[0],4*b+2.8),o,.24,-.5),(choir(c[1],4*b+2.8),o+.4,.2,.5),(choir(c[2],4*b+2.4),o+.8,.15,0),(bow(bs,4*b+2.4),o,.34,0)]
         for k,q in enumerate((0,.5,1.5,2.5,3) if i%2 else (0,1,2.5)):ev.append((glass(c[(k*2+i)%3]+12*(1+(k+i)%2),3.6),o+q*b,.13,(-.6,.6,-.2,.4,0)[k]))
-        if r and i%2==0:ev+=[(bow(c[2]+12,2*b+1.4,1.2),o,.18,.2),(bow(c[1]+12,2*b+1.4,1.2),o+2*b,.16,-.2)]
+        if i%2==0:ev+=[(flt(c[2]+12,2*b+1.4),o+b*.5,.20,.2),(flt(c[1]+12,1.5*b+1.4),o+2.5*b,.17,-.2)]
+        if r:ev+=[(fid(c[(i+2)%3],3*b+1),o+b*.25,.24,.1)]
         for q,f,g in((0,42,1.),(1.5,42,.5),(2,50,.8),(3.5,58,.6)):dr.append((drum(1.6,f,4),o+q*b,g,0))
         dr+=[(metal(.4,(3300,4700,6100),14),o+q*b,.05,p_) for q,p_ in((1,.5),(3,-.5))]
 song('m_a2',16*4*b,ev,dr,.85)
@@ -277,6 +288,7 @@ for r in range(2): # Muspel: iron, embers, a horn that means it
     for i,bs in enumerate(rt):
         o=(r*8+i)*4*b;ev+=[(sat(bow(bs,4*b+1.2,1.8)*1.8,1.8),o,.42,-.15),(sat(bow(bs+7,4*b+1.2,1.6)*1.6,1.6),o,.22,.25),(choir(bs+12+(1 if i in(2,6) else 0),4*b+1.4),o,.26,.4)]
         for k in range(4):ev.append((pluck((bs+12,bs+13,bs+16,bs+13)[k],1.6,.8),o+k*b+b*.5*(k%2),.22,(k-1.5)*.35))
+        if i in(0,2,4,6):ev+=[(fid(bs+24+z,b*.95),o+q*b,.26,.2) for z,q in((0,0),(1,1),(4,2),(3 if i%4 else 1,3))]
         if i in(1,3,5,7) and r:ev+=[(horn((49,0,53,0,56,0,49,0)[i-1],1.8*b),o,.34,.3),(horn((50,0,56,0,53,0,49,0)[i-1],1.8*b),o+2*b,.32,.3)]
         for q,f,g,pn in((0,52,1.1,0),(.5,52,.6,0),(1,78,.6,.4),(1.75,52,.7,0),(2,52,1.,0),(2.5,78,.5,-.4),(3,78,.7,.4),(3.5,104,.5,-.4)):dr.append((tom(f,8),o+q*b,g,pn))
         dr+=[(metal(.25,(980,1530,2470),18),o+q*b,.12,.6) for q in(1,3)]

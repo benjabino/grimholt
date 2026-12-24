@@ -81,9 +81,13 @@ SW=dict(
  stab=[((-9,30,-5),(0,.1,1),(8,32,10),2,-26),((-8,33,-7),(0,.1,1),(7,34,11),-2,-34),((-3,37,16),(0,.05,1),(8,30,-3),12,24),((4,34,12),(0,.1,1),(3,38,17),14,-20),((7,30,3),(0,.2,1),(0,36,18),10,-30),((-8,28,5),(0,.3,1),(8,28,6),4,0)],
  cast=[((-9,32,4),(0,.9,.3),(9,32,5),0,-8),((-8,40,2),(-.1,1,-.1),(8,41,4),-6,-12),((-7,48,4),(-.1,1,.1),(8,49,5),-10,0),((-6,40,14),(.1,.8,.7),(7,42,14),10,10),((-6,37,15),(.1,.75,.7),(7,38,15),8,6),((-9,28,6),(.1,.9,.3),(9,28,5),2,0)],
  shoot=[((-5,36,10),(0,.1,1),(4,38,12),0,34),((-9,40,-1),(0,.05,1),(2,40,16),-2,50),((-10,41,-5),(0,.05,1),(1,41,17),-4,58),((-11,41,-7),(0,.05,1),(1,41,17),-3,58),((-13,40,-9),(0,.3,1),(1,40,17),-5,54),((-7,30,6),(0,.4,1),(6,32,10),2,20)])
+SW['slash2']=[((3,33,10),(.85,.25,.2),(9,31,4),2,22),((8,38,2),(.75,.45,-.5),(10,33,1),-5,36),((1,33,17),(.25,.02,.97),(8,33,5),10,8),((-9,30,14),(-.6,-.05,.8),(5,31,7),13,-26),((-13,33,6),(-.95,.15,.25),(4,30,7),8,-32),((-10,27,6),(-.2,.7,.65),(8,27,4),4,-6)]
+SW['stab2']=[((-9,38,0),(0,.3,1),(8,30,8),0,-18),((-8,47,-1),(0,.6,.8),(8,34,8),-8,-26),((-2,41,15),(.1,-.35,.95),(8,30,-3),12,16),((3,27,17),(.15,-.75,.65),(5,34,9),20,24),((2,25,13),(.1,-.5,.85),(4,32,11),13,14),((-8,28,6),(0,.2,1),(8,28,5),4,0)]
+SW['cast2']=[((-10,32,4),(0,.9,.3),(9,30,6),0,-10),((-13,37,-2),(-.3,.95,-.2),(8,34,8),-5,-30),((-2,43,12),(.3,.85,.4),(10,36,3),7,20),((6,38,14),(.5,.7,.6),(11,32,1),9,32),((4,35,12),(.4,.75,.6),(10,30,4),6,20),((-9,29,6),(.1,.9,.3),(9,28,5),2,0)]
 PHASE=[0]
 def human(s,G,an,ph):
-    """G: gear. an: idle walk atk die"""
+    """G: gear. an: idle walk atk die; btk is the other hand of the same attack"""
+    if an=='btk':an='atk';G={**G,'style':G.get('style','slash')+'2'}
     g=G.get;Sk=s.mat(g('skin','#a8785a'),'fur',3,.4);cl=s.mat(g('cloth','#4a2020'),'thatch',2.6,.8);cl2=s.mat(g('cloth2','#33302e'),'thatch',2.6,.7);ar=s.mat(g('armor',STEEL),'fur',2.6,g('grime',.5),0,g('spec',.7));lea=s.mat(LEA,'fur',2.4,.6,0,.2);fur=s.mat(g('fur',FUR),'thatch',1.7,1.1);tr=s.mat(BRZ,spec=.7);eye=g('eyes');B=g('bulk',1);W=g('w')
     PHASE[0]=ph;LV=g('lava')
     if LV:Sk=lava(s,g('skin'));cl2=Sk
@@ -97,8 +101,8 @@ def human(s,G,an,ph):
         q=sin(p2);hR=(hR[0],hR[1]+abs(q),hR[2]-q*(4 if W else 7));hL=(hL[0],hL[1]+abs(q),hL[2]+q*6);lean+=g('run',9);tw=q*9
     elif an=='idle':hR=(hR[0],hR[1]+.6*sin(p2),hR[2]);hL=(hL[0],hL[1]+.6*sin(p2),hL[2])
     elif an=='atk':
-        f=min(ph,.9999)*len(K);i=int(f);tt=f-i;tt=tt*tt*(3-2*tt);a,b_=K[i%len(K)],K[min(i+1,len(K)-1)];hR,dR,hL=lerp(a[0],b_[0],tt),lerp(a[1],b_[1],tt),lerp(a[2],b_[2],tt);l1=a[3]+(b_[3]-a[3])*tt;tw=a[4]+(b_[4]-a[4])*tt;heft=st in('slash','stab');l1*=1.35 if heft else 1;tw*=1.4 if heft else 1;lean+=l1;lun=kf([-3,-6,9,11,8,1],ph) if heft else kf([0,-3,-4,4,3,0],ph)*(.8 if g('robe') else 1);drop=kf([.6,1.4,4.2,4.0,2.4,.3],ph) if heft else kf([0,.4,.6,1.6,1,0],ph)
-        if W=='staff' and st=='cast':dR=(dR[0],1,dR[2]*.5)
+        f=min(ph,.9999)*len(K);i=int(f);tt=f-i;tt=tt*tt*(3-2*tt);a,b_=K[i%len(K)],K[min(i+1,len(K)-1)];hR,dR,hL=lerp(a[0],b_[0],tt),lerp(a[1],b_[1],tt),lerp(a[2],b_[2],tt);l1=a[3]+(b_[3]-a[3])*tt;tw=a[4]+(b_[4]-a[4])*tt;heft=st[:4] in('slas','stab');l1*=1.35 if heft else 1;tw*=1.4 if heft else 1;lean+=l1;lun=kf([-3,-6,9,11,8,1],ph) if heft else kf([0,-3,-4,4,3,0],ph)*(.8 if g('robe') else 1);drop=kf([.6,1.4,4.2,4.0,2.4,.3],ph) if heft else kf([0,.4,.6,1.6,1,0],ph)
+        if W=='staff' and st[:4]=='cast':dR=(dR[0],1,dR[2]*.5)
     elif an=='spin':hR,dR,hL=(-17,27,5),(-1,.10,.22),(14,33,-6);lean=13;tw=-16;lun=0;drop=6.2
     hy=27;bob=.55*sin(p2)-.3 if an=='idle' else 0
     if an=='idle':tw+=2.2*sin(p2);lean+=1.2*sin(p2+.8)
@@ -205,8 +209,9 @@ HERO=dict(
  xbow=dict(w='xbow',style='shoot',cloth='#39482c',cloth2='#3a2e22',cape='#2f3a24',hair='#a8602c',bulk=.92,furboot=1,furarm=1,skin='#c08e6e'))
 def quadr(s,an,ph,c='#6a625a',c2='#2a2628',eye='#ffb030',L=15,R=6.4,H=17,big=1):
     p2=ph*2*pi;B=s.mat(c,'thatch',1.8,1.1);D=s.mat(c2,'thatch',1.8,1);fl=kf([10,40,75,90],ph) if an=='die' else 0;lu=0;hd=0
-    if an=='atk':i=int(ph*4)%4;lu=[-4,-6,8,4][i];hd=[-6,-18,20,8][i]
-    s.push((0,0 if fl<70 else R*.5,0),rz=fl)
+    rear=0
+    if an=='atk':lu=kf([-3,-8,11,7,0],ph);hd=kf([-8,-30,26,12,0],ph);rear=kf([3,13,-9,-3,0],ph)
+    s.push((0,(0 if fl<70 else R*.5)+(max(0,rear)*.22),0),rz=fl,rx=-rear)
     b=sin(p2) if an=='walk' else .45*sin(p2) if an=='idle' else 0;hd+=4*sin(p2) if an=='idle' else 0
     for z,k0 in((L*.62,0),(-L*.62,1.4)):
         for x in(-1,1):
@@ -216,8 +221,8 @@ def quadr(s,an,ph,c='#6a625a',c2='#2a2628',eye='#ffb030',L=15,R=6.4,H=17,big=1):
         s.ell((3.9,4,5),B,(0,1.6,2.6),k=2);s.cone(2.7,1.6,7,B,(0,.4,5.6),rx=98,k=1);s.cone(1.8,1,5.4,D,(0,-2.2-(hd<0)*1.4,5),rx=108);s.ell((1.1,.9,.9),s.mat('#0e0c0c'),(0,.6,13));[s.cone(1.5,.2,4.6,B,(x*2.6,4.2,.6),rz=-x*16) for x in(-1,1)];[s.ell((.7,.55,.8),s.mat(eye,emis=1),(x*2,2.4,6.4)) for x in(-1,1)];[s.cone(.42,.08,1.9,s.mat(BONE),(x*1.2,-.6,11),rx=180) for x in(-1,1)]
     s.limb((0,y+1,-L*.75+lu*.5),(0,y-3-b,-L*1.5),2,2.6,B);s.limb((0,y-3-b,-L*1.5),(0,y-7,-L*1.85),2.6,.6,D);s.pop()
 def spider(s,an,ph,c='#4a3a38',c2='#8a3a28',eye='#ff4a30'):
-    p2=ph*2*pi;B=s.mat(c,'fur',2.2,1,0,.4);D=s.mat(c2,'fur',2,.9,0,.4);dead=an=='die';up=kf([0,4,2,1],ph) if dead else 0;h=kf([0,7,-2,0],ph) if an=='atk' else .8*sin(p2) if an=='idle' else 0
-    s.push((0,0,0),rz=kf([20,90,150,180],ph) if dead else 0);s.push((0,-14*(ph if dead else 0),0))
+    p2=ph*2*pi;B=s.mat(c,'fur',2.2,1,0,.4);D=s.mat(c2,'fur',2,.9,0,.4);dead=an=='die';up=kf([0,4,2,1],ph) if dead else 0;h=kf([2,17,-4,1,0],ph) if an=='atk' else .8*sin(p2) if an=='idle' else 0;pit=kf([-4,-20,13,5,0],ph) if an=='atk' else 0;fw=kf([-1,-5,8,4,0],ph) if an=='atk' else 0
+    s.push((0,max(0,-pit)*.12,fw),rx=pit,rz=kf([20,90,150,180],ph) if dead else 0);s.push((0,-14*(ph if dead else 0),0))
     s.ell((9.4,8,11),B,(0,12,-10));[s.ell((1.8,1.2,3),D,(x*3,18.4,-10+z)) for x,z in((-1,2),(1,2),(-.7,-3),(.7,-3))];s.ell((5.8,4.6,6.4),B,(0,10+h*.4,3));s.ell((3.6,3,3),D,(0,10+h*.6,9))
     for x in(-1,1):
         s.cone(1.2,.15,6,s.mat(BONE,spec=.4),(x*1.8,8.6+h*.6,11),rx=160);[s.ell(.75,s.mat(eye,emis=1),(x*(1+i*.8),11.4+h*.6-i*.5,11.4-i*.6)) for i in range(2)]
@@ -227,7 +232,7 @@ def spider(s,an,ph,c='#4a3a38',c2='#8a3a28',eye='#ff4a30'):
     s.pop();s.pop()
 def wight(s,an,ph,c='#5e6a68',eye='#b0ffe8'):
     # a shroud with something thin in it
-    p2=ph*2*pi;C=s.mat(c,'thatch',2,1.3);D=s.mat('#39423f','thatch',2,1.3);b=s.mat('#a39c84','fur',2,.9);dk=s.mat('#090c0c');y=5+1.4*sin(p2);h=kf([0,9,2,-3],ph) if an=='atk' else 0;k=1-ph*.9 if an=='die' else 1;ln=kf([2,-8,26,14],ph) if an=='atk' else 12+2*sin(p2)
+    p2=ph*2*pi;C=s.mat(c,'thatch',2,1.3);D=s.mat('#39423f','thatch',2,1.3);b=s.mat('#a39c84','fur',2,.9);dk=s.mat('#090c0c');y=5+1.4*sin(p2);h=kf([2,15,1,-5,0],ph) if an=='atk' else 0;k=1-ph*.9 if an=='die' else 1;ln=kf([4,-16,36,22,10],ph) if an=='atk' else 12+2*sin(p2)
     with s.push((0,y*k,0),rx=ln,sc=max(.2,k)):
         s.cone(4.2,3.2,20,dk,(0,8,-1));sw=1.2 if an=='walk' else .5
         s.cloth(4.8,8.4,31,1.5,C,(0,33,-3.6),ph=p2*sw,tear=1.9);s.cloth(4.4,7.4,29,1.3,D,(0,31,3.0),ph=p2*sw+2,tear=2.1)

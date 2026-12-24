@@ -144,7 +144,7 @@ func close_btn(r: Rect2) -> bool: var q := Rect2(r.end.x - 47, r.position.y + 3,
 func cell(r: Rect2, it, on := false) -> bool:
 	nine("slotg" if on else "slot", r, 6)
 	if it is Dictionary and not it.is_empty():
-		var c: Color = D.RCOL[int(it.r)]; box(r.grow(-5), Color(c.r, c.g, c.b, 0.0 if it.r == 0 else 0.16 + (0.10 * sin(t * 3.0) if it.r >= 3 else 0.0))); im(P.icon(it), r.get_center(), maxf(1.0, r.size.x / 43.0)); if it.r >= 1: box(Rect2(r.position + Vector2(5, r.size.y - 7), Vector2(r.size.x - 10, 2)), c)
+		var c: Color = D.RCOL[int(it.r)]; box(r.grow(-5), Color(c.r, c.g, c.b, 0.0 if it.r == 0 else 0.16 + (0.10 * sin(t * 3.0) if it.r >= 3 else 0.0))); im(P.icon(it), r.get_center(), maxf(1.0, r.size.x / 43.0), Color(1.42, 1.38, 1.30)); if it.r >= 1: box(Rect2(r.position + Vector2(5, r.size.y - 7), Vector2(r.size.x - 10, 2)), c)
 		badge(it, r)
 		if it.has("new"): im("i_gold", r.position + Vector2(r.size.x - 9, 10), 0.01); draw_circle((r.position + Vector2(r.size.x - 9, 9)) * u, 3 * u, RED)
 	return tap(r)
@@ -414,6 +414,12 @@ func bigim(it: Dictionary, c: Vector2, s: float, turned := false, col := Color.W
 var grids := {}; var dr := {}; var note := ""; var note_t := 0.0; var veil := Rect2(); var wear := Rect2()
 func say(s: String) -> void: note = s; note_t = 1.8; w.sfx("thud", -6)
 func bagcell(x0: float, x1: float, room := 200.0) -> float: return clampf(floorf((x1 - x0 - room - 14.0) / P.GW), 32.0, 41.0)
+func rich(q: Rect2, c: Color, r: int) -> void: # you should know what you have before you read it
+	if r < 2: return
+	var n := 7; for i in n: var k := i / float(n); box(q.grow(-q.size.x * 0.5 * k * 0.9), Color(c.r, c.g, c.b, 0.055 if r == 2 else 0.085)) # light pooling under it
+	for s in [Vector2(0, 0), Vector2(1, 0), Vector2(0, 1), Vector2(1, 1)]: var p: Vector2 = q.position + q.size * s; var d := Vector2(1 - 2 * s.x, 1 - 2 * s.y); var g := 9.0 if r == 2 else 13.0; draw_line(p * u, (p + Vector2(d.x * g, 0)) * u, c.lightened(0.25), 2.4 * u); draw_line(p * u, (p + Vector2(0, d.y * g)) * u, c.lightened(0.25), 2.4 * u)
+	if r >= 3: # a slow light goes over it, now and then
+		var k := fposmod(t * 0.42 + q.position.x * 0.003, 1.9); if k < 1.0: var x := q.position.x + q.size.x * k; for i in 5: var xx := x - 6.0 + i * 3.0; if xx > q.position.x + 1 and xx < q.end.x - 2: box(Rect2(xx, q.position.y + 1, 3, q.size.y - 2), Color(1.0, 0.92, 0.72, [0.05, 0.12, 0.20, 0.12, 0.05][i]))
 func inv(nm: String, l: Array, o: Vector2, z: float, pg := 0) -> void: # a grid you can put your hands in
 	var full := Vector2(P.GW, P.GH) * z; grids[nm] = [o, z, pg, l]; box(Rect2(o - Vector2(3, 3), full + Vector2(6, 6)), Color(0.10, 0.085, 0.07)); box(Rect2(o, full), Color(0.058, 0.050, 0.044))
 	for i in range(1, P.GW): box(Rect2(o.x + i * z - 0.5, o.y, 1, full.y), Color(0.46, 0.40, 0.31, 0.55))
@@ -423,6 +429,7 @@ func inv(nm: String, l: Array, o: Vector2, z: float, pg := 0) -> void: # a grid 
 		if int(it.get("pg", 0)) != pg or int(it.get("gx", -1)) < 0: continue
 		var q := Rect2(o + Vector2(int(it.gx), int(it.gy)) * z, Vector2(P.dim(it)) * z).grow(-1.5); var c: Color = D.RCOL[int(it.r)]; var mine: bool = dr.size() > 0 and dr.it.id == it.id; var on: bool = sel is Dictionary and sel.get("id", 0) == it.id
 		box(q, Color(c.r, c.g, c.b, 0.10 if it.r == 0 else 0.22 + (0.07 * sin(t * 3.0) if it.r >= 3 else 0.0))); draw_rect(R4(q), Color(c.r, c.g, c.b, 1.0 if on else 0.55), false, (2.4 if on else 1.2) * u)
+		rich(q, c, int(it.r))
 		bigim(it, q.get_center(), z / 44.0, int(it.get("ro", 0)) == 1, Color(1.18, 1.14, 1.06, 0.25 if mine else 1.0))
 		if it.has("new"): draw_circle((q.position + Vector2(q.size.x - 6, 7)) * u, 3.6 * u, RED)
 		if not P.can(it, w.H.cls): box(q, Color(0.30, 0.02, 0.02, 0.26))
