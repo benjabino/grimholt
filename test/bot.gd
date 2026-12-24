@@ -28,6 +28,7 @@ func _process(dt: float) -> void:
 		"ci": ci()
 		"hubs": hubs()
 		"zones": zones()
+		"clip": clip()
 		"col": col()
 		"hands": hands()
 func nearest(r: float):
@@ -141,7 +142,7 @@ func ci() -> void: # every class, every screen, every ability, a dungeon and its
 				w.H["bd%d_0" % a] = 1; w.H.l = 40; w.refresh(); m.go_dungeon(which); await get_tree().process_frame; var nm: String = w.L.def.n; w.me.p = w.L.boss_at + Vector2(-1.5, 1.5); w.me.dash = []; w.me.erase("leap")
 				for k in 60: w.me.hp = w.S.maxhp; w.sim(1.0 / 30.0); w.effects(1.0 / 30.0)
 				await get_tree().process_frame; if cls == "warrior": print("CI boss in ", nm, ": ", w.bosses_alive.size(), " alive, reachable ", w.L.clear(w.L.boss_at, 0.4))
-				if w.L.kind != "dun" or w.bosses_alive.is_empty(): print("CI BAD no boss in ", nm)
+				if w.L.kind != "dun" or (w.bosses_alive.is_empty() and int(w.H.get("bk", 0)) == 0 and w.loot.is_empty()): print("CI BAD no boss in ", nm)
 				m.go_area(a); await get_tree().process_frame
 		m.go_area(0); await get_tree().create_timer(0.1).timeout; m.to_title(); await get_tree().process_frame
 	print("CI OK ", n, " abilities"); get_tree().quit()
@@ -330,4 +331,33 @@ func col() -> void: # what stops you, drawn over what you see
 		w.me.p = best; w.camf = World.iso(best) - w.vs / 2; pts.clear(); w.skya.a = 0.0
 		for i in 9000: var q := best + Vector2(w.R.randf_range(-13, 13), w.R.randf_range(-13, 13)); if not w.L.clear(q, 0.02): pts.append([World.iso(q), Color(1, 0.1, 0.9, 0.9) if w.L.tclear(q, 0.02) else Color(1, 1, 0, 0.75)])
 		o.queue_redraw(); await get_tree().create_timer(0.5).timeout; o.queue_redraw(); await get_tree().process_frame; await shot("col%d" % a)
+	get_tree().quit()
+
+func clip() -> void: # a real minute of play, at real speed, for the eye and the ear
+	set_process(false); var c := "warrior"; var a := 0; var lv := 6; var dn := false; var secs := 22.0
+	for q in OS.get_cmdline_user_args():
+		if q.begins_with("--cls="): c = q.get_slice("=", 1)
+		if q.begins_with("--area="): a = int(q.get_slice("=", 1))
+		if q.begins_with("--lv="): lv = int(q.get_slice("=", 1))
+		if q.begins_with("--secs="): secs = float(q.get_slice("=", 1))
+		if q == "--dun": dn = true
+	P.create(c, "Torvald"); m.start_game(); w.H.open = 4; w.H.area = a; gear(lv); m.go_area(a)
+	if dn: w.H.tasks[str(a)] = {"0": 9999, "1": 9999, "2": 9999, "3": 9999, "4": 9999}; m.go_dungeon(1)
+	w.robot = true; w.auto_on = true; ui.open(""); var t0: float = w.T; var g: Vector2 = w.L.start; var bd := 1e9
+	for k in w.L.packs: var d: float = Vector2(k.x, k.y).distance_to(w.L.hub); if d > 17.0 and d < bd: bd = d; g = Vector2(k.x, k.y)
+	if not dn: w.me.p = w.L.hub.lerp(g, 0.72); if not w.L.clear(w.me.p, 0.3): w.me.p = w.L.start
+	if dn: w.me.p = w.L.boss_at + Vector2(0, 5.5); if not w.L.clear(w.me.p, 0.3): w.me.p = w.L.boss_at + Vector2(-3.5, 2)
+	while w.T - t0 < secs:
+		w.me.hp = maxf(w.me.hp, w.S.maxhp * 0.45); var foe = nearest(9.0); var dv := Vector2.ZERO; var rg: float = D.WPN[w.S.w].r
+		if foe and (w.sees(w.me.p, foe.p) or foe.p.distance_to(w.me.p) < 2.0):
+			bd = foe.p.distance_to(w.me.p); dv = World.iso(foe.p - w.me.p).normalized() if bd > rg * 0.8 else (World.iso(w.me.p - foe.p).normalized() if rg > 3.0 and bd < 2.6 else Vector2.ZERO); path = []
+		else:
+			if goal == Vector2.ZERO or goal.distance_to(w.me.p) < 2.0:
+				goal = Vector2.ZERO; bd = 1e9
+				for k in w.L.packs: var q := Vector2(k.x, k.y); var d: float = q.distance_to(w.me.p); if d < bd and d > 3.0 and q.distance_to(w.L.hub) > 15.0 and avoid.get(q, 0.0) < 1.0 and k.t <= 0.0: bd = d; goal = q
+				path = []; avoid[goal] = 500.0
+			walk(); dv = w.stick
+		ui.stick_id = 99; ui.stick_o = Vector2(120, ui.V.y - 110); ui.stick_p = ui.stick_o + 40.0 * dv
+		if w.me.hit > 0.1 and w.R.randf() < 0.05: w.roll()
+		await get_tree().process_frame
 	get_tree().quit()

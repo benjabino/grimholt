@@ -214,7 +214,11 @@ func dungeon(i: int, which: int, seed_: int, t := 0) -> Level:
 		var cs := [Vector2(r.position) + Vector2(1.5, 1.5), Vector2(r.end.x - 1.5, r.position.y + 1.5), Vector2(r.position.x + 1.5, r.end.y - 1.5), Vector2(r.end) - Vector2(1.5, 1.5)]
 		for j in 4: if at(int(cs[j].x), int(cs[j].y)) == 0 and (boss or (j + k) % 2 == 0 or k == 0): prop(cs[j].x, cs[j].y, "brazier", 1, 1.0)
 		if r.size.x >= 11 and not cave and not boss: for v in [Vector2(-3, -3), Vector2(3, -3), Vector2(-3, 3), Vector2(3, 3)]: prop(c.x + v.x, c.y + v.y, "pillar", 1)
-		if boss: for v in [Vector2(-6, -6), Vector2(6, -6), Vector2(-6, 0), Vector2(0, -6)]: prop(c.x + v.x, c.y + v.y, "pillar" if not cave else "rock2", 1)
+		if boss: # a place somebody ruled from
+			var th: String = ["prow", "roost", "idol", "prow", "idol"][int(def.boss)]; prop(c.x - 5.6, c.y - 5.6, th, 1); objs.append({"k": "pot", "x": c.x - 4.0, "y": c.y - 6.6, "n": "urn"}); objs.append({"k": "pot", "x": c.x - 6.6, "y": c.y - 4.0, "n": "urn"})
+			for v in [Vector2(-7.4, -3.4), Vector2(-3.4, -7.4)]: prop(c.x + v.x, c.y + v.y, "brazier", 1, 1.0)
+			for v in [Vector2(-5.2, -3.2), Vector2(-3.0, -5.0), Vector2(5.0, -4.0)]: prop(c.x + v.x, c.y + v.y, ["skulls", "skulls1", "skulls2"][R.randi() % 3])
+		if boss: for v in [Vector2(6, -6), Vector2(-6, 1), Vector2(1, -6), Vector2(6, 5)]: prop(c.x + v.x, c.y + v.y, "pillar" if not cave else "rock2", 1)
 		for j in R.randi_range(3, 7):
 			var q := Vector2(R.randf_range(r.position.x + 0.8, r.end.x - 0.8), R.randf_range(r.position.y + 0.8, r.end.y - 0.8))
 			if at(int(q.x), int(q.y)) or q.distance_to(c) < 2.2 or k == 0: continue

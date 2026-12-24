@@ -7,7 +7,7 @@ const RCOL := [Color("b8b0a4"), Color("6f86ff"), Color("f0dc50"), Color("d08a3c"
 const CLS := {
 	"warrior": {"n": "Warrior", "w": ["s", "a"], "hp": 138, "hpl": 19, "arm": 18, "spd": 4.15, "d": "Plate, horn and fury. Wades into the pack and leaves it in pieces."},
 	"sorcerer": {"n": "Sorcerer", "w": ["t", "n"], "hp": 78, "hpl": 10, "arm": 4, "spd": 4.1, "d": "Burns, freezes and unmakes whole fields of the dead."},
-	"rogue": {"n": "Rogue", "w": ["d", "c"], "hp": 104, "hpl": 14, "arm": 10, "spd": 4.6, "d": "A shadow with too many knives. Fast, venomous, gone."},
+	"rogue": {"n": "Rogue", "w": ["d", "c"], "hp": 124, "hpl": 17, "arm": 14, "spd": 4.7, "d": "A shadow with too many knives. Fast, venomous, gone."},
 	"archer": {"n": "Archer", "w": ["b", "x"], "hp": 86, "hpl": 11, "arm": 7, "spd": 4.35, "d": "Fills the sky with arrows and the moor with wolves."}}
 ## weapon kinds: rate = swings a second, m = damage per swing
 const WPN := {
@@ -159,11 +159,11 @@ const TASKS := [
 	[["kill", 7, 420, "Ash vermin", "They breed in the vents."], ["kill", 3, 110, "Kill the kindlers", "The shamans feed the throne."], ["item", 4, 60, "Troll hearts", "Still warm. Everything here is."], ["elite", 0, 40, "The sworn", "Champions who swore to the fire."], ["shrine", 0, 12, "Crack the fire-runes", "They hold the gate shut."], ["zone", 1, 480, "The Bone Kilns", "Count the bones."], ["zone", 2, 480, "Down the Throat", "More of the same, closer in."], ["bounty", 3, 1, "Bounty: Svart Kin-Eater", "The last of the old jarls. Be quick, he will not be."]]]
 const NEEDT := 5
 const DROPN := {2: "Pelt", 5: "Silk", 4: "Heart"}
-static func hp_at(l: int) -> float: return (11.0 * pow(1.162, l - 1) + 4.2 * l) * (lerpf(1.6, 2.1, clampf((l - 1) / 9.0, 0.0, 1.0)) if l < 10 else lerpf(2.1, 1.45, clampf((l - 10) / 26.0, 0.0, 1.0)))
+static func hp_at(l: int) -> float: return (11.0 * pow(1.162, l - 1) + 4.2 * l) * (lerpf(1.6, 2.1, clampf((l - 1) / 9.0, 0.0, 1.0)) if l < 10 else (lerpf(2.1, 3.0, clampf((l - 13) / 11.0, 0.0, 1.0)) if l < 24 else lerpf(3.0, 2.2, clampf((l - 24) / 14.0, 0.0, 1.0))))
 static func dm_at(l: int) -> float: return (6.4 * pow(1.112, l - 1) + 1.7 * l) * lerpf(0.70, 1.0, clampf((l - 1) / 15.0, 0.0, 1.0))
 static func wd_at(l: int) -> float: return 6.2 * pow(1.118, l - 1) + 1.1 * l
 static func xp_at(l: int) -> float: return 7.0 * pow(1.115, l - 1) + 3.0 * l
-static func need(l: int) -> int: return int(xp_at(l) * (4.0 + 9.0 * pow(l, 1.52)))
+static func need(l: int) -> int: return int(xp_at(l) * (4.0 + 9.0 * pow(l, 1.52)) * lerpf(1.0, 1.55, clampf((l - 5) / 13.0, 0.0, 1.0)))
 static func wneed(l: int) -> int: return int(24 + 20.0 * pow(l, 1.4))
 static func num(v: float) -> String:
 	if v >= 1e6: return "%.1fm" % (v / 1e6)

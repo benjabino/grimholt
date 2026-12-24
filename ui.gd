@@ -171,7 +171,9 @@ func _draw() -> void:
 	hot2 = hot; taps.clear(); downs.clear()
 func sp(p: Vector2) -> Vector2: return p - w.camf
 func world_text() -> void:
-	var used: Array = [Rect2(V.x / 2 - 150, 0, 300, 58)]; var names: Array = []
+	var used: Array = [Rect2(V.x / 2 - 150, 0, 300, 58)]; var names: Array = []; var busy: bool = w.combat > 1.0; var hs_: Vector2 = World.iso(w.me.p) - w.camf; used.append(Rect2(hs_.x - 19, hs_.y - 64, 38, 66)) # never over your own body
+	if busy: for m_ in w.mobs.values(): if m_.awake and used.size() < 10 and m_.p.distance_to(w.me.p) < 3.0: var ms: Vector2 = World.iso(m_.p) - w.camf; used.append(Rect2(ms.x - 13, ms.y - 44, 26, 44))
+	var seeds := used.size()
 	for o in w.loot: if o.land and (o.it.size() or o.c >= 3) and (o.p as Vector2).distance_to(w.me.p) < 15: names.append(o)
 	names.sort_custom(func(a, b): return (int(a.it.get("r", 2)) if a.it.size() else 2) > (int(b.it.get("r", 2)) if b.it.size() else 2))
 	for o in names.slice(0, 22): # the names on the ground are half the fun
@@ -186,8 +188,8 @@ func world_text() -> void:
 		if it_:
 			for q in taps.size(): # a quick tap on the name and it is yours
 				if b.grow(8).has_point(taps[q]) and not hot2.any(func(h): return (h as Rect2).has_point(taps[q])): taps.remove_at(q); o["want"] = true; w.sfx("tick", -6); break
-			if int(w.H.found) < 3 and used.size() == 1: tx(Vector2(b.get_center().x, b.end.y + 14), "Tap to pick up", 13, Color("ffe8b0"), 1, fs)
-		used.append(b); box(b, Color(0.02, 0.015, 0.01, 0.80)); if r >= 3: draw_rect(R4(b), Color(col.r, col.g, col.b, 0.55 + 0.35 * sin(t * 4.0)), false, u)
+			if int(w.H.found) < 3 and used.size() == seeds and w.combat <= 0.0: tx(Vector2(b.get_center().x, b.end.y + 14), "Tap to pick up", 13, Color("ffe8b0"), 1, fs)
+		used.append(b); var fa := 0.42 if busy and it_ and r <= 1 and not o.up else 1.0; col.a = fa; box(b, Color(0.02, 0.015, 0.01, 0.80 * fa * fa)); if r >= 3: draw_rect(R4(b), Color(col.r, col.g, col.b, 0.55 + 0.35 * sin(t * 4.0)), false, u)
 		tx(Vector2(b.position.x + 5, b.end.y - 5), nm, z, col)
 		if o.up: # better than what you wear, and by how much
 			var up_ := Vector2(b.end.x - 40, b.get_center().y); arrow(up_, 5.0, UPC); tx(up_ + Vector2(7, 4.5), "%d%%" % mini(999, roundi(o.pct)) if o.pct >= 1.0 else "new", 11, UPC); draw_rect(R4(b), Color(UPC.r, UPC.g, UPC.b, 0.55 + 0.35 * sin(t * 5.0)), false, 1.4 * u); arrow(Vector2(b.get_center().x, b.position.y - 9 - absf(sin(t * 4.0)) * 4.0), 7.0, UPC)
@@ -232,6 +234,7 @@ func hud() -> void:
 		if i >= H.bar.size(): break
 		var s: String = H.bar[i]; var full: float = maxf(D.SK[s].cd * w.S.cd, 0.1); var cd: float = w.me.cds.get(s, 0.0); var col: Color = D.ECOL[D.SK[s].el]; var on: bool = cd <= 0.0
 		if on and was.get(s, 0.0) > 0.0: rdy[s] = 0.45; w.sfx("tick", -10)
+		if w.nope == s and w.nope_t > 0.0: c.x += sin(w.nope_t * 70.0) * w.nope_t * 14.0
 		was[s] = cd; var pr: float = pressed.get(s, 0.0); pressed[s] = maxf(0.0, pr - dt * 6.0); var sc := 1.0 - 0.12 * pr
 		disc("k_" + s, c, 25.0 * sc, Color(1.12, 1.10, 1.06, ha) if on else Color(0.34, 0.34, 0.38, ha))
 		if on: draw_arc(c * u, 26.0 * u * sc, 0, TAU, 48, Color(col.r, col.g, col.b, ha * 0.8), 1.6 * u)
@@ -755,7 +758,10 @@ func backdrop() -> void:
 	for i in 10: box(Rect2(0, i * 11, V.x, 11), Color(0.01, 0.008, 0.006, 0.80 * (1.0 - i / 10.0))); box(Rect2(0, V.y - 110 + i * 11, V.x, 11), Color(0.01, 0.008, 0.006, 0.85 * (i / 10.0)))
 func title() -> void:
 	backdrop(); var cx := V.x / 2; im("logo", Vector2(cx, 62), minf(1.0, V.x * 0.55 / 420.0)); tx(Vector2(cx, 118), "The dead do not keep their oaths", 14, Color("b8a888"), 1); var hs: Array = P.d.heroes; var n := hs.size(); var y := V.y - 60
-	for i in w.guests.size(): var g: Dictionary = w.guests[i]; var c: Vector2 = World.iso(g.p) - w.camf; g.on = int(P.d.cur) == i; g.an = "a" if g.on and fmod(t, 3.2) < 0.5 else "i"; var h: Dictionary = hs[i]; tx(c + Vector2(0, 17), h.n, 13.5, GOLD if g.on else Color("a89c84"), 1, fs); tx(c + Vector2(0, 29), "Level %d %s" % [int(h.l), D.CLS[h.cls].n], 10.5, INK if g.on else DIM, 1); if tap(Rect2(c - Vector2(46, 74), Vector2(92, 108))): P.d.cur = i; confirm = ""; w.sfx("tick")
+	for i in w.guests.size():
+		var g: Dictionary = w.guests[i]; var c: Vector2 = World.iso(g.p) - w.camf; g.on = int(P.d.cur) == i; g.an = "a" if g.on and fmod(t, 3.2) < 0.5 else "i"; var h: Dictionary = hs[i]; tx(c + Vector2(0, 17), h.n, 13.5, GOLD if g.on else Color("a89c84"), 1, fs)
+		if g.on: tx(c + Vector2(0, 30), "Level %d %s" % [int(h.l), D.CLS[h.cls].n], 11.5, INK, 1)
+		if tap(Rect2(c - Vector2(46, 74), Vector2(92, 108))): P.d.cur = i; confirm = ""; w.sfx("tick")
 	if n > 0 and int(P.d.cur) >= 0: if btn(Rect2(cx - 100, y, 200, 50), "Play", true, "btng", 21): m.start_game(); return
 	if n < 6 and btn(Rect2(cx + (116 if n else -110), y + 3, 220 if n == 0 else 170, 44), "New hero", true, "btn" if n else "btng", 17): scr = "create"; opened = 0.0; return
 	if n > 0 and int(P.d.cur) >= 0 and btn(Rect2(cx - 286, y + 3, 170, 44), "Bury hero" if confirm != "bury" else "Bury %s forever?" % P.cur().n, true, "btnr", 15):
