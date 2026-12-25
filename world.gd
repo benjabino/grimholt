@@ -20,7 +20,7 @@ var L: Level; var H := {}; var S := {}; var Z := 3
 var vp: SubViewport; var ground: ColorRect; var lay := {}; var light: ColorRect; var gm: ShaderMaterial; var lm: ShaderMaterial; var fm: ShaderMaterial; var mm: ShaderMaterial; var lvp: SubViewport
 var cam := Vector2.ZERO; var camf := Vector2.ZERO; var vs := Vector2(480, 220); var T := 0.0; var stop := 0.0; var slowmo := 0.0; var shake := 0.0; var kick := Vector2.ZERO; var kickv := Vector2.ZERO; var punch_t := 0.0; var dim := 0.0; var dimh := 0.0; var ripples: Array = []; var flares: Array = []; var chn := 0; var cht := 0.0; var vm: ShaderMaterial; var skya := Color(0, 0, 0, 0); var skys := Color.BLACK
 var me := {}; var others := {}          # peer id -> remote hero
-var mobs := {}; var nid := 1; var corpses: Array = []; var shots: Array = []; var teles: Array = []; var fxs: Array = []; var pets: Array = []; var zones: Array = []; var loot: Array = []; var texts: Array = []; var orbit: Array = []; var gibs: Array = []; var decals: Array = []; var later: Array = []; var wisps: Array = []; var rocks: Array = []
+var press := 0.0; var mobs := {}; var nid := 1; var corpses: Array = []; var shots: Array = []; var teles: Array = []; var fxs: Array = []; var pets: Array = []; var zones: Array = []; var loot: Array = []; var texts: Array = []; var orbit: Array = []; var gibs: Array = []; var decals: Array = []; var later: Array = []; var wisps: Array = []; var rocks: Array = []
 var pp := PackedVector2Array(); var pv := PackedVector2Array(); var pz := PackedFloat32Array(); var pvz := PackedFloat32Array(); var pt := PackedFloat32Array(); var pl := PackedFloat32Array(); var pc := PackedColorArray(); var pk := PackedByteArray()
 var flow := PackedInt32Array(); var flow_t := 0.0; var flow_c := Vector2i(-1, -1)
 var stick := Vector2.ZERO; var auto_on := true; var fury := 0.0; var streak := 0; var streak_t := 0.0; var flask := 3.0; var near = null; var paused := true; var shotn := 0; var kill_as := 0; var kill_t := 0.0; var wound := 0; var walked := 0.0; var ultt := 0.0; var combat := 0.0; var bosses_alive := {}; var dead_t := 0.0
@@ -331,7 +331,9 @@ func revive() -> void: me.p = L.start; me.hp = S.maxhp; me.inv = 2.5; dead_t = 0
 # ------------------------------------------------------------ hurting them
 func strike(m: Mob, mult: float, el: int, from: Vector2, o := {}) -> void:
 	if not mobs.has(m.id) or m.hp <= 0.0: return
-	if m.ward > 0.0: say(m.p, "Warded", D.ECOL[7], 0); return
+	if m.ward > 0.0:
+		if T - float(m.get_meta("wsay", -9.0)) > 1.2: m.set_meta("wsay", T); say(m.p, "Warded", D.ECOL[7], 0)
+		return
 	var full := m.hp >= m.mhp * 0.999; var cr: bool = not o.has("nocrit") and (R.randf() < S.critc or (S.keys.has("firstb") and full)); var v: float = S.wd * mult * (1.0 + (S["e%d" % el] if el > 0 else 0.0) / 100.0) * R.randf_range(0.88, 1.12) * (S.critm if cr else 1.0)
 	if o.has("exec") and m.hp < m.mhp * 0.4: v *= 1.8
 	if cr and S.keys.has("static") and R.randf() < 0.5 and not o.has("proc"): chain(m, 3, 0.5, 4)
@@ -726,6 +728,14 @@ func think(m: Mob, dt: float, grid: Dictionary) -> void:
 	if not m.awake:
 		if bd < 7.6 and sees(m.p, tp): m.awake = true; wake(m); vox(m, "a", -11.0 if m.el == "" else -5.0); if m.el != "" and bd < 9: sfx("growl", -6.0, m.p)
 		m.wt2 -= dt
+		if bd < 11.5 and m.p.distance_to(m.home) < 3.0:
+			if m.wt2 <= 0.0 or not m.has_meta("eye"):
+				m.set_meta("eye", 1); m.wt2 = R.randf_range(0.5, 1.5); var tw: Vector2 = (tp - m.p).normalized(); var ro := R.randf()
+				m.wan = tw.orthogonal() * (0.85 if m.id % 2 else -0.85) if ro < 0.42 else tw * 0.8 if ro < 0.62 else -tw * 0.6 if ro < 0.74 else Vector2.ZERO
+				if ro > 0.93: vox(m, "a", -20.0)
+			m.mv = m.wan != Vector2.ZERO; if m.mv: m.p = L.slide(m.p, m.wan * dt, m.rad * 0.6)
+			m.dir = dirof(tp - m.p); if m.an != "w": m.an = "w"
+			return
 		if m.wt2 <= 0.0: m.wt2 = R.randf_range(1.5, 5.0); m.wan = Vector2.from_angle(R.randf() * TAU) * (0.5 if R.randf() < 0.5 else 0.0) if m.p.distance_to(m.home) < 2.5 else (m.home - m.p).normalized() * 0.6
 		m.mv = m.wan != Vector2.ZERO; if m.mv: m.p = L.slide(m.p, m.wan * dt, m.rad * 0.6); m.dir = dirof(m.wan)
 		if m.an != "w": m.an = "w"
@@ -763,9 +773,11 @@ func think(m: Mob, dt: float, grid: Dictionary) -> void:
 	var gap := bd - 0.3; var los: bool = d.st in ["m", "h"] or sees(m.p, tp)
 	if gap <= d.r and los and m.cd <= 0.0: if R.randf() < 0.45: vox(m, "a", -13.0)
 	if gap <= d.r and los and m.cd <= 0.0: m.an = "a"; m.ft = 0.0; m.fired = false; m.dir = dirof(tp - m.p); m.mv = false; return
-	var v := Vector2.ZERO
+	var v := Vector2.ZERO; var circ := false
 	if gap > d.r * 0.85 or not los: v = steer(m, tp)
 	elif d.st in ["a", "c"] and gap < 3.2: v = -(tp - m.p).normalized() * 0.7
+	elif m.cd > 0.22 and m.slow <= 0.0: # round you, in a little, out a little, looking for the opening
+		var tw := (tp - m.p).normalized(); var side := 1.0 if (int(T * 0.55 + m.id * 0.37) + m.id) % 2 else -1.0; v = tw.orthogonal() * side * 0.52 + tw * 0.34 * sin(T * 3.1 + m.id * 1.7); circ = true
 	var push := Vector2.ZERO; var c := Vector2i(m.p)
 	for y in range(-1, 2): for x in range(-1, 2):
 		for o in grid.get(Vector2i(c.x + x, c.y + y), []):
@@ -776,7 +788,7 @@ func think(m: Mob, dt: float, grid: Dictionary) -> void:
 	if mv.length() > 0.05:
 		m.p = L.slide(m.p, mv * dt, minf(m.rad * 0.7, 0.42))
 		if m.mv:
-			m.dir = dirof(v)
+			m.dir = dirof(tp - m.p) if circ else dirof(v)
 	else: m.dir = dirof(tp - m.p)
 func trick(m: Mob, tp: Vector2, bd: float) -> bool: # every kin has one thing the others do not
 	m.sk = 0.4; if not sees(m.p, tp): return false
@@ -1236,14 +1248,13 @@ func effects(dt: float) -> void:
 					c.t = 99.0
 			"ash":
 				if c.t < 1.0 and R.randf() < dt * 34.0: var y: float = c.h * (1.0 - clampf((c.t - 0.22) / 0.75, 0, 1)); part(c.p + Vector2(R.randf_range(-0.2, 0.2), R.randf_range(-0.2, 0.2)), Vector2(0.7, -0.5), y, R.randf_range(20, 70), 0.7, D.ECOL[2] if R.randf() < 0.45 else Color(0.16, 0.14, 0.13), 2 if R.randf() < 0.45 else 3)
-				if c.t > 1.0: scorch(c.p, 0.8); dust(c.p, 4); c.t = 99.0
+				if c.t > 0.5 and c.t - dt <= 0.5: scorch(c.p, 0.8); dust(c.p, 4)
 			"jolt": if c.t < 1.6 and R.randf() < dt * 12.0: part(c.p, Vector2(0.3, -0.3), c.h * 0.4, 34, 0.9, Color(0.3, 0.3, 0.34, 0.5), 3)
 			"soul":
 				if R.randf() < dt * 40.0: part(c.p + Vector2(R.randf_range(-0.25, 0.25), 0), Vector2.ZERO, c.h * R.randf(), 110, 0.6, D.ECOL[5], 2)
 				if c.t > 0.75: c.t = 99.0; decals.append([iso(c.p), "bl%d" % (6 + R.randi() % 4), Color(0.20, 0.10, 0.26, 0.6), T])
 			"light":
-				if R.randf() < dt * 46.0: part(c.p + Vector2(R.randf_range(-0.25, 0.25), 0), Vector2.ZERO, c.h * (1.0 - c.t / 0.6), 80, 0.7, D.ECOL[7], 2)
-				if c.t > 0.6: c.t = 99.0
+				if c.t < 0.6 and R.randf() < dt * 46.0: part(c.p + Vector2(R.randf_range(-0.25, 0.25), 0), Vector2.ZERO, c.h * maxf(0.15, 1.0 - c.t / 0.5), 80, 0.7, D.ECOL[7], 2)
 			"melt":
 				if R.randf() < dt * 18.0: part(c.p + Vector2(R.randf_range(-0.35, 0.35), R.randf_range(-0.35, 0.35)), Vector2.ZERO, 3, 30, 0.5, D.ECOL[6], 2)
 				if c.t > 0.3 and c.t - dt <= 0.3: decal(c.p, 1.2, 2)
@@ -1348,13 +1359,17 @@ func corpse(ci: CanvasItem, c: Dictionary, q: Vector2) -> void:
 			var fall := clampf((u - 0.22) / 0.30, 0, 1); fall *= fall; ci.draw_set_transform(q, -c.s * fall * 1.35); slab_(ci, n, Vector2.ZERO, ink * (1.0 - 0.3 * fall) if fall > 0 else ink, w, 1.0, 1.0, 1.0 - fall * 0.35)
 			var fly := minf(u, 0.62); var y := maxf(-2.0, c.h * 0.5 + 190.0 * fly - 640.0 * fly * fly); var pos := q + Vector2(c.s * fly * 74.0, -y + 8.0 * c.r); ci.draw_set_transform(pos, c.s * minf(fly * 5.2, 1.75 + c.r * 1.2)); slab_(ci, n, Vector2(0, c.h * 0.68), ink, 0.0, w); ci.draw_set_transform(Vector2.ZERO, 0)
 		"ice": spr(ci, n, q + Vector2(R.randi_range(-1, 1) if k > 0.12 else 0, 0), md(3))
-		"ash": spr(ci, n, q, md(1, clampf((k - 0.10) / 0.90, 0, 1)))
+		"ash": # it burns off him on the way down, and what is left is black
+			var an := "%s_d%d_%d" % [c.k, c.d, mini(7, int(k * 15.0))]; var hk := Color(0.25, 0.20, 0.18); hk.a = clampf((26.0 - k) / 4.0, 0, 1); spr(ci, an, q, hk)
+			if k < 0.95: spr(ci, an, q, md(1, clampf((k - 0.15) / 0.80, 0, 1)))
 		"jolt":
 			if k < 0.30: spr(ci, n, q + Vector2(R.randi_range(-2, 2), 0), md(4, float(int(k * 30) % 2)))
 			else: var mc := Color(0.42, 0.40, 0.45); mc.a = clampf((26.0 - k) / 4.0, 0, 1); spr(ci, "%s_d%d_%d" % [c.k, c.d, mini(7, int((k - 0.30) * 18.0))], q, mc)
 		"soul": # folds up and is dragged under
 			var f := clampf(k / 0.72, 0.0, 1.0); var dn := "%s_d%d_%d" % [c.k, c.d, mini(5, int(k * 16.0))]; slab_(ci, dn, q + Vector2(sin(k * 34.0) * 2.0 * (1.0 - f), 3.0 * f), md(6, 0.55 + 0.45 * f, 1.0 - smoothstep(0.72, 1.0, f)), 0.0, 1.0, 1.0 - 0.30 * f, 1.0 - 0.80 * f * f)
-		"light": var f := k / 0.6; slab_(ci, n, q - Vector2(0, f * f * 10.0), md(5, f), 0.0, 1.0, 1.0 - f * 0.12, 1.0 + f * 0.22)
+		"light": # the gold goes out of him, the rest stays where it fell
+			var an := "%s_d%d_%d" % [c.k, c.d, mini(7, int(k * 15.0))]; var lk := Color(0.90, 0.84, 0.72); lk.a = clampf((26.0 - k) / 4.0, 0, 1); spr(ci, an, q, lk)
+			if k < 0.8: spr(ci, an, q, md(5, clampf((k - 0.08) / 0.70, 0, 1)))
 		"melt": var f := clampf(k / 0.85, 0, 1); f = f * f * (3 - 2 * f); slab_(ci, n, q + Vector2(0, 2.0 * f), md(2, 1.0, 1.0 - clampf((k - 0.6) / 0.25, 0, 1)), 0.0, 1.0, 1.0 + 0.55 * f, 1.0 - 0.88 * f)
 		_: var mc := Color(0.8, 0.95, 1.2) if c.frz else Color(0.82, 0.78, 0.76); mc.a = clampf((26.0 - k) / 4.0, 0, 1); spr(ci, "%s_d%d_%d" % [c.k, c.d, mini(7, int(k * 18.0))], q - Vector2(0, roundf(c.z)), mc)
 func md(k: int, v := 1.0, a := 1.0) -> Color: return Color(v, a, 0.0, 1.0 + k * 0.05) # 1 char 2 venom 3 frost 4 bones 5 gold 6 void 7 struck 8 leader 9 alight
@@ -1431,7 +1446,9 @@ func draw_main() -> void:
 	stand(K); if not attract: K.append([hs.y, 10, me, hs - cam])
 	for g in guests: var s := iso(g.p); K.append([s.y, 28, g, s - cam])
 	K.sort_custom(func(a, b): return a[0] < b[0]) # far to near, everything in one pile
-	var fln := 0; var veil := false
+	var fln := 0; var veil := false; var near := 0; var over_ := 0
+	for m in mobs.values(): if m.awake and (m.p as Vector2).distance_squared_to(me.p) < 12.0: near += 1
+	press = lerpf(press, clampf((near - 2) / 5.0, 0.0, 1.0), 0.08)
 	for e in K:
 		var q: Vector2 = (e[3] as Vector2).round()
 		if e[1] >= 20: stand_draw(ci, e[1], e[2], q); continue
@@ -1459,6 +1476,9 @@ func draw_main() -> void:
 				elif m.has_meta("guard"): c = Color(1.06, 1.06, 1.06).lerp(D.ECOL[D.ELITE[m.get_meta("guard")][1]], 0.11); c.a = 1.0
 				elif m.boss < 0: var hv := float((m.id * 7919) % 97) / 97.0; var hw := float((m.id * 104729) % 89) / 89.0; c = Color(L.def.tint).lerp(Color.WHITE, 0.74) * FAM[m.t]; var sn_ := 0.82 if L.area == 2 and L.kind == "over" else 1.0; c = Color(sn_ * c.r * (0.86 + 0.26 * hv), sn_ * c.g * (0.88 + 0.20 * hv + 0.04 * hw), sn_ * c.b * (0.84 + 0.24 * hw)); c.a = 1.0 # no two alike
 				else: var bk: float = 1.36 if L.kind == "dun" else 1.2; c = Color(bk, bk, bk); if m.hp < m.mhp * 0.5: c = c.lerp(D.ECOL[m.d().el] * 1.5, 0.20 + 0.12 * sin(T * 7.0)); c.a = 1.0
+				if press > 0.02 and m.boss < 0 and c.a <= 1.04: # in a crowd the one about to hit you stands out, and the ones waiting do not
+					var dim: float = 1.10 if m.an == "a" else 0.80 if (m.p as Vector2).distance_squared_to(me.p) > 5.8 else 0.92; dim = lerpf(1.0, dim, press); c = Color(c.r * dim, c.g * dim, c.b * dim, c.a)
+					if q.y > hs.y + 2 and absf(q.x - hs.x) < 17.0 and q.y - hs.y < 34.0: over_ += 1; veil = veil or over_ > 1
 				if c.a > 1.04: c.g = minf(1.0, (T - m.born) * 3.0)
 				else: c.a = minf(1.0, (T - m.born) * 3.0)
 				if m.boss >= 0 and c.a <= 1.04 and q.y > hs.y + 3 and absf(q.x - hs.x) < 34.0 and q.y - hs.y < 60.0: c.a *= 0.72; veil = true # you never lose sight of yourself behind him
@@ -1493,12 +1513,14 @@ func draw_main() -> void:
 					var a = A["g" + P.icon(o.it).trim_prefix("I")]; var r := int(o.it.r); var z: float = o.get("z", 0.0) + ((13.0 + sin(T * 2.6) * 4.0) * minf(1.0, (o.t - 0.5) * 2.0) if r >= 3 and o.land else 0.0); if r >= 3 and o.land: q8(ci, 0, 7 if r == 3 else 1, Rect2(q.x - 50, q.y - 62 - z, 100, 100), 0, 0, 0.55 + 0.15 * sin(T * 3.0))
 					ci.draw_texture_rect_region(a[0], Rect2(floorf(q.x) - 17, floorf(q.y - z) - 22, a[1].size.x, a[1].size.y), a[1], Color(1.5, 1.42, 1.34) if r >= 2 else Color(1.25, 1.2, 1.12))
 			8:
-				var c: Dictionary = e[2]; var g: Color = D.ECOL[c.el] * 1.35; g.a = 0.8 * minf(1.0, c.t * 3)
+				var c: Dictionary = e[2]; var g: Color = md(6, 1.0, 0.88 * minf(1.0, c.t * 3)) if c.k != "wolf" and int(c.el) == 5 else D.ECOL[c.el] * 1.35
+				if g.a < 1.04 or not (c.k != "wolf" and int(c.el) == 5): g.a = 0.8 * minf(1.0, c.t * 3)
 				if c.t < 0.45: slab_(ci, pet_frame(c), q + Vector2(0, A[pet_frame(c)][3] * (1.0 - c.t / 0.45) * 0.72), g, 0.0, 0.28 + 0.72 * c.t / 0.45) # up out of the ground
 				else: spr(ci, pet_frame(c), q, g)
 			9: var o: Dictionary = e[2]; spr(ci, hero_frame("H" + D.SHEET[o.w], o.w, o.an if o.hp > 0 else "d", o.dir, o.ft, 0.4), q, md(10, 2.0))
 			10:
-				var c := md(7, 0.55) if me.hit > 0.12 else Color(1.18, 1.08, 0.90) if ultt > 0 else md(10, float(armt)); if me.inv > 0.4 and me.hp > 0 and int(T * 16) % 2 == 0 and (c.a <= 1.0 or c.a > 1.45): c = Color(1, 1, 1, 0.55)
+				var c := md(7, 0.55) if me.hit > 0.12 else Color(1.18, 1.08, 0.90) if ultt > 0 else md(10, float(armt)); if c.a > 1.45: c.b = 0.25 + 0.75 * press
+				if me.inv > 0.4 and me.hp > 0 and int(T * 16) % 2 == 0 and (c.a <= 1.0 or c.a > 1.45): c = Color(1, 1, 1, 0.55)
 				if me.an == "s": for gk in [3, 2, 1]: var gq := posmod(int(T * 42.0) - gk * 2, 16); spr(ci, "H%s_s%d_%d" % [D.SHEET[S.w], gq / 2, gq % 2], q, Color(1.10, 0.80, 0.76, 0.14 + 0.13 * (3 - gk))) # too fast to be in one place
 				spr(ci, hero_frame("H" + D.SHEET[S.w], S.w, me.an, me.dir, me.ft, me.adur), q + me.o.limit_length(11.0).round() - Vector2(0, roundf(me.z)), c)
 	if veil and me.hp > 0.0: spr(ci, hero_frame("H" + D.SHEET[S.w], S.w, me.an, me.dir, me.ft, me.adur), (hs - cam).round() + me.o.limit_length(11.0).round() - Vector2(0, roundf(me.z)), Color(1.25, 1.2, 1.1, 0.50)) # and you are there, through him
@@ -1565,7 +1587,10 @@ func stand_draw(ci: Node2D, k: int, o, q: Vector2) -> void:
 				for j in range(15, -1, -1): # a body, not beads
 					var z := iso(c + Vector2.from_angle(o.a - j * 0.062) * (o.r + sin(T * 5.0 + j * 0.55) * 0.16) * minf(1, o.t * 3)) - cam - Vector2(0, 20 + sin(T * 6.0 + j * 0.5) * 6); var w := 30.0 - j * 1.5 + (8.0 if j == 0 else 0.0); q8(ci, 0, o.el, Rect2(z.x - w / 2, z.y - w / 2, w, w), 0, 0, 1.15 - j * 0.045)
 					if j == 0: ci.draw_rect(Rect2(z.round() - Vector2(3, 2), Vector2(2, 2)), Color(9, 9, 9)); ci.draw_rect(Rect2(z.round() + Vector2(2, -2), Vector2(2, 2)), Color(9, 9, 9))
-			elif o.s == "shieldw": slab_(ci, "shd%d" % (int(T * 13.0 + o.a) % 4), s + Vector2(0, 7), Color(0.86, 0.74, 0.62) if int(T * 13.0 + o.a) % 4 < 2 else Color(0.50, 0.40, 0.32), 0.0, 1.0, 0.72, 0.72)
+			elif o.s == "shieldw":
+				var ce: Vector2 = me.p if o.mine else o.p
+				for j in range(9, 0, -1): var z := iso(ce + Vector2.from_angle(o.a - j * 0.085) * o.r * minf(1, o.t * 3)) - cam - Vector2(0, 17); var tw := 17.0 - j * 1.2; q8(ci, 0, 7, Rect2(z.x - tw / 2, z.y - tw / 2, tw, tw), 0, 0, 0.62 - j * 0.055) # the light it drags round with it
+				slab_(ci, "shd%d" % (int(T * 13.0 + o.a) % 4), s + Vector2(0, 7), Color(0.86, 0.74, 0.62) if int(T * 13.0 + o.a) % 4 < 2 else Color(0.50, 0.40, 0.32), 0.0, 1.0, 0.72, 0.72)
 			else: q8(ci, 0, o.el, Rect2(s.x - 24, s.y - 24, 48, 48), 0, 0, 0.55)
 		24:
 			var s := q - Vector2(0, 24)
@@ -1583,7 +1608,7 @@ func stand_draw(ci: Node2D, k: int, o, q: Vector2) -> void:
 				if o.k != "orb": ci.draw_set_transform(s, iso(o.v).angle()); q8(ci, 11, o.el, Rect2(-46, -10, 58, 20), 0.5, 0, 1.2); ci.draw_set_transform(Vector2.ZERO, 0)
 		28: spr(ci, hero_frame("H" + D.SHEET[o.w], o.w, o.an, o.dir, T + o.p.x, 0.5), q, Color.WHITE if o.on else Color(0.62, 0.6, 0.62))
 		27: var w: float = o.r * 96.0; q8(ci, 13, o.el, Rect2(q.x - w / 2, q.y - w / 4 - 16, w, w / 2), o.t / o.dur, 0.75, 0.34)
-		25: q8(ci, 6, 7, Rect2(q.x - 40, q.y - 66, 80, 80), 0.3, 0, 1.2)
+		25: var wh: float = o.d().h * (1.0 if o.boss < 0 else 1.1) + 14.0; q8(ci, 6, 7, Rect2(q.x - wh * 0.42, q.y - wh * 0.93, wh * 0.84, wh), 0.3, fmod(o.id * 0.37, 1.0), minf(1.0, o.ward * 4.0))
 		26: var r := int(o.it.r); q8(ci, 14, [0, 0, 7, 2, 1][r], Rect2(q.x - 26, q.y - (90 if r == 2 else 210), 52, 90 if r == 2 else 210), 0.5, 0.2, 0.75 if r == 2 else 1.25)
 func draw_spark() -> void:
 	if L == null: return
@@ -1602,7 +1627,7 @@ func draw_spark() -> void:
 		if s.k == "arrow" and not s.foe: ci.draw_line(q - d * 46, q - d * 14, Color(0.30, 0.27, 0.20), 2.0); ci.draw_line(q - d * 18, q, Color(0.95, 0.82, 0.58), 1.0); ci.draw_line(q - d * 3, q + d * 4, Color(1.0, 0.98, 0.9), 2.0)
 		elif s.k in ["arrow", "knife"]: ci.draw_line(q - d * (17 if s.k == "arrow" else 8), q, Color(0.62, 0.54, 0.42) if s.k == "arrow" else Color(0.42, 0.46, 0.54), 1.0); ci.draw_line(q - d * 2, q + d * 2, Color(0.95, 0.95, 1.0), 1.0); ci.draw_line(q - d * 40, q - d * 14, Color(0.25, 0.24, 0.22), 1.0)
 		elif s.k == "shard": ci.draw_line(q - d * 9, q + d * 5, Color(0.6, 0.85, 1.0), 3.0); ci.draw_line(q - d * 5, q + d * 7, Color(1, 1, 1), 1.0)
-		elif s.k == "raven": var e = A["rav%d_%d" % [dirof(s.v), int(s.t * 14) % 4]]; ci.draw_texture_rect_region(e[0], Rect2(q.x - e[2], q.y - e[3] - 8, e[1].size.x, e[1].size.y), e[1], Color(0.50, 0.42, 0.70)); q8(ci, 0, 5, Rect2(q.x - 13, q.y - 21, 26, 26), 0, 0, 0.34); 
+		elif s.k == "raven": var e = A["rav%d_%d" % [dirof(s.v), int(s.t * 14) % 4]]; ci.draw_texture_rect_region(e[0], Rect2(q.x - e[2], q.y - e[3] - 8, e[1].size.x, e[1].size.y), e[1], Color(0.50, 0.42, 0.70)); 
 	for h_ in hurled:
 		var hk: float = clampf(h_.t / h_.d, 0.0, 1.0); var hs := iso((h_.a as Vector2).lerp(h_.b, hk)) - cam - Vector2(0, 46.0 * (1.0 - hk) + sin(hk * PI) * 74.0); ci.draw_set_transform(hs.round(), T * 9.0, Vector2(0.55, 0.55)); spr(ci, "rock2", Vector2(0, 14), Color(1.1, 1.05, 1.0)); ci.draw_set_transform(Vector2.ZERO, 0)
 	for o in orbit:

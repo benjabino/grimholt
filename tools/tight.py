@@ -7,7 +7,7 @@ R=np.random.RandomState(4)
 G=dict(blade=(9,.07,3200,9000,.42),chop=(5,.05,900,4200,.40),stab=(4,.03,2600,8000,.34),hit=(8,.06,350,1900,.55),hbone=(6,.08,1100,3600,.62),hchit=(9,.07,1800,6500,.55),cut=(12,.12,500,2600,.50),kill=(9,.11,300,1700,.50),crit=(10,.10,2400,8500,.45))
 W=dict(chop=(.40,26),kill=(.45,22),crit=(.55,20),heavy=(.70,20),boom=(.62,20),thud=(.55,24),hit=(.18,34))
 S=dict(blade=(1350,.34,26),chop=(760,.22,34),stab=(2100,.28,40),clang=(980,.45,11),crit=(1700,.30,14))
-T=dict(blade=(-14,.22,.30),chop=(-3,.28,.32),stab=(-12,.13,.25),hit=(-13,.16,.28),hbone=(-15,.16,.35),hchit=(-14,.16,.30),hghost=(-12,.45,0),cut=(-14,.38,.30),kill=(-5,.36,.30),crit=(-5,.42,.35),heavy=(2,.36,.40),boom=(1,.36,.40),thud=(0,.24,.25),smash=(0,.32,.35),clang=(0,.30,0),fire=(-4,.50,.12),thunder=(-5,.60,.4))
+T=dict(blade=(-14,.17,.30),chop=(-3,.21,.32),stab=(-12,.13,.25),hit=(-13,.12,.28),hbone=(-15,.13,.35),hchit=(-14,.13,.30),hghost=(-12,.26,0),cut=(-14,.24,.30),kill=(-5,.30,.30),crit=(-5,.36,.35),heavy=(2,.36,.40),boom=(1,.36,.40),thud=(0,.18,.25),smash=(0,.27,.35),clang=(0,.20,0),fire=(-4,.50,.12),thunder=(-5,.60,.4))
 for f in sorted(glob.glob(os.path.dirname(os.path.abspath(__file__))+'/../snd/*.wav')):
     k=os.path.basename(f)[:-4].split('__')[0]
     if k in('swing','slash','whirl'): # air, not static: each pass sits in its own place, and leans as it goes by
@@ -18,6 +18,7 @@ for f in sorted(glob.glob(os.path.dirname(os.path.abspath(__file__))+'/../snd/*.
     if k not in T:continue
     lo,ln,cl=T[k];w=wave.open(f);sr,ch=w.getframerate(),w.getnchannels();x=np.frombuffer(w.readframes(w.getnframes()),np.int16).reshape(-1,ch).astype(float)/32768;w.close();p0=np.abs(x).max()
     if k in('blade','stab','hit','hbone','hchit','cut'):x=sosfilt(butter(4,230,'high',fs=sr,output='sos'),x,axis=0)
+    if k in('blade','hit','hbone','hchit','cut','stab','clang','chop'):x=x-.42*sosfilt(butter(1,[420,1700],'band',fs=sr,output='sos'),x,axis=0) # room in the middle for the blows that matter
     low=sosfilt(butter(2,170,fs=sr,output='sos'),x,axis=0);x=x+low*(10**(lo/20)-1)
     e=np.convolve(np.abs(x).max(1),np.ones(int(sr*.004))/int(sr*.004),'same');a=int(np.argmax(e>e.max()*.35));a=max(0,a-int(sr*.004));x=x[a:]
     n=min(len(x),int(sr*ln));x=x[:n].copy();fd=int(n*.45);x[-fd:]*=(np.linspace(1,0,fd)**1.6)[:,None];m=int(sr*.0015);x[:m]*=np.linspace(0,1,m)[:,None]

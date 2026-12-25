@@ -141,7 +141,7 @@ static func settle_all() -> void: # old saves packed more than fits; nothing is 
 static func big(it: Dictionary) -> String: return "V" + icon(it).trim_prefix("I")
 static func icon(it: Dictionary) -> String:
 	if it.k == "relic": return "R%d" % int(it.rel)
-	var v: int = int(it.get("v", 0)) % (2 if it.k in ["weapon", "gloves", "boots"] else 4); return "I%s%d%s" % [it.w if it.k == "weapon" else it.k, int(it.t), ["", "b", "c", "d"][v]]
+	var v: int = int(it.get("v", 0)) % 4; return "I%s%d%s" % [it.w if it.k == "weapon" else it.k, int(it.t), ["", "b", "c", "d"][v]]
 static func score(it: Dictionary, h: Dictionary) -> float:
 	if it.is_empty(): return 0.0
 	var v := 0.0

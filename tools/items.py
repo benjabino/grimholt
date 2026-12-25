@@ -28,8 +28,30 @@ def fr_(f,W=60,sc=1.,p=14):
     f(s)
     if W==60:W=46;sc*=.77
     return grade(s.img(W,W,W/2,W/2,sc,2,math.radians(p)))
+SMITH={2:{STEEL:'#3a4047','#8d99a8':'#555d69','#a08a6a':'#6a5642','#7a86b8':'#48578c','#c8a860':'#9a7636',BRZ:'#83898f','#3a281c':'#1d1917','#33251c':'#6e1f19','#33261a':'#241d19','#4a3624':'#29231f','#4a3422':'#241f1c','#5a3c22':'#2c2521'},
+ 3:{STEEL:'#74583a','#8d99a8':'#8c7c5c','#a08a6a':'#b58d50','#7a86b8':'#6a8c8a','#c8a860':'#d8c890',BRZ:'#c4b58e','#3a281c':'#5c4a34','#33251c':'#2d3d2b','#33261a':'#5a4a36','#4a3624':'#6a5a42','#4a3422':'#5e4c36','#5a3c22':'#7a6244'}}
+class Dye: # the same cut, out of another vat
+    def __init__(d,c,k):d.c=[int(c[i:i+2],16) for i in(1,3,5)];d.k=k
+    def __bool__(d):return True
+    def get(d,c,_):
+        r=[int(c[i:i+2],16) for i in(1,3,5)];L=sum(r)/3;hi=max(r)-min(r)
+        if L>150 or L<26:return c
+        m=sum(d.c)/3;return '#'+''.join('%02x'%int(min(255,max(0,a*(1-d.k)+b*L/m*d.k))) for a,b in zip(r,d.c))
+TAN={2:Dye('#6e2a22',.62),3:Dye('#4a5a3a',.60)}
 def wp(w,t,v=0):
     def f(s):
+        nonlocal v
+        v0=v;s.sub=SMITH.get(v0)
+        if v0>1:
+            a,sc,L=dict(sword=(-40,1.35,14),axe=(-32,1.5,12),staff=(-38,1.12,10),wand=(-40,2.5,6),dagger=(-40,2.5,6),claw=(-24,2.7,5),bow=(-30,1.28,0),xbow=(-40,1.9,5))[w]
+            if MODE=='inv':a=dict(bow=-6,wand=-12,dagger=-10,claw=0).get(w,0)
+            y=dict(sword=3.2,axe=14.5,staff=25,wand=9,dagger=2.4,claw=1,bow=6,xbow=9)[w];k=1/sc
+            with s.push(rz=a,sc=sc),s.push((0,-L,0)): # a strip of somebody's cloak, or a charm on a cord
+                if v0==2:s.tor(1.5,.55,s.mat('#7a1f1a','thatch',1.6,.8),(0,y,0));[s.cloth(.95,.55,6+2.5*q,.6,s.mat('#7a1f1a','thatch',1.6,.8),(1.2-1.6*q,y,.9),ph=q*2,tear=1.3,rz=8-16*q) for q in(0,1)]
+                else:s.tor(1.4,.35,s.mat('#c8b890','fur',1.6,.8),(0,y,0));s.limb((1.2,y,.9),(2.2,y-4.2,1.1),.28,.22,s.mat('#c8b890'));s.cone(.85,.1,3.2,s.mat('#d8ccac','fur',2,.8),(2.2,y-4.2,1.1),rz=184);s.box((.65,1.9,.2),s.mat('#7a3a24'),(1.0,y-3.6,1.0),rz=-14,rd=.1)
+        v=v0%2
+        f0(s);v=v0
+    def f0(s):
         a,sc,L=dict(sword=(-40,1.35,14),axe=(-32,1.5,12),staff=(-38,1.12,10),wand=(-40,2.5,6),dagger=(-40,2.5,6),claw=(-24,2.7,5),bow=(-30,1.28,0),xbow=(-40,1.9,5))[w]
         if MODE=='inv':a=dict(bow=-6,wand=-12,dagger=-10,claw=0).get(w,0)
         with s.push(rz=a,sc=sc):
@@ -142,7 +164,8 @@ def ar(k,t,v=0):
     def f(s):
         c=s.mat(TC[t],'fur',2,.45,0,.95);g=s.mat(BRZ,spec=.95);d=s.mat('#0f0c0c');e=s.mat(GE[t],emis=.5,spec=1);l=s.mat(LEA,'fur',2.4,.8,0,.2);F=s.mat(FUR,'thatch',1.8,1.2);bn=s.mat(BONE,'logs',2,.8)
         if k in('armor','gloves','boots'):
-            with s.push((0,0 if k!='boots' else -10,0),ry=-14 if k=='armor' else 0):{'armor':torso2,'gloves':gloves2,'boots':boots2}[k](s,t,v)
+            if k!='armor' and v>1:s.sub=TAN[v]
+            with s.push((0,0 if k!='boots' else -10,0),ry=-14 if k=='armor' else 0):{'armor':torso2,'gloves':gloves2,'boots':boots2}[k](s,t,v if k=='armor' else v%2)
             return
         if k=='helm' and v:return ar2(s,k,t,v,g,d,e,l,F,bn)
         if k=='armor':c=s.mat(AC[t],'fur',2.4,.9,0,.6)

@@ -295,7 +295,8 @@ func loot_test() -> void: # what lies on the ground, in peace and in a fight
 			await shot("loot%d_%d" % [a, q])
 		if a == 1: # the thing itself can be tapped, name or no name
 			var plain: Array = w.loot.filter(func(o): return o.it.size() and not o.has("lb") and (World.iso(o.p) - w.camf).distance_to(ui.V / 2) < 150.0); var un: Dictionary = plain[0] if plain.size() else w.loot[0]; var tp: Vector2 = World.iso(un.p) - w.camf - Vector2(0, 8); touch(6, tp, true); await get_tree().process_frame; await get_tree().process_frame; touch(6, tp, false); await get_tree().create_timer(1.6).timeout
-			var got: bool = w.H.bag.any(func(q): return q.id == un.it.id); print("LOOT tapping the thing itself picks it up: ", got, "  (had a name: ", un.has("lb"), ")"); if not got: bad += 1
+			var got: bool = w.H.bag.any(func(q): return q.id == un.it.id); if not got: print("  why: want ", un.get("want"), " fly ", un.get("fly"), " still there ", w.loot.has(un), " hp ", w.me.hp, " scr ", ui.scr, " bag ", w.H.bag.size(), " at ", tp, " hot ", ui.hot2, " others asked ", w.loot.filter(func(o): return o.get("want", false)).size(), " moved ", (World.iso(un.p) - w.camf - Vector2(0, 8)).distance_to(tp))
+			print("LOOT tapping the thing itself picks it up: ", got, "  (had a name: ", un.has("lb"), ")"); if not got: bad += 1
 	print("LOOT ", "OK" if bad == 0 else "BAD %d" % bad); get_tree().quit()
 func portal_test() -> void:
 	var bad := 0; var ok := func(n: String, v: bool) -> void: print("PORTAL ", "ok  " if v else "BAD ", n); if not v: set_meta("bad", int(get_meta("bad", 0)) + 1)
@@ -313,7 +314,7 @@ func portal_test() -> void:
 	var mine: Array = w.mobs.values().filter(func(q): return q.pack == k); var n0: int = mine.size(); if n0 > 1: w.strike(mine[0], 99999.0, 0, w.me.p, {})
 	await wait.call(0.2); var left: int = w.mobs.values().filter(func(q): return q.pack == k).size(); w.drop(P.roll(9, 3, "warrior"), here); await wait.call(0.6); var lay: int = w.loot.size()
 	w.portal()
-	while w.port_t >= 0.0: await get_tree().process_frame
+	while w.port_t >= 0.0: left = w.mobs.values().filter(func(q): return q.pack == k).size(); await get_tree().process_frame
 	await wait.call(0.3); ok.call("dungeon: home in the camp", w.L.kind == "over" and w.in_camp()); ok.call("dungeon: a way back stands there", w.L.objs.any(func(o): return o.k == "back"))
 	for i in 3: await get_tree().process_frame
 	w.go_back(); await wait.call(0.5); ok.call("dungeon: the same dungeon", w.L == lv); ok.call("dungeon: the same spot", w.me.p.distance_to(here) < 0.6); ok.call("dungeon: what lay on the floor still lies there", w.loot.size() >= mini(1, lay))

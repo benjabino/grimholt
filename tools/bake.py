@@ -87,10 +87,10 @@ elif P=='inv':
     A=At(2048,P);items.MODE='inv';DW=dict(sword=(1,3),axe=(2,3),staff=(1,4),wand=(1,2),dagger=(1,2),claw=(2,2),bow=(2,3),xbow=(2,3));DA=dict(helm=(2,2),armor=(2,3),gloves=(2,2),boots=(2,2),ring=(1,1),amulet=(1,1))
     for w,c in CODE.items():
         for t in range(1,6):
-            for v in range(2):A.add(f"V{c}{t}{['','b'][v]}",items.fit(items.wp(w,t,v),*DW[w]),0,0)
+            for v in range(4):A.add(f"V{c}{t}{['','b','c','d'][v]}",items.fit(items.wp(w,t,v),*DW[w]),0,0)
     for k in DA:
         for t in range(1,6):
-            for v in range(2 if k in('gloves','boots') else 4):A.add(f"V{k}{t}{['','b','c','d'][v]}",items.fit(items.ar(k,t,v),*DA[k]),0,0)
+            for v in range(4):A.add(f"V{k}{t}{['','b','c','d'][v]}",items.fit(items.ar(k,t,v),*DA[k]),0,0)
     for i,f in enumerate(items.relics.RELICS):
         class Q: # relics hand back a finished scene
             pass
@@ -110,10 +110,10 @@ elif P=='ui':
         items.MODE=md
         for w,c in CODE.items():
             for t in range(1,6):
-                for v in range(2):A.add(f"{pre}{c}{t}{['','b'][v]}",items.wp(w,t,v),o,o)
+                for v in range(4):A.add(f"{pre}{c}{t}{['','b','c','d'][v]}",items.wp(w,t,v),o,o)
         for i,k in enumerate(('helm','armor','gloves','boots','ring','amulet')):
             for t in range(1,6):
-                for v in range(2 if k in('gloves','boots') else 4):A.add(f"{pre}{k}{t}{['','b','c','d'][v]}",items.ar(k,t,v),o,o)
+                for v in range(4):A.add(f"{pre}{k}{t}{['','b','c','d'][v]}",items.ar(k,t,v),o,o)
         items.MODE='bag'
     for n,f in items.IC.items():A.add('i_'+n,items.fr_(f,61),30,30)
     for i,f in enumerate(items.relics.RELICS):

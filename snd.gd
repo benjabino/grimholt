@@ -3,6 +3,7 @@ class_name Snd extends Node
 var bank := {}; var flat: Array = []; var near: Array = []; var last := {}; var took := {}; var R := RandomNumberGenerator.new(); var px := Vector2(1912, 880); var z := 2.0
 var mus: Array = []; var drm: Array = []; var air: Array = []; var fire: AudioStreamPlayer; var cur := ""; var on := 0; var acur := ""; var aon := 0; var heat := 0.0; var recent: Array = []; var hearth := 0.0; var verb: AudioEffectReverb; var calm := 0.0
 const DRY := ["level", "quest", "ult", "drop3", "drop4", "tick", "page", "close", "flip", "sell", "take", "equip", "dice", "learn", "wlevel", "anvil", "denied", "heart"]
+var big_t := -999
 const SMALL := ["hit", "hbone", "hchit", "hghost", "swing", "slash"]
 const GREAT := ["crit", "kill", "heavy", "bigkill", "thunder"]
 const BIG := ["heavy", "crit", "chop", "kill", "boom", "thunder", "blade"]
@@ -36,7 +37,9 @@ func play(n: String, db := 0.0, pitch := 0.0, off = null) -> void: # off: how fa
 		if recent.size() >= 3: db -= 4.0
 		recent.append(t)
 	if ago < 110: db -= 3.0 # a crowd is a texture, not a machine gun
-	if n in SMALL: db -= 2.5
+	if n in SMALL:
+		if t - big_t < 110: return # the little ones hold their breath
+		db -= 2.5
 	elif n in GREAT: db += 2.0 # the ear should know which blow mattered
 	last[n] = t; var i := R.randi() % l.size(); if l.size() > 1 and i == int(took.get(n, -1)): i = (i + 1) % l.size()
 	took[n] = i; var dry: bool = DRY.has(n); var pool: Array = flat if dry else near; var b = pool[0]
@@ -44,6 +47,7 @@ func play(n: String, db := 0.0, pitch := 0.0, off = null) -> void: # off: how fa
 	pool.erase(b); pool.append(b); b.stream = l[i]; b.volume_db = db + (-4.0 if SAME.has(n) else 2.0 if dry else 5.0) + linear_to_db(v); b.pitch_scale = pitch if pitch > 0.0 else 1.0 if SAME.has(n) else R.randf_range(0.95, 1.05)
 	if not dry: b.max_distance = px.x * 1.15; b.position = px * 0.5 + ((off as Vector2) * z if off != null else Vector2(R.randf_range(-6, 6), 0))
 	b.play()
+	if n in GREAT: big_t = t
 	if BIG.has(n) and db > -6.0: # a heavy blow clears the room for itself
 		for a in near: if a != b and a.playing and a.get_playback_position() > 0.05: a.volume_db -= 6.0
 func music(n: String) -> void:

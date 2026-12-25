@@ -27,7 +27,7 @@ const SK := {
 	"skull": {"n": "Skullsplitter", "a": "cleave", "el": 1, "m": 3.1, "cd": 4.2, "r": 3.4, "arc": 2.6, "d": "One huge cut. Strikes the wounded for far more."},
 	"ragna": {"n": "Wrathfall", "a": "slam", "el": 2, "m": 4.2, "cd": 9.0, "r": 3.6, "d": "Leap into the thickest of them and break the ground open."},
 	"sunder": {"n": "Sundering Wave", "a": "volley", "el": 7, "m": 1.9, "cd": 3.6, "n_": 1, "wave": 1, "sp": 11.0, "pierce": 99, "r": 1.3, "d": "The swing leaves the sword and keeps on going."},
-	"shieldw": {"n": "Shields of the Fallen", "a": "orbit", "el": 7, "m": 0.8, "cd": 10.0, "n_": 3, "r": 2.2, "dur": 6.0, "d": "Dead kinsmen's shields circle you and crush what they touch."},
+	"shieldw": {"n": "Shields of the Fallen", "a": "orbit", "el": 7, "m": 0.8, "cd": 10.0, "n_": 3, "r": 1.8, "dur": 6.0, "d": "Dead kinsmen's shields circle you and crush what they touch."},
 	"einher": {"n": "Call the Einherjar", "a": "summon", "el": 7, "m": 0.75, "cd": 16.0, "n_": 2, "dur": 11.0, "kind": "ghost", "d": "Golden dead rise and fight at your side."},
 	"verdict": {"n": "Thunder Verdict", "a": "rain", "el": 4, "m": 1.7, "cd": 5.2, "n_": 4, "r": 1.5, "kind": "bolt", "d": "Lightning picks out your enemies one by one."},
 	"fissure": {"n": "Storm Fissure", "a": "line", "el": 4, "m": 2.4, "cd": 5.6, "len": 8.0, "r": 1.3, "d": "Split the earth in a line and let the sky fill it."},

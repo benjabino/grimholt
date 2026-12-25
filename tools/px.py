@@ -22,9 +22,10 @@ def ramp(h):
     return out
 PAT=dict(none=0,planks=1,brick=2,shingle=3,cobble=4,leaf=5,thatch=6,fur=7,facet=8,logs=9,crack=10,rock=11,ice=12,ember=13)
 class Sc:
+    sub=None # another smith, other metals
     def __init__(s):s.P=[];s.M=[];s.mk={};s.st=[np.eye(4)]
     def mat(s,c,pat='none',ps=3,pa=1,emis=0,spec=0):
-        k=(c,pat,ps,pa,emis,spec)
+        c=s.sub.get(c,c) if s.sub else c;k=(c,pat,ps,pa,emis,spec)
         if k not in s.mk:
             m=Mat();r=ramp(c)
             for i in range(7):

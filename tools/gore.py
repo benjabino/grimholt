@@ -20,6 +20,13 @@ def weapon(s,w,t=1,col=None,v=0):
     if v:return weapon2(s,w,t,col)
     st=s.mat(col or ['',STEEL,'#8d99a8','#a08a6a','#7a86b8','#c8a860'][t],'none',3,1,0,.95);h=s.mat('#3a281c','logs',1.6);g=s.mat(BRZ,spec=.8)
     if w=='brand':return brand(s,PHASE[0])
+    if w=='wreck':
+        ru=s.mat('#6a4a34','rock',2.2,1.5,0,.45);iron=s.mat('#59656a','fur',2.2,1.2,0,.8);v_=s.mat('#3f8a6a','rock',2.4,1.4,0,.3);wr=s.mat('#2a2420','thatch',1.2,1.2)
+        s.cyl(1.0,5.2,wr,(0,-1.6,0));s.ell((1.9,1.6,1.4),g,(0,-7.6,0));[s.limb((0,3.2,0),(x*6.4,4.6+.8*(x>0),0),1.35,.8,v_) for x in(-1,1)];s.ell(1.7,g,(0,3.3,.3))
+        s.blade(2.7,33,1.0,6,iron,(0,4,0));s.box((.75,12,1.12),s.mat('#1c2426','fur',2,.9,0,.2),(0,17,0),rd=.3)
+        for i in range(11):y=6+i*2.7;x=(1 if i%2 else -1);s.ell((1.0+.3*sin(i*2.1),1.2,1.0),ru if i%3 else v_,(x*(2.5-.02*y),y,.2*sin(i)),k=.5)
+        [s.cone(.8,.45,1.0,s.mat('#b8b49c','fur',1.4,1.2),(1.5*sin(i*2.3),9+i*4.1,1.0),rx=80) for i in range(6)];[s.cloth(.7,.4,5+i,.6,s.mat('#3c5230','thatch',1.6,1.2),((i-1)*2.2,5.2,.8),ph=i*2,tear=1) for i in range(3)]
+        return
     if w=='sword':s.cyl(.9,4,h,(0,-1,0));s.ell(1.4,g,(0,-5.6,0));s.box((4.6,.8,1.1),g,(0,3.4,0),rd=.4);s.blade(1.9,31,.8,7,st,(0,4,0));s.box((.4,10,.95),s.mat('#3a3e48'),(0,14,0))
     elif w=='axe':
         s.cyl(.95,15,h,(0,8,0));s.box((1.7,2.9,1.5),st,(0,20,0),rd=.5);[s.tor(1.25,.35,g,(0,y,0)) for y in(15.6,24.2)]
@@ -150,7 +157,7 @@ def human(s,G,an,ph):
         elif not LV:
             for t_ in(.34,.62):q_=lerp(kn,ft,t_);s.tor((2.45-.5*t_)*B,.42,dk,q_,rx=14)
             q_=lerp(kn,ft,.12);s.tor(2.75*B,.62,lea,q_,rx=10)
-        s.ell((2.2*B,1.7,3.0*B),lea,(ft[0],ft[1]-.7,ft[2]+.7));s.ell((1.9*B,1.35,2.2*B),lea,(ft[0],ft[1]-1.0,ft[2]+3.1),k=.8);s.box((1.75*B,.32,3.3*B),dk,(ft[0],ft[1]-2.15,ft[2]+1.35),rd=.3)
+        bt_=lea if not LV else s.mat('#241f1d','rock',3,1.2,0,.3);s.ell((2.2*B,1.7,3.0*B),bt_,(ft[0],ft[1]-.7,ft[2]+.7));s.ell((1.9*B,1.35,2.2*B),bt_,(ft[0],ft[1]-1.0,ft[2]+3.1),k=.8);s.box((1.75*B,.32,3.3*B),dk,(ft[0],ft[1]-2.15,ft[2]+1.35),rd=.3)
         if g('plate'):
             a_,b_=lerp(h,kn,.22),lerp(h,kn,.80);s.limb((a_[0],a_[1],a_[2]+.7),(b_[0],b_[1],b_[2]+.8),3.35*B,2.85*B,ar);s.tor(2.95*B,.4,tr,(b_[0],b_[1]-.3,b_[2]+.7),rx=8)
             s.ell((2.6*B,2.3,2.5*B),ar,(kn[0],kn[1],kn[2]+1.0));s.cone(1.5,.3,2.6,ar,(kn[0],kn[1],kn[2]+2.4),rx=84);[s.box((.35,1.5,1.7),ar,(kn[0]+x*2.7*B*0+o_*2.5*B,kn[1],kn[2]+.4),rd=.2) for o_ in(-1,1)]
@@ -268,7 +275,10 @@ def human(s,G,an,ph):
             if g('barn'):[s.cone(1.2-.2*(q%3),.5,1.5,s.mat('#a8a48c','fur',1.4,1.1),(x*(8.4+1.5*sin(q*2.1))*B,18.6-abs(1.3*cos(q*1.7)),2.6*cos(q*2.4)),rx=24*cos(q),rz=-x*24) for q in range(7)];s.limb((x*8.2*B,14,3.4),(x*8.8*B,4,4.4),.8,.3,s.mat('#3c5230','thatch',1.6,1.2))
             if g('spk') :s.cone(1.5,.2,6,s.mat(BONE,'logs',1.6),(x*9.4*B,18,0),rz=-x*26)
             if g('pauld'):
-                for i in range(3):s.box(((4.1-i*.45)*B,1.05,(4.2-i*.45)*B),ar,(x*(7.9+i*1.2)*B,19.5-i*2.6,-.2),rz=-x*(20+i*17),rx=-5+i*4,rd=.35);s.box(((3.9-i*.45)*B,.4,.6),tr,(x*(8.0+i*1.3)*B,19.4-i*2.8,(4.0-i*.45)*B),rz=-x*(20+i*17))
+                pm=s.mat('#2c2624','rock',3.2,1.3,0,.42);pe=s.mat('#5a4a3c','fur',2,.7,0,.8);hm_=hotm(s,1)
+                for i in range(4): # black plate, forged in curves, with the fire looking out between
+                    s.ell(((4.5-i*.34)*B,1.75,(4.5-i*.36)*B),pm,(x*(7.7+i*1.0)*B,20.2-i*2.15,-.2),rz=-x*(16+i*15));s.tor((4.05-i*.34)*B,.42,pe,(x*(7.9+i*1.05)*B,19.5-i*2.15,-.2),rz=-x*(16+i*15));s.tor((3.5-i*.32)*B,.30,hm_,(x*(7.9+i*1.05)*B,18.75-i*2.15,-.2),rz=-x*(16+i*15))
+                [s.cone(.75,.1,2.1,pe,(x*(8.6+1.2*cos(q_*1.26))*B,21.4,3.0*sin(q_*1.26)),rz=-x*18) for q_ in range(5)]
                 [s.limb((x*(5.6+i*2.6)*B,20.2-i*1.2,-3.4*B),(x*(7.2+i*3.6)*B,25.4-i*1.8,-5.4*B),1.25,.15,ar) for i in range(3)]
             if g('furarm'):s.ell((4*B,3.2,4*B),fur,(x*8*B,16,0))
             if an!='die' or ph<.5:
@@ -350,7 +360,7 @@ MOBS2=[('draugr',M(dict(DR,w='sword',hat='horns',shield=None,armor='#70402c',clo
  ('nisse',M(dict(w='axe',style='slash',skin='#6c7258',bare=1,hat='spikes',eyes='#ffb040',hunch=20,head=1.5,cloth='#3e3a30',cloth2='#4a3a28',arm=1.15,run=6,strap=1,mantle=1,fur='#4a4034'),.68),76)]
 def jarl(s,an,ph): # drowned in his mail, and still in it
     with s.push(sc=2.2):
-        human(s,dict(DR,hem=1,w='sword',wlen=1.38,style='slash',hat='crown',shield=None,armor='#3e4b49',skin='#66786e',cloth='#1d3833',cape='#16302d',mantle=1,fur='#2a3428',spk=0,bulk=1.18,eyes='#5affc8',tier=1,wcol='#7a5a44',beard=1,hair='#39483c',run=2,mail='#3a4644',skullc='#8f947c',barn=1),an,ph)
+        human(s,dict(DR,hem=1,w='wreck',wlen=1.38,style='slash',hat='crown',shield=None,armor='#3e4b49',skin='#66786e',cloth='#1d3833',cape='#16302d',mantle=1,fur='#2a3428',spk=0,bulk=1.18,eyes='#5affc8',tier=1,wcol='#7a5a44',beard=1,hair='#39483c',run=2,mail='#3a4644',skullc='#8f947c',barn=1),an,ph)
 def rimeg(s,an,ph):
     with s.push(sc=2.05):
         human(s,dict(w='axe',skin='#7f97ae',bare=1,bulk=1.5,arm=1.2,hunch=10,head=1.05,cloth='#3a4658',cloth2='#4a586c',beard=1,hair='#d8e4ec',mantle=1,fur='#aeb8c0',spk=1,eyes='#a0f0ff',wcol='#9ad8f0',run=2,hat='horns',armor='#5a6a80'),an,ph)
