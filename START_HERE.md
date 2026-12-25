@@ -16,7 +16,8 @@ What is holding the score down, and what was already tried, is in `WHY_NOT_99.md
 | `level.gd` | Making the lands and dungeons |
 | `world.gd` | The game itself: moving, fighting, monsters, bosses, drops, drawing the world |
 | `ui.gd` | Every screen and everything drawn on top of the fight |
-| `net.gd`, `gc.gd`, `ios/plugins/gc/` | Parties, chat, voice, Game Center |
+| `net.gd`, `gc.gd`, `ios/plugins/gc/` | Parties, chat, voice, trading, Game Center |
+| `cloud.gd`, `ios/plugins/gc/cloud_core.h`, `ios/iCloud_schema.ckdb` | Open parties, the market and reports, kept in Apple's iCloud. Hidden until `ios/cloud.txt` holds the container name |
 | `snd.gd` | The live sound mix |
 | `main.gd` | Start, saving, going from place to place |
 | `shaders/` | Light, ground, heroes' armour colours, all spell effects |
@@ -34,6 +35,9 @@ What is holding the score down, and what was already tried, is in `WHY_NOT_99.md
 | `bash tools/qa/run.sh --test=ci` | 1 to 2 min | All 36 abilities work |
 | `bash tools/qa/check.sh` | 8 to 15 min | Everything: abilities, buttons, portal, loot, reach, parties |
 | `bash tools/qa/play.sh warrior 120` | 10 to 20 min | A robot plays the whole story: levels, deaths, drops |
+| `bash tools/qa/deal.sh` | 1 min | Two friends trade, call one off, one blocks the other |
+| `bash tools/qa/run.sh --test=shelf --cloud=/tmp/shelf` | 1 min | Market, party list and reports, with a folder playing iCloud |
+| `bash tools/qa/run.sh --test=lord` | 1 min | Every boss runs into a pillar, kneels, gets up |
 | `bash tools/qa/clip.sh a --cls=archer --area=0 --lv=5` | 1 to 3 min | Films a fight with sound |
 | `python3 tools/qa/film.py a 8 20 1` | 5 s | 20 frames in a row round the hero, for judging movement |
 | `bash tools/qa/shots.sh warrior 0` | 4 min | Stills of town, fights, a dungeon, the boss and every menu |
@@ -55,6 +59,7 @@ Scripts write to `/tmp/grimholt` unless `OUT` says otherwise (`export OUT=...`).
 - Don't send a build to TestFlight without a fresh yes from Ben. Pushing code never sends one.
 - Don't put Apple keys anywhere but the repository's secrets.
 - Don't add automatic skills, automatic pickup, a "% better" number or a "best" button. All were asked to be removed.
+- Don't touch the models. Items, heroes, monsters, bosses and scenery are frozen as they are (Ben, December 25). Moving the pictures in code is fine, redrawing them is not.
 - Don't copy Diablo II. Its mood is wanted, its things are not (runes became Godblood for that reason).
 - Don't let anything look machine-made. That is the one thing that ends the project.
 - Don't download sound packs. Ben is worried they will sound cheap; ask first.

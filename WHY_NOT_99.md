@@ -2,6 +2,8 @@
 
 December 25, 2026
 
+**Since this was written:** all models are frozen, so "draw" items below are off the table. Done the same day: bosses recoil, breathe on their knees and stun themselves on pillars (by moving the existing pictures), a sound of its own for each weapon, music two to three times longer with a second tune per land and boss, a breath of quiet before each boss's big attack, one danger color. None of it has been scored yet.
+
 ## The short answer
 
 The latest score is **75%**, and four parts hold it there: Music 63, Sound 65, Movement 69 and Originality 71. Three more rounds of work on music and sound since the evening of December 24 left both lower than they were.

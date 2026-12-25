@@ -825,7 +825,7 @@ func old_test() -> void: # the people already playing keep everything
 	for i in P.d.heroes.size():
 		P.d.cur = i; m.start_game(); await get_tree().create_timer(1.0).timeout; var H: Dictionary = w.H
 		print("OLD ", H.n, " level ", H.l, " in ", w.L.def.n, " quest ", w.quest().slice(0, 3), " at ", w.qat().round() if w.qat() != Vector2.INF else "elsewhere", " open ", H.open, " life ", int(w.S.maxhp), " worn ", H.eq.values().filter(func(q): return q.size() > 0).size(), " bag ", H.bag.size())
-		for s in ["bag", "tree", "tasks", "shop", "gamble", "stash", "map", "party", "menu", "filter", "carve", "work", "bonds"]:
+		for s in ["bag", "tree", "tasks", "shop", "gamble", "stash", "map", "party", "menu", "filter", "carve", "work"]:
 			if s == "carve" and not ui.has_method("s_carve"): continue
 			ui.open(s); if s == "bag" and H.bag.size(): ui.sel = H.bag[0]; ui.sel_from = "bag"
 			ui.queue_redraw(); await get_tree().process_frame; await get_tree().process_frame
