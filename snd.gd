@@ -3,7 +3,7 @@ class_name Snd extends Node
 var bank := {}; var flat: Array = []; var near: Array = []; var last := {}; var took := {}; var R := RandomNumberGenerator.new(); var px := Vector2(1912, 880); var z := 2.0
 var mus: Array = []; var drm: Array = []; var air: Array = []; var fire: AudioStreamPlayer; var cur := ""; var on := 0; var acur := ""; var aon := 0; var heat := 0.0; var recent: Array = []; var hearth := 0.0; var verb: AudioEffectReverb; var calm := 0.0
 const DRY := ["level", "quest", "ult", "drop3", "drop4", "tick", "page", "close", "flip", "sell", "take", "equip", "dice", "learn", "wlevel", "anvil", "denied", "heart"]
-var big_t := -999; var quiet := 0.0 # the room holds its breath before the worst of it
+var duck := 0.0; var big_t := -999; var quiet := 0.0 # the room holds its breath before the worst of it
 const SMALL := ["hit", "hbone", "hchit", "hghost", "swing", "slash", "go_s", "go_a", "go_d", "go_c"]
 const GREAT := ["crit", "kill", "heavy", "bigkill", "thunder"]
 const BIG := ["heavy", "crit", "chop", "kill", "boom", "thunder", "blade", "hit_a", "hit_s"]
@@ -51,7 +51,8 @@ func play(n: String, db := 0.0, pitch := 0.0, off = null) -> void: # off: how fa
 	pool.erase(b); pool.append(b); b.stream = l[i]; b.volume_db = db + (-4.0 if SAME.has(n) else 2.0 if dry else 4.0) + linear_to_db(v); b.pitch_scale = pitch if pitch > 0.0 else 1.0 if SAME.has(n) else R.randf_range(0.95, 1.05)
 	if not dry: b.max_distance = px.x * 1.15; b.position = px * 0.5 + ((off as Vector2) * z if off != null else Vector2(R.randf_range(-6, 6), 0))
 	b.play()
-	if n in GREAT: big_t = t
+	if n in GREAT: big_t = t; duck = 0.16
+	elif n == "boom" and db > -6.0: duck = 0.12
 	if BIG.has(n) and db > -6.0: # a heavy blow clears the room for itself
 		for a in near: if a != b and a.playing and a.get_playback_position() > 0.05: a.volume_db -= 6.0
 func music(n: String) -> void:
@@ -62,8 +63,8 @@ func ambience(n: String, wet: float) -> void:
 	acur = n; aon = 1 - aon; air[aon].stream = bank["a_" + n][0]; air[aon].play(R.randf() * 20.0)
 func levels() -> void: pass
 func _process(dt: float) -> void:
-	quiet = maxf(0.0, quiet - dt)
-	for n in ["Music", "Air"]: var bi := AudioServer.get_bus_index(n); AudioServer.set_bus_volume_db(bi, move_toward(AudioServer.get_bus_volume_db(bi), -24.0 if quiet > 0.0 else 0.0, dt * (320.0 if quiet > 0.0 else 60.0)))
+	quiet = maxf(0.0, quiet - dt); duck = maxf(0.0, duck - dt)
+	for n in ["Music", "Air"]: var bi := AudioServer.get_bus_index(n); AudioServer.set_bus_volume_db(bi, move_toward(AudioServer.get_bus_volume_db(bi), -24.0 if quiet > 0.0 else -5.0 if duck > 0.0 else 0.0, dt * (320.0 if quiet > 0.0 else 160.0 if duck > 0.0 else 60.0 if AudioServer.get_bus_volume_db(bi) < -6.0 else 14.0)))
 	var mv := linear_to_db(maxf(0.0005, float(P.d.opt.mus))); var sv := linear_to_db(maxf(0.0005, float(P.d.opt.snd)))
 	for i in 2:
 		var o: bool = i == on and cur != ""; mus[i].volume_db = move_toward(mus[i].volume_db, mv - (0.5 if cur.begins_with("boss") else 2.0 - 1.0 * heat) if o else -60.0, dt * (40.0 if o else 16.0)); if not o and mus[i].playing and mus[i].volume_db <= -59.0: mus[i].stop()

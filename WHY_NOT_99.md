@@ -2,13 +2,20 @@
 
 December 25, 2026
 
-**Since this was written:** all models are frozen, so "draw" items below are off the table. Done the same day: bosses recoil, breathe on their knees and stun themselves on pillars (by moving the existing pictures), a sound of its own for each weapon, music two to three times longer with a second tune per land and boss, a breath of quiet before each boss's big attack, one danger color. None of it has been scored yet.
+**Update, 3 PM the same day.** The newest score is **75%** again. Sound rose from 65 to 68 and Music from 63 to 68. Movement slipped from 69 to 68 and Originality from 71 to 70, which is within the noise. All models are frozen, so every "draw" item below is off the table. After that score, and not scored yet:
+
+- a stunned boss falls onto his own weapon and heaves instead of leaning back
+- enemies hold the raised weapon a beat longer, then strike fast
+- warning rings that touch share one edge
+- you flash red when hit, and show through trees and big enemies
+- the music dips under heavy blows
+- a dead boss's attacks die with him
 
 ## The short answer
 
-The latest score is **75%**, and four parts hold it there: Music 63, Sound 65, Movement 69 and Originality 71. Three more rounds of work on music and sound since the evening of December 24 left both lower than they were.
+The latest score is **75%**, and four parts hold it there: Music 68, Sound 68, Movement 68 and Originality 70.
 
-- **The four stuck parts are not enough on their own.** If all four rose to 85, the total would be 80. Reaching 80 also needs nothing else to slip.
+- **The four stuck parts are not enough on their own.** If all four rose to 85, the total would be about 79.
 - **99 is not a realistic number on this scale.** The critic’s 100 means level with the genre’s very best, and 85 means a really good commercial release. An average of 99 would need all 14 parts to match games made by large teams over years.
 - **Three of the four share one cause.** Every sound, tune and movement is made by code. Nobody has performed, recorded or animated anything, and the critic can tell.
 - **Low 80s is a fair next target.** Going well past that most likely needs recorded sound or music, hand animation, or both.
@@ -17,26 +24,26 @@ The latest score is **75%**, and four parts hold it there: Music 63, Sound 65, M
 
 | Part | Latest | Lowest | Highest |
 | --- | --- | --- | --- |
-| Items and loot | 84 | 80 | 84 |
 | Depth | 84 | 79 | 84 |
-| Monsters and bosses | 79 | 73 | 79 |
-| Characters | 78 | 70 | 78 |
-| World art | 78 | 74 | 78 |
-| Combat effects | 78 | 71 | 78 |
+| Items and loot | 82 | 80 | 84 |
+| Monsters and bosses | 78 | 73 | 79 |
+| Lighting and colour | 78 | 75 | 78 |
 | Menus and readability | 77 | 71 | 77 |
-| Lighting and colour | 76 | 75 | 77 |
-| Hit feedback | 76 | 72 | 78 |
-| Pacing | 75 | 64 | 75 |
-| **Originality** | 71 | 66 | 71 |
-| **Movement and animation** | 69 | 66 | 69 |
-| **Sound effects** | 65 | 62 | 68 |
-| **Music** | 63 | 60 | 65 |
+| World art | 75 | 74 | 78 |
+| Combat effects | 75 | 71 | 78 |
+| Characters | 74 | 70 | 78 |
+| Hit feedback | 74 | 72 | 78 |
+| Pacing | 74 | 64 | 75 |
+| **Originality** | 70 | 66 | 71 |
+| **Movement and animation** | 68 | 66 | 69 |
+| **Sound effects** | 68 | 62 | 68 |
+| **Music** | 68 | 60 | 68 |
 
-The total over those four scorings was 74, 71, 71 and 75. Two scorings of almost the same build can differ by 2 to 4 points, so a one-point rise means nothing.
+The total over those five scorings was 74, 71, 71, 75 and 75. Two scorings of almost the same build can differ by 2 to 4 points, so a one-point rise means nothing.
 
 ## The four stuck percentages
 
-### Music: 63, between 60 and 65
+### Music: 68, between 60 and 68
 
 **Why it is stuck**
 
@@ -45,7 +52,7 @@ The total over those four scorings was 74, 71, 71 and 75. Two scorings of almost
 - Each land has a single tune, played twice per loop with the second pass thicker.
 - The critic can’t hear. It reads pictures of the sound, and so do I, so nobody working on it knows if a tune is good.
 
-**What I tried:** a melody per land, one shared theme, drums that come in during fights, a tempo and key for each boss, fuller second passes, quieter bass. The score went 65, 62, 60, 63.
+**What I tried:** a melody per land, one shared theme, drums that come in during fights, a tempo and key for each boss, fuller second passes, quieter bass. The score went 65, 62, 60, 63, 68. The last rise came with tracks two to three times as long and a second tune for each.
 
 **Do next**
 
@@ -55,7 +62,7 @@ The total over those four scorings was 74, 71, 71 and 75. Two scorings of almost
 
 **Files:** `tools/music.py`, `snd.gd`
 
-### Sound effects: 65, between 62 and 68
+### Sound effects: 68, between 62 and 68
 
 **Why it is stuck**
 
@@ -64,7 +71,7 @@ The total over those four scorings was 74, 71, 71 and 75. Two scorings of almost
 - Fights are dense. When everything is loud, no single blow stands out, and there is no quiet before a boss’s big attack.
 - Recorded sound packs are ruled out unless they are clearly better, so the biggest jump is off the table.
 
-**What I tried:** several versions of each sound, a harder front edge, less mud, steel in the hits, a new bow, blows that push the rest of the mix down, two rounds of balance changes. The score went 68, 62, 62, 65.
+**What I tried:** several versions of each sound, a harder front edge, less mud, steel in the hits, a new bow, blows that push the rest of the mix down, two rounds of balance changes. The score went 68, 62, 62, 65, 68. The last rise came with a sound of its own for each weapon and a breath of quiet before big attacks.
 
 **Do next**
 
@@ -74,7 +81,7 @@ The total over those four scorings was 74, 71, 71 and 75. Two scorings of almost
 
 **Files:** `tools/sound.py`, `tools/tight.py`, `snd.gd`
 
-### Movement and animation: 69, between 66 and 69
+### Movement and animation: 68, between 66 and 69
 
 **Why it is stuck**
 
@@ -84,7 +91,7 @@ The total over those four scorings was 74, 71, 71 and 75. Two scorings of almost
 - Boss deaths are drawn from only 2 directions out of 8.
 - Frame counts are low: 6 standing, 10 to 12 walking, 10 to 12 attacking.
 
-**What I tried:** new bodies, steps matched to ground speed, real attack poses, a second swing for every hero, a bow draw, a lunge, monsters that circle and feint, bosses that flash when struck. The score went 68, 66, 67, 69.
+**What I tried:** new bodies, steps matched to ground speed, real attack poses, a second swing for every hero, a bow draw, a lunge, monsters that circle and feint, bosses that flash when struck. The score went 68, 66, 67, 69, 68.
 
 **Do next**
 
@@ -95,7 +102,7 @@ The total over those four scorings was 74, 71, 71 and 75. Two scorings of almost
 
 **Files:** `tools/gore.py`, `tools/builds.py`, `tools/bake.py`, `Mob.key` and the body drawing in `world.gd`
 
-### Originality: 71, between 66 and 71
+### Originality: 70, between 66 and 71
 
 **Why it is stuck**
 
@@ -103,7 +110,7 @@ The total over those four scorings was 74, 71, 71 and 75. Two scorings of almost
 - The new ideas arrive late. Godblood, the strongest one, only appears after the story ends.
 - The task board is mostly kill counts, like every other game in the genre.
 
-**What I tried:** a Norse world and names of its own, Godblood in place of runes, giant landmarks, a different quest order per land, duels, cursed chests, stones that sing. This one is rising: 66, 66, 68, 71.
+**What I tried:** a Norse world and names of its own, Godblood in place of runes, giant landmarks, a different quest order per land, duels, cursed chests, stones that sing. The score went 66, 66, 68, 71, 70. Godblood can now be tasted after the first boss, and half the tasks are no longer kill counts.
 
 **Do next**
 

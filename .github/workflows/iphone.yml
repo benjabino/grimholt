@@ -74,6 +74,9 @@ jobs:
           open(p,'w').write(s)
           P
           fi
+          # the full-game purchase comes along once ios/store.txt names its product
+          k="$(tr -d '[:space:]' < ios/store.txt)"
+          if [ -n "$k" ]; then sed -i '' "s|additional_plist_content=\"|additional_plist_content=\"<key>GHStore</key><string>$k</string>|" export_presets.cfg; fi
           G=kit/Godot.app/Contents/MacOS/Godot
           "$G" --headless --import || true
           # fight a real battle and open every screen; stop here if any script is broken

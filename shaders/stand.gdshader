@@ -11,7 +11,7 @@ const vec3 GOD[12] = {vec3(0.839, 0.863, 0.918), vec3(1.000, 0.416, 0.110), vec3
 vec3 rp(vec3 a, vec3 b, vec3 c, float x){ return x < 0.5 ? mix(a, b, x * 2.0) : mix(b, c, x * 2.0 - 1.0); }
 void vertex(){ v = COLOR; }
 void fragment(){
-	if (v.a > 1.5) { vec2 sz = 1.0 / vec2(length(vec2(dFdx(UV.x), dFdy(UV.x))), length(vec2(dFdx(UV.y), dFdy(UV.y)))); vec4 c = magic(v - vec4(0.0, 0.0, 0.0, 2.0), UV, sz, FRAGCOORD.xy); if (c.a <= 0.0 && c.r + c.g + c.b <= 0.0) discard; COLOR = c; }
+	if (v.a > 1.8) { vec2 sz = 1.0 / vec2(length(vec2(dFdx(UV.x), dFdy(UV.x))), length(vec2(dFdx(UV.y), dFdy(UV.y)))); vec4 c = magic(v - vec4(0.0, 0.0, 0.0, 2.0), UV, sz, FRAGCOORD.xy); if (c.a <= 0.0 && c.r + c.g + c.b <= 0.0) discard; COLOR = c; }
 	else {
 		vec4 c = texture(TEXTURE, UV); vec3 l = texture(lightmap, SCREEN_UV).rgb; float dy = day / (1.0 + (day - 1.0) * 0.60 * max(c.r, max(c.g, c.b)) * max(l.r, max(l.g, l.b))); l *= dy;
 		if (v.a > 1.04) { // something is happening to this body. It keeps its shading: only the colours are led astray
@@ -27,6 +27,8 @@ void fragment(){
 			else if (m == 10) { float gy = dot(l, vec3(0.32, 0.46, 0.22)); vec3 lh = mix(vec3(max(gy, 0.62)), l, 0.14) * 0.98 + 0.05; vec3 h = c.rgb; float g0 = dot(h, vec3(0.32, 0.46, 0.22)); int id = int(k + 0.5); int gd = id / 12 - 1; h = max(vec3(0.0), mix(vec3(g0), h, 1.42));
 				float mx1 = max(h.r, max(h.g, h.b)); float mn1 = min(h.r, min(h.g, h.b)); float metal = smoothstep(0.30, 0.16, (mx1 - mn1) / max(mx1, 0.02)) * smoothstep(0.10, 0.22, mx1); h = mix(h, g0 * vec3(1.05, 1.06, 1.09), metal * 0.72); float hh = (h.g - h.b) / max(h.r - h.b, 0.001); float skin = step(h.g, h.r) * step(h.b, h.g) * smoothstep(0.18, 0.30, (mx1 - mn1) / max(mx1, 0.02)) * smoothstep(0.08, 0.18, hh) * (1.0 - smoothstep(0.72, 0.86, hh)) * (1.0 - metal); /* dye is for iron and cloth, never for the man inside */ h *= mix(vec3(1.0), DYE[id - (gd + 1) * 12], (0.60 + 0.12 * metal) * (1.0 - 0.92 * skin)); if (gd >= 0) h = mix(h, (g0 * 1.35 + 0.03) * GOD[gd] * 1.5, (0.44 + 0.10 * sin(TIME * 3.0)) * (1.0 - 0.8 * skin)); h *= 1.0 - 0.17 * metal; /* better iron looks like better iron */
 				 float up = texture(TEXTURE, UV - vec2(0.0, TEXTURE_PIXEL_SIZE.y)).a; float sd2 = min(texture(TEXTURE, UV + vec2(TEXTURE_PIXEL_SIZE.x, 0.0)).a, texture(TEXTURE, UV - vec2(TEXTURE_PIXEL_SIZE.x, 0.0)).a); b = h * lh + mix(vec3(0.95, 0.93, 0.84), vec3(1.0, 0.84, 0.58), v.b * 0.7) * (1.0 - min(up, sd2)) * (0.13 + 0.42 * v.b); }
+			else if (m == 11) { float a4 = min(min(texture(TEXTURE, UV + vec2(TEXTURE_PIXEL_SIZE.x, 0.0)).a, texture(TEXTURE, UV - vec2(TEXTURE_PIXEL_SIZE.x, 0.0)).a), min(texture(TEXTURE, UV + vec2(0.0, TEXTURE_PIXEL_SIZE.y)).a, texture(TEXTURE, UV - vec2(0.0, TEXTURE_PIXEL_SIZE.y)).a)); b = mix(b, vec3(0.92, 0.10, 0.06) * (0.30 + 0.95 * L), 0.40 * k) + (1.0 - a4) * vec3(1.0, 0.16, 0.08) * 0.95 * k; } // you, hurt: red, and only ever you
+			else if (m == 12) { float a4 = min(min(texture(TEXTURE, UV + vec2(TEXTURE_PIXEL_SIZE.x, 0.0)).a, texture(TEXTURE, UV - vec2(TEXTURE_PIXEL_SIZE.x, 0.0)).a), min(texture(TEXTURE, UV + vec2(0.0, TEXTURE_PIXEL_SIZE.y)).a, texture(TEXTURE, UV - vec2(0.0, TEXTURE_PIXEL_SIZE.y)).a)); b = c.rgb * max(ll, vec3(0.75)) * 1.25 + (1.0 - a4) * pal(int(k + 0.5), 0.72) * 0.95; } // you, seen through whatever stands before you
 			else if (m == 9) { float f = ns(vec2(tp.x * 0.05, tp.y * 0.035 + t * 0.9)); b = b * 0.72 + vec3(1.0, 0.40, 0.07) * smoothstep(0.50, 0.70, f) * 0.62; }
 			c.a *= v.g; if (c.a < 0.004) discard; COLOR = vec4(b * c.a, c.a);
 		} else {

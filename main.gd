@@ -1,19 +1,21 @@
 extends Node
 ## Puts the pieces together: window, travel, saves, the party, and the test robot.
-var w: World; var ui: UI; var snd: Snd; var view: TextureRect; var net: Net; var party_say := ""; var bot := false; var gc: GC; var cloud: Cloud; var last_party := 0; var save_t := 0.0; var arg := {}; var shard: Shard; var zone := {}
+var w: World; var ui: UI; var snd: Snd; var view: TextureRect; var net: Net; var party_say := ""; var bot := false; var gc: GC; var cloud: Cloud; var store: Store; var last_party := 0; var save_t := 0.0; var arg := {}; var shard: Shard; var zone := {}
 func _ready() -> void:
 	for a in OS.get_cmdline_user_args(): var p := a.trim_prefix("--").split("="); arg[p[0]] = p[1] if p.size() > 1 else "1"
 	P.boot(); w = World.new(); add_child(w); snd = Snd.new(); add_child(snd); w.snd = snd; shard = Shard.new(); shard.w = w; w.shard = shard; add_child(shard); shard.url = arg.get("server", FileAccess.get_file_as_string("res://server.txt").strip_edges() if FileAccess.file_exists("res://server.txt") else "")
 	shard.joined.connect(func(): w.moved_in(); placed()); shard.lost.connect(placed); shard.asked.connect(asked)
 	view = TextureRect.new(); view.texture = w.vp.get_texture(); view.stretch_mode = TextureRect.STRETCH_SCALE; view.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; view.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; view.mouse_filter = Control.MOUSE_FILTER_IGNORE; w.vm = ShaderMaterial.new(); w.vm.shader = load("res://shaders/view.gdshader"); view.material = w.vm; add_child(view)
-	ui = UI.new(); ui.w = w; ui.m = self; add_child(ui); gc = GC.new(); add_child(gc); cloud = Cloud.new(); cloud.m = self; cloud.w = w; add_child(cloud); Cloud.mock = str(arg.get("cloud", "")); get_viewport().size_changed.connect(fit); fit(); w.leveled.connect(P.save); w.hollow_won.connect(func(): hdone[int(w.L.get_meta("which", 0))] = 1)
+	ui = UI.new(); ui.w = w; ui.m = self; add_child(ui); gc = GC.new(); add_child(gc); cloud = Cloud.new(); cloud.m = self; cloud.w = w; add_child(cloud); store = Store.new(); add_child(store); Store.mock = int(arg.get("store", "-1")); Cloud.mock = str(arg.get("cloud", "")); get_viewport().size_changed.connect(fit); fit(); w.leveled.connect(P.save); w.hollow_won.connect(func(): hdone[int(w.L.get_meta("which", 0))] = 1)
 	if snd: snd.music("hub")
 	gc.check(); seat(); if arg.has("test"): add_child(load("res://test/bot.gd").new())
 func asked(d: Dictionary) -> void:
 	if net == null and ui.ask.is_empty(): ui.ask = {"n": str(d.n).left(12), "l": int(d.l), "code": str(d.code)}; w.sfx("page")
 func fit() -> void:
 	var px := Vector2(get_viewport().get_visible_rect().size); var z := maxi(1, int(round(px.y / 415.0))); w.resize(px, z); view.size = w.vs * z; ui.fit(px, z)
+var fps_a := 60.0; var fps_l := 60.0; var fps_t := 0.0 # how this phone is coping, for the menu
 func _process(dt: float) -> void:
+	if dt > 0.0 and not w.paused: fps_a = lerpf(fps_a, 1.0 / dt, 0.02); fps_t += dt; fps_l = minf(fps_l, fps_a); if fps_t > 60.0: fps_t = 0.0; fps_l = fps_a
 	view.position = -((w.camf - w.camf.floor()) * w.Z).round() if w.L else Vector2.ZERO; view.visible = w.L != null
 	save_t += dt; if save_t > 25.0 and w.L and w.H.size(): save_t = 0.0; P.save()
 	var sy := OS.get_environment("GH_GC_SAY")

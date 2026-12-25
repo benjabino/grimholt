@@ -9,6 +9,7 @@
 #include <os/lock.h>
 #include "voice_core.h"
 #include "cloud_core.h"
+#include "store_core.h"
 #include <stdlib.h>
 #include <string.h>
 #include <errno.h>
@@ -720,6 +721,7 @@
 
 static GrimGC *the_gc = nil;
 static GrimCloud *the_ck = nil;
+static GrimStore *the_sk = nil;
 
 void grim_gc_init() {
 	the_gc = [GrimGC new];
@@ -736,9 +738,17 @@ void grim_gc_init() {
 		[c look];
 	}];
 	[NSRunLoop.mainRunLoop addTimer:c.timer forMode:NSRunLoopCommonModes];
+	the_sk = [GrimStore new];
+	GrimStore *s = the_sk;
+	s.timer = [NSTimer timerWithTimeInterval:0.2 repeats:YES block:^(NSTimer *t) {
+		[s look];
+	}];
+	[NSRunLoop.mainRunLoop addTimer:s.timer forMode:NSRunLoopCommonModes];
 }
 
 void grim_gc_deinit() {
+	[the_sk.timer invalidate];
+	the_sk = nil;
 	[the_ck.timer invalidate];
 	the_ck = nil;
 	[the_gc.timer invalidate];

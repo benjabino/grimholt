@@ -1,5 +1,5 @@
 // All the magic, shared by the floor layer and the standing layer.
-uniform float t; uniform sampler2D noise : filter_linear, repeat_enable;
+uniform float t; uniform sampler2D noise : filter_linear, repeat_enable; uniform vec4 rings[24]; uniform int ringn = 0; // every warning circle on the ground: middle, half width, how far along
 const float B[16] = float[16](0.0,8.0,2.0,10.0,12.0,4.0,14.0,6.0,3.0,11.0,1.0,9.0,15.0,7.0,13.0,5.0);
 float seg(vec2 p, vec2 a, vec2 b){ vec2 e = b - a; float h = clamp(dot(p - a, e) / dot(e, e), 0.0, 1.0); return length(p - a - e * h); }
 vec3 pal(int e, float x){
@@ -50,7 +50,11 @@ vec4 magic(vec4 v, vec2 uv, vec2 sz, vec2 fc){
 			I *= 0.75 + age * 0.8; } }
 	else if (k == 7) { // danger circle filling up
 		float n = ns(g * 0.55 + vec2(t * 0.06, sd)) * 0.6 + ns(g * 1.5 - vec2(t * 0.09, sd)) * 0.4; float rr = r + (n - 0.5) * 0.13; float e = smoothstep(0.13, 0.0, abs(rr - 0.90)); float vein = smoothstep(0.060, 0.0, abs(n - 0.5)); float fill = rr < age * 0.92 ? 0.24 : 0.05;
-		if (rr < 1.0) I = e * (0.35 + 0.95 * smoothstep(0.30, 0.66, n)) + fill * (0.35 + 1.1 * n) + vein * (rr < age * 0.92 ? 0.42 : 0.10) * smoothstep(1.0, 0.8, rr); I += smoothstep(0.09, 0.0, abs(rr - age * 0.92)) * 0.42 * (0.4 + n); }
+		float line = 1.0; float body = 1.0; float me7 = pw < 0.9 ? floor(pw * 32.0 + 0.5) - 1.0 : -1.0; // circles that touch share one edge, and the soonest of them owns the ground between
+		if (me7 >= 0.0) for (int i = 0; i < ringn; i++) { if (abs(float(i) - me7) < 0.5) continue; vec2 o7 = (fc - rings[i].xy) * vec2(1.0, 2.0) / rings[i].z; float in7 = (0.90 - length(o7)) * rings[i].z; if (in7 > -2.0) { line *= 1.0 - smoothstep(-2.0, 5.0, in7); if (float(i) < me7) body *= 1.0 - smoothstep(0.0, 4.0, in7); } }
+		if (rr < 1.0) I = e * line * (0.35 + 0.95 * smoothstep(0.30, 0.66, n)) + body * (fill * (0.35 + 1.1 * n) + vein * (rr < age * 0.92 ? 0.42 : 0.10) * smoothstep(1.0, 0.8, rr)); I += body * smoothstep(0.09, 0.0, abs(rr - age * 0.92)) * (me7 >= 0.0 && ringn > 3 ? 0.20 : 0.42) * (0.4 + n); pw = 1.0; }
+	else if (k == 25) { // the one place that is safe: a floor of light with a hard edge, like nothing of yours
+		float f = min(age * 9.0, 1.0) * min((1.0 - age) * 6.0, 1.0); float in5 = smoothstep(0.96, 0.93, r); float n5 = ns(g * 0.55 + vec2(t * 0.05, sd)) * 0.6 + ns(g * 1.6 - vec2(t * 0.07, sd)) * 0.4; I = in5 * (0.14 + 0.52 * n5 * n5 + 0.10 * r + 0.04 * sin(t * 6.0)) * f; I = max(I, in5 * smoothstep(0.055, 0.0, abs(n5 - 0.5)) * 0.62 * f); I = max(I, smoothstep(0.045, 0.020, abs(r - 0.93)) * 1.15 * f); I = max(I, smoothstep(0.022, 0.008, abs(r - 0.82)) * 0.85 * f); solid = in5 * 0.55 * f; }
 	else if (k == 23 || k == 24) { // the same warning cut to another shape: 23 a wedge, 24 a lane
 		float n = ns(g * 0.55 + vec2(t * 0.06, sd)) * 0.6 + ns(g * 1.5 - vec2(t * 0.09, sd)) * 0.4; vec2 dir = vec2(cos(ang), sin(ang)); float al = dot(g, dir); float ac = dot(g, vec2(-dir.y, dir.x)); float along; float dd;
 		if (k == 23) { along = r; float aw = abs(atan(ac, al)); dd = min(0.985 - r, (pw - aw) * max(r, 0.12)); if (r < 0.10) dd = min(dd, r * 0.4); }

@@ -20,7 +20,7 @@ func say_big(a: String, b: String, c: Color) -> void:
 	if D.BOSSES.any(func(q): return q.n == a): bans.append([b, "", Color("d8c8a8"), 0.0]) # their name is already on the bar
 	else: bans.append([a, b, c, 0.0])
 	if bans.size() > 3: bans.pop_front()
-const FULL := ["bag", "tree", "tasks", "shop", "gamble", "stash", "map", "party", "menu", "filter", "create", "trade", "carve", "work", "find", "market"]
+const FULL := ["bag", "tree", "tasks", "shop", "gamble", "stash", "map", "party", "menu", "filter", "create", "trade", "carve", "work", "find", "market", "full", "privacy"]
 var px0 := Vector2(1912, 880); var z0 := 2.0
 func sheet_() -> void: # a page gets the whole height it was laid out for, whatever the phone
 	var k: float = minf(z0, px0.y / 440.0) if FULL.has(scr) else z0; if k != u: u = k; V = px0 / k
@@ -338,7 +338,7 @@ func hud() -> void:
 		else:
 			var f := cd / full; draw_arc(c * u, 26.0 * u, 0, TAU, 48, Color(0, 0, 0, 0.45 * ha), 2.0 * u); draw_arc(c * u, 26.0 * u, -PI / 2, -PI / 2 + TAU * (1.0 - f), 48, Color(col.r, col.g, col.b, ha), 2.2 * u); tx(c + Vector2(0, 7), str(int(ceilf(cd))) if cd >= 1.0 else "%.1f" % maxf(cd, 0.1), 19, Color(1, 1, 1, ha), 1, fb)
 		if rdy.get(s, 0.0) > 0.0: rdy[s] -= dt; var z: float = 1.0 - rdy[s] / 0.45; draw_arc(c * u, (26.0 + 10.0 * z) * u, 0, TAU, 48, Color(col.r, col.g, col.b, 1.0 - z), 2.0 * u)
-		if i == 0 and int(H.get("cast", 0)) < 2 and on: tx(c + (Vector2(0, -34 - absf(sin(t * 4.0)) * 3.0) if H.bar.size() < 3 else Vector2(-46 - absf(sin(t * 4.0)) * 3.0, 5)), "Tap", 14, Color("ffe8b0"), 1, fs)
+		if i == 0 and int(H.get("cast", 0)) < 2 and on and H.bar.size() < 3: tx(c + Vector2(0, -34 - absf(sin(t * 4.0)) * 3.0), "Tap", 14, Color("ffe8b0"), 1, fs)
 		if down(rr): pressed[s] = 1.0; w.cast(s); if OS.has_feature("mobile"): Input.vibrate_handheld(14)
 	var use_r := Rect2(V.x - 158 - safe, 144, 148, 31) # beside the map, off the field
 	if w.near and w.near.k != "chest":
@@ -444,6 +444,8 @@ func tracker(p: Vector2) -> void:
 	if L.deep > 0: for q in L.mods: tx(Vector2(p.x, y), D.DEEP[q][0], 12, Color("ff9a70")); col_y = y + 4.0; y += 14
 	if L.deep > 0: return
 	var q: Array = w.quest(); var gold := Color("ffd860")
+	if int(H.get("taste", 0)) == 1 and int(P.d.cur_[D.TASTE.get(H.cls, 0)]) > 0 and w.combat <= 0.0: # the one lesson there is
+		tx(Vector2(p.x, y + 2), "Open your bag and pour the blood", 13.2, (D.GODS[D.TASTE.get(H.cls, 0)][1] as Color).lightened(0.25), 0, null, 240); y += 18
 	if w.net and w.net.mates.size():
 		var same: bool = w.own_q() == w.party_q(); tx(Vector2(p.x, y), "Party quest" if same else "%s's quest" % w.net.mates[w.net.leader()].n if w.net.mates.has(w.net.leader()) else "Party quest", 11, Color("9fd0ff"), 0, fs); y += 14
 		if w.capl > 0: tx(Vector2(p.x, y), "Fighting at level %d to help" % w.capl, 11, Color("9fd0ff")); y += 14
@@ -691,7 +693,7 @@ func s_bag() -> void:
 	wear = Rect2(o - Vector2(4, 4), Vector2(240, 204)); var gx := o.x + 250; var gz := bagcell(gx, r.end.x - 24); var gw := gz * P.GW; inv("bag", H.bag, Vector2(gx, o.y), gz); var by := o.y + gz * P.GH + 8; purse(Vector2(r.end.x - 150, r.position.y + 34))
 	var bh := minf(46.0, r.end.y - by - 14); var many := 0
 	for n in P.d.cur_: many += int(n)
-	if many > 0 or w.H.has("ab") or w.H.has("bd3_0"): if btn(Rect2(gx, by, gw - 82, bh), "Pour godblood  (%s)" % D.num(many), true, "btng" if many else "btn", 16.0): citem = sel if sel is Dictionary else null; open("carve"); return
+	if many > 0 or w.H.has("taste") or w.H.has("ab") or w.H.has("bd3_0"): if btn(Rect2(gx, by, gw - 82, bh), "Pour godblood  (%s)" % D.num(many), true, "btng" if many else "btn", 16.0): citem = sel if sel is Dictionary else null; rsel = D.TASTE.get(w.H.cls, 0) if int(w.H.get("taste", 0)) == 1 else rsel; open("carve"); return
 	if btn(Rect2(gx + gw - 74, by, 74, bh), "Tidy", true, "btn", 15.0): P.tidy(H.bag); sel = null
 	tx(Vector2(o.x, o.y + 330), "%s kills    best streak %d    %s played" % [D.num(H.kills), int(H.best), hm(H.time)], 10, DIM, 0, null, 240)
 	if sel is Dictionary:
@@ -780,7 +782,9 @@ func flow(it: Dictionary, dt: float) -> void: # the longer you hold, the faster 
 		w.sfx("learn" if e == 1 else "drop4", 0); w.sfx("anvil", -6); w.buzz(35 if e == 1 else 120); burst = 1.0; woke = 0.45 if e == 1 else 1.3; pour_n = 0; pour_t = 0.32 if e == 1 else 1.0
 		if e == 2: w.sfx("level", -2); w.banner.emit("%s wakes" % D.GODS[rsel][0] if lv == 5 else "%s is all there is" % D.GODS[rsel][0], "%s.  %s" % [it.n, D.GODS[rsel][5]], D.GODS[rsel][1])
 		poured()
-func poured() -> void: vsc.clear(); w.refresh(); P.save()
+func poured() -> void:
+	if int(w.H.get("taste", 0)) == 1 and w.H.eq.values().any(func(q): return P.gwake(q) > 0): w.H["taste"] = 2
+	vsc.clear(); w.refresh(); P.save()
 func s_bonds(r: Rect2) -> void: # who knew whom
 	var o := r.position + Vector2(26, 50); var got_: Dictionary = P.d.get("bonds", {}); var cw := (r.size.x - 60.0) / 4.0; var ch := (r.end.y - o.y - 84.0) / 4.0; var g: Array = w.S.get("gods", []); var live: Dictionary = w.S.get("bond", {})
 	for i in D.BONDS.size():
@@ -794,10 +798,11 @@ func s_stash() -> void:
 	var r := frame_("Shared stash"); if close_btn(r): open(""); return
 	var S: Array = P.d.stash; var z := floorf(minf((r.size.x - 44 - 16) / (P.GW * 2), (r.size.y - 60 - 62) / P.GH)); var gw := z * P.GW; var o := Vector2(r.get_center().x - gw - 8, r.position.y + 58); var gx := o.x + gw + 16; var by := o.y + z * P.GH + 9; var bh := minf(44.0, r.end.y - by - 13)
 	var pn := P.PAGES; for it in S: pn = maxi(pn, int(it.get("pg", 0)) + 1)
+	var ok_ := pn if Store.full() else Store.pages(); var shut: bool = page >= ok_ # what is already in there can always be taken out
 	var pw := gw - 110.0; veil = Rect2(); var cw := 262.0; if sel is Dictionary: veil = Rect2((gx + gw - cw) if sel_from == "stash" else o.x, o.y - 26, cw, by + bh - o.y + 28)
 	tx(o + Vector2(2, -9), "Stash %d" % (page + 1), 16, GOLD, 0, fs); tx(Vector2(gx + 2, o.y - 9), "Bag", 16, GOLD, 0, fs); purse(Vector2(gx + 62, o.y - 9)); inv("stash", S, o, z, page); inv("bag", w.H.bag, Vector2(gx, o.y), z)
 	for i in pn:
-		var q := Rect2(o.x + i * pw / pn, by, pw / pn - 3, bh); if btn(q, str(i + 1), true, "btng" if i == page else "btn", 17.0) and not veil.intersects(q): page = i; sel = null
+		var q := Rect2(o.x + i * pw / pn, by, pw / pn - 3, bh); if btn(q, str(i + 1) if i < ok_ or i == page else "+", true, "btng" if i == page else "btn", 17.0) and not veil.intersects(q): page = i; sel = null
 		if dr.size() and q.grow(4).has_point(dr.p) and page != i: page = i; w.sfx("tick") # carry it over a tab to turn the page
 	if btn(Rect2(o.x + pw + 4, by, 106, bh), "Tidy up", true, "btn", 15.0) and not veil.size.x > 1: P.tidy(S, pn)
 	if btn(Rect2(gx, by, 106, bh), "Tidy up", true, "btn", 15.0) and not veil.size.x > 1: P.tidy(w.H.bag)
@@ -805,13 +810,14 @@ func s_stash() -> void:
 		for it in w.H.bag.duplicate():
 			if P.can(it, w.H.cls): continue
 			w.H.bag.erase(it)
-			if not P.put(S, it, pn, page): P.put(w.H.bag, it); say("The stash is full"); break
+			if shut or not P.put(S, it, ok_, page): P.put(w.H.bag, it); say("The stash is full"); break
 	if not sel is Dictionary: return
 	box(veil.grow(2), Color(0.03, 0.025, 0.022, 0.985)); draw_rect(R4(veil.grow(2)), Color("8a7650"), false, 2.0 * u); var cr := Rect2(veil.position + Vector2(8, 8), Vector2(cw - 16, veil.size.y - 70)); card(cr, sel); var hw := (cw - 20) / 2; var qy := cr.end.y + 8
 	if btn(Rect2(cr.position.x, qy, hw, 46), "Store" if sel_from == "bag" else "Take", true, "btng", 17.0):
 		if sel_from == "bag":
 			w.H.bag.erase(sel)
-			if P.put(S, sel, pn, page): w.sfx("take"); sel = null
+			if shut: P.put(w.H.bag, sel); open("full"); return
+			if P.put(S, sel, ok_, page): w.sfx("take"); sel = null
 			else: P.put(w.H.bag, sel); say("The stash is full")
 		elif give(sel): S.erase(sel); w.sfx("take"); sel = null
 	elif btn(Rect2(cr.position.x + hw + 4, qy, hw, 46), "Rotate", true, "btn", 17.0): turn(sel, w.H.bag if sel_from == "bag" else S)
@@ -989,7 +995,7 @@ func s_tasks() -> void: # the road first, and then the odd jobs
 	if a == sa and q0.size() and q0[0] in ["go", "end"]:
 		if btn(Rect2(r.end.x - 212, o.y + 2, 178, 40), "Travel to %s" % D.AREAS[int(q0[1])].n if q0[0] == "go" else "Open the waygate", true, "btng", 14.0): if q0[0] == "go": open(""); m.go_area(int(q0[1])); return
 		else: open("map"); return
-	box(Rect2(o.x, o.y + 90, r.size.x - 60, 1), Color(0.5, 0.42, 0.3, 0.6)); tx(Vector2(o.x, o.y + 108), "Tasks, for extra gold and loot", 14, GOLD, 0, fs); tx(Vector2(r.end.x - 32, o.y + 108), "%d of 3 taken" % act, 12, DIM, 2)
+	box(Rect2(o.x, o.y + 90, r.size.x - 60, 1), Color(0.5, 0.42, 0.3, 0.6)); tx(Vector2(o.x, o.y + 108), "Tasks, for extra gold and loot", 14, GOLD, 0, fs); tx(Vector2(r.end.x - 32, o.y + 108), "%d of 3 taken" % mini(act, 3), 12, DIM, 2)
 	var cw := (r.size.x - 68) / 2; var rh := minf(45.0, (r.end.y - o.y - 130.0) / 4.0)
 	for i in D.TASKS[a].size():
 		var d: Array = D.TASKS[a][i]; var q := Rect2(o + Vector2((i % 2) * (cw + 8), 116 + (i / 2) * rh), Vector2(cw, rh - 4)); var v: int = int(tk.get(str(i), -1)); var fin: bool = v >= d[2]; var cy := q.get_center().y + 5.0
@@ -1010,7 +1016,7 @@ func s_map() -> void:
 		for k in ["dun", "dun2"]: if d.has(k): tx(Vector2(c, y), "%s,  %d" % [d[k].n, d[k].lv + int(w.H.tier) * 38], 11, DIM, 1, null, cw - 10); y += 14
 		if btn(Rect2(q.position.x + 10, q.end.y - 48, cw - 20, 40), "You are here" if w.L.area == i and w.L.kind == "over" else "Travel" if on else "Locked", on and not (w.L.area == i and w.L.kind == "over"), "btng"): open(""); m.go_area(i); return
 	var b := Rect2(r.position + Vector2(29, r.size.y - 104), Vector2(r.size.x - 58, 70)); var open_: bool = w.H.has("bd3_0") or int(w.H.tier) > 0 or w.H.has("ab"); nine("slotg" if w.L.deep > 0 else "slot", b, 6, Color.WHITE if open_ else Color(0.55, 0.55, 0.55))
-	if not open_: tx(b.position + Vector2(16, 30), "Under the world", 18, DIM, 0, fs); tx(b.position + Vector2(16, 50), "Endless dungeons, and the only place Godblood falls. Opens when you beat the Cinder Throne.", 12, DIM, 0, null, b.size.x - 32); return
+	if not open_: tx(b.position + Vector2(16, 30), "Under the world", 18, DIM, 0, fs); tx(b.position + Vector2(16, 50), "Endless dungeons, where Godblood runs deep. Opens when you beat the Cinder Throne.", 12, DIM, 0, null, b.size.x - 32); return
 	var top: int = int(w.H.get("ab", 0)) + 1; if dpick <= 0 or dpick > top: dpick = top
 	var g1 := D.god_of(dpick); var g2 := D.god_of(dpick, true); var ms: Array = D.deep_mods(dpick, int(w.H.get("dseed", 1))); im("C%d" % g1, b.position + Vector2(34, 36), 1.15 + 0.05 * sin(t * 3.0), Color(1.2, 1.17, 1.12)); im("C%d" % g2, b.position + Vector2(60, 45), 0.66, Color(1.1, 1.08, 1.02))
 	tx(b.position + Vector2(82, 24), Level.HALLS()[(dpick - 1) % 5].n, 17, (D.GODS[g1][1] as Color).lightened(0.15), 0, fs); tx(b.position + Vector2(82, 42), "%s's blood runs here, and a little of %s's" % [D.GODS[g1][0], D.GODS[g2][0]], 12.5, INK, 0, null, b.size.x - 430)
@@ -1099,6 +1105,7 @@ var said: Array = []; var le: LineEdit
 const QUICK := ["Help!", "Wait for me", "Ready", "On my way", "Go home?", "Nice!"]
 func speak(s: String) -> void:
 	s = Net.clean(s); if s == "" or w.net == null: return
+	if m.cloud.open: s = P.soft(s) # what strangers hear is kept clean at the source
 	w.net.send({"k": "chat", "s": s}); said.append([w.H.n, s, 0.0, GOLD])
 func s_chat() -> void: # up top, so the keyboard has the bottom half to itself
 	var r := Rect2(maxf(6, safe - 4), 2, V.x - 2 * maxf(6, safe - 4), 188); nine("panel", r, 20); if close_btn(r) or w.net == null: open(""); return
@@ -1168,12 +1175,15 @@ func buy() -> void:
 	if P.learn(w.H, node[0], node[1]): w.refresh(); w.sfx("learn"); var e: Array = D.TREE[w.H.cls][node[0]].x[node[1]]; if e[1] == "pack": w.add_pet("wolf", 3, 1e9, 0.7, true)
 func s_menu() -> void:
 	var r := Rect2(V.x / 2 - 210, 4, 420, V.y - 8); panel(r, "Grimholt"); if close_btn(r): open(""); return
+	tx(Vector2(r.get_center().x, r.position.y + 50), "%d frames a second,  lowest %d" % [int(round(m.fps_a)), int(round(m.fps_l))], 12, DIM, 1)
 	var y := r.position.y + 62; var x := r.position.x + 34; var o: Dictionary = P.d.opt
 	for e in [["Sound", "snd"], ["Music", "mus"], ["Screen shake", "shake"]]:
 		tx(Vector2(x, y + 18), e[0], 14, INK, 0, fs); for i in 5: var q := Rect2(x + 150 + i * 40, y, 36, 28); nine("btng" if o[e[1]] >= (i + 1) * 0.2 - 0.01 else "btn", q, 9); if tap(q.grow(2)): o[e[1]] = (i + 1) * 0.2 if absf(o[e[1]] - (i + 1) * 0.2) > 0.01 else i * 0.2; if w.snd: w.snd.levels()
 		y += 40
 	if btn(Rect2(x, y, 352, 38), "Step in close while attacking:  %s" % ("yes" if w.auto_on else "no")): w.auto_on = not w.auto_on
-	y += 40; if btn(Rect2(x, y, 352, 36), "Loot filter"): open("filter"); return
+	y += 40; if btn(Rect2(x, y, 174 if not Store.here() else 114, 36), "Loot filter"): open("filter"); return
+	if btn(Rect2(x + (178 if not Store.here() else 118), y, 174 if not Store.here() else 100, 36), "Privacy"): open("privacy"); return
+	if Store.here() and btn(Rect2(x + 222, y, 130, 36), "Full game", true, "btng"): open("full"); return
 	y += 40; var c := P.respec_cost(w.H); if btn(Rect2(x, y, 352, 38), "Unlearn everything,  %s gold" % D.num(c), P.d.gold >= c and w.H.tree.size() > 0): P.d.gold -= c; P.respec(w.H); w.refresh(); w.pets.clear(); w.sfx("learn")
 	y += 40; if btn(Rect2(x, y, 352, 36), "Return to the hearth", w.L.kind == "dun" or w.me.p.distance_to(w.L.start) > 12): open(""); m.go_area(w.L.area)
 	y += 40; if btn(Rect2(x, y, 352, 36), "Save and change hero", true, "btnr"): P.save(); m.to_title()
@@ -1181,6 +1191,24 @@ func choice(y: float, x: float, title_: String, key: String, names: Array, cols:
 	tx(Vector2(x, y), title_, 15, GOLD, 0, fs); var cw := (V.x - 2 * x) / names.size()
 	for i in names.size():
 		var q := Rect2(x + i * cw, y + 8, cw - 6, 42); var on: bool = int(P.d.opt.get(key, 0)) == i; nine("btng" if on else "btn", q, 9, Color.WHITE if on else Color(0.7, 0.7, 0.7)); tx(q.get_center() + Vector2(0, 5), names[i], 13, cols[i] if cols.size() else (INK if on else DIM), 1, fs, cw - 20); if tap(q): P.d.opt[key] = i; w.sfx("tick", -6)
+func s_full() -> void: # said once, plainly, and never in the middle of a fight
+	var r := frame_("The full game"); if close_btn(r): open("menu"); return
+	var c := r.get_center().x; var y := r.position.y + 78.0
+	if Store.full() and Store.here():
+		tx(Vector2(c, y + 60), "You own the full game. Thank you.", 20, GOLD, 1, fs)
+		if btn(Rect2(c - 130, y + 90, 260, 44), "Glow at your feet:  %s" % ("on" if int(P.d.opt.get("glow", 1)) else "off"), true, "btn", 15.0): P.d.opt["glow"] = 1 - int(P.d.opt.get("glow", 1)); w.refresh()
+		return
+	tx(Vector2(c, y), "Buy it once and keep it", 20, GOLD, 1, fs); y += 40
+	for s in ["All six pages of the shared stash, for every hero", "A glow at your feet that your friends can see", "No ads, now or later"]: tx(Vector2(c, y), s, 16, INK, 1); y += 27
+	tx(Vector2(c, y + 6), "Everything else is free: every land, every class, every dungeon.", 13.5, DIM, 1); y += 34
+	if btn(Rect2(c - 130, y, 260, 52), ("Buy,  %s" % Store.price()) if Store.price() != "" else "Buy", not m.store.busy, "btng", 19.0): sale("buy")
+	if btn(Rect2(c - 130, y + 62, 260, 42), "I already bought it", not m.store.busy, "btn", 15.0): sale("restore")
+	if m.store.busy: tx(Vector2(c, y + 126), "Asking the App Store...", 13, GOLD, 1)
+func sale(op: String) -> void: var s: String = await m.store.ask(op); var t_ := Store.words(s); w.refresh(); if t_ != "": say(t_); w.feed.emit(t_, GOLD)
+const PRIVATE := ["Your heroes, items and settings are saved on this iPhone. We never see them.", "Playing with friends goes through Apple's Game Center, straight from phone to phone. They see your hero, its name and level, and what you write or say. Chat and voice are not recorded.", "If you open your party to anyone, use the market or report someone, your hero's name, level, the item for sale or the report is kept in the game's shared iCloud space. A random word stands for you, not your name or your Apple Account.", "There are no ads, no tracking and no analytics.", "You can mute or block anyone from the party screen. Blocked players can never join you again."]
+func s_privacy() -> void:
+	var r := frame_("Privacy"); if close_btn(r): open("menu"); return
+	var y := r.position.y + 62.0; for s in PRIVATE: y = para(Vector2(r.position.x + 40, y), s, 14.5, INK, r.size.x - 84, 1.25) + 13.0
 func s_filter() -> void:
 	var r := frame_("Loot filter"); if close_btn(r): open(""); return
 	var x := r.position.x + 32; var y := r.position.y + 58; choice(y, x, "Items on the ground", "fi", ["Everything", "Magic and better", "Rare and better", "Legendary only"], [D.RCOL[0], D.RCOL[1], D.RCOL[2], D.RCOL[3]]); tx(Vector2(x, y + 66), "Anything you hide is sold on the spot for a little gold.", 11.5, DIM)

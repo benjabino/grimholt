@@ -49,6 +49,11 @@ static func boot() -> void:
 	for h in d.heroes: fix(h)
 static func fix(h: Dictionary) -> void:
 	var b := blank(h.get("cls", "warrior"), h.get("n", "Nameless"))
+	if int(h.get("tv", 0)) < 2: # the board asks for other things now: what was done stays done, what was begun begins again
+		h["tv"] = 2
+		for a2 in 4:
+			var t2: Dictionary = h.get("tasks", {}).get(str(a2), {})
+			for i2 in D.TASK2[a2]: if t2.has(str(i2)) and int(t2[str(i2)]) >= 0: t2[str(i2)] = 9999 if int(t2[str(i2)]) >= int(D.TASK2[a2][i2]) else 0
 	if not h.has("q"): # they set out before there was a road
 		var a_ := clampi(int(h.get("area", 0)), 0, 3); var had := 0; var tk: Dictionary = h.get("tasks", {}).get(str(a_), {}); for k in tk: if int(tk[k]) >= int(D.TASKS[a_][int(k)][2]): had += 1
 		var bi := 0; for i in D.QUEST[a_].size(): if D.QUEST[a_][i][0] == "boss": bi = i
@@ -63,7 +68,7 @@ static func save() -> void:
 	if dir.file_exists("grimholt.json"): dir.rename("grimholt.json", "grimholt.json.bak")
 	dir.rename("grimholt.json.tmp", "grimholt.json")
 static func blank(c: String, n: String) -> Dictionary:
-	return {"cls": c, "n": n, "l": 1, "xp": 0, "sp": 0, "tree": {}, "bar": [], "wl": {}, "eq": {}, "bag": [], "area": 0, "open": 1, "q": 0, "tier": 0, "tasks": {}, "kills": 0, "found": 0, "time": 0.0, "best": 0}
+	return {"cls": c, "n": n, "l": 1, "xp": 0, "sp": 0, "tree": {}, "bar": [], "wl": {}, "eq": {}, "bag": [], "area": 0, "open": 1, "q": 0, "tv": 2, "tier": 0, "tasks": {}, "kills": 0, "found": 0, "time": 0.0, "best": 0}
 static func create(c: String, n: String) -> Dictionary:
 	var h := blank(c, n)
 	h.eq["weapon"] = plain("weapon", D.CLS[c].w[0], 1); put(h.bag, plain("weapon", D.CLS[c].w[1], 1)); h.eq["armor"] = plain("armor", "", 1); h.sp = 0
@@ -79,6 +84,13 @@ static func task_text(t: Array) -> String: # what to do, and nothing else
 		"shrine": return "Break %d standing stones" % n
 		"hollow": return "Clear %d hidden dungeons" % n
 		"event": return "Win %d events" % n
+		"ev": return ["Hold %d singing stones", "Beat %d cursed chests", "Win %d duels at open graves", "Save %d pedlars"][int(t[1])] % n
+		"burst": return "Kill %d at once,  %d times" % [int(t[1]), n]
+		"streak": return "Reach %d kills in a row,  %s" % [int(t[1]), "twice" if n == 2 else "%d times" % n]
+		"pot": return "Smash %d urns and barrels" % n
+		"dodge": return "Dodge %d attacks" % n
+		"sober": return "Kill %d champions without a potion" % n
+		"pillar": return "Make a boss stun himself on a pillar"
 		"bounty": return "Kill %s" % (t[3] as String).trim_prefix("Bounty: ")
 		"zone": return "Kill %d enemies in one place" % n
 	return str(t[3])
@@ -121,7 +133,7 @@ static func roll(l: int, r: int, cls: String, k := "", w := "") -> Dictionary:
 		var s := pick(k, it.a)
 		if s != "": it.a.append([s, affv(s, l, rng.randf_range(0.7, 1.15) * (1.0 if r == 1 else 1.18))])
 	if r == 2: it.n = D.PRE[rng.randi() % D.PRE.size()] + D.SUF[rng.randi() % D.SUF.size()] if rng.randf() < 0.6 else D.PRE[rng.randi() % D.PRE.size()] + " " + (D.SUF[rng.randi() % D.SUF.size()] as String).capitalize()
-	elif r == 1: it.n = ["Fine ", "Etched ", "Blessed ", "Cruel ", "Seasoned "][rng.randi() % 5] + it.n
+	elif r == 1: it.n = ["Fine ", "Sturdy ", "Blessed ", "Cruel ", "Seasoned "][rng.randi() % 5] + it.n
 	return it
 static func pick(k: String, has: Array) -> String:
 	var o := []
@@ -314,10 +326,13 @@ static func look(h: Dictionary) -> Array:
 	var o: Array = []; var e: Array = [h.eq.get("armor", {}), h.eq.get("helm", {}), h.eq.get("weapon", {})]
 	for q in e: o.append(cut_of(q)); o.append(dye(q))
 	for q in e: o.append(int(q.gb.g) if gwake(q) > 0 else -1)
-	o.append(int(stats(h).get("heir", -1))); return o
+	o.append(int(stats(h).get("heir", -1)))
+	if Store.here() and Store.full() and int((d.get("opt", {}) as Dictionary).get("glow", 1)) == 1: o.append(1 + ["warrior", "sorcerer", "rogue", "archer"].find(h.cls)) # they paid for it, let it show
+	return o
 static func safe_look(x) -> Array:
-	var o := [1, 0, 1, 0, 1, 0, -1, -1, -1, -1]; if not x is Array or x.size() != 10: return o
+	var o := [1, 0, 1, 0, 1, 0, -1, -1, -1, -1]; if not x is Array or not x.size() in [10, 11]: return o
 	for i in 10: o[i] = clampi(int(x[i]), 0, 3) if i in [0, 2, 4] else clampi(int(x[i]), 0, D.TINT.size() - 1) if i < 6 else clampi(int(x[i]), -1, 11)
+	if x.size() == 11: o.append(clampi(int(x[10]), 0, 4))
 	return o
 static func clean(x) -> Dictionary: # never trust an item that came down a wire
 	if not x is Dictionary or not x.get("k") is String or not (x.k in D.SLOTS): return {}

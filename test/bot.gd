@@ -40,6 +40,8 @@ func _process(dt: float) -> void:
 		"pq": party_test()
 		"deal": deal_test()
 		"lord": lord_test()
+		"sale": sale_test()
+		"taste": taste_test()
 		"shelf": shelf_test()
 		"work": work_test()
 		"rune": rune_test()
@@ -769,6 +771,46 @@ func shelf_test() -> void: # the market, the party list and reports, against a f
 	c.open_party(true); await wait.call(0.8); print("SHELF mine is out: ", FileAccess.file_exists(Cloud.mock + "/p_%s.json" % P.uid())); bad += int(not FileAccess.file_exists(Cloud.mock + "/p_%s.json" % P.uid())); await shot("ck_open"); c.open_party(false); await wait.call(0.6); bad += int(FileAccess.file_exists(Cloud.mock + "/p_%s.json" % P.uid()))
 	await c.report({"u": "someone1", "n": "Orm"}, "Cheating", ["ha", "ha"]); bad += int(DirAccess.get_files_at(Cloud.mock).count("x") > 0 or Array(DirAccess.get_files_at(Cloud.mock)).filter(func(z): return z.begins_with("r_")).size() != 1)
 	print("SHELF ", "OK" if bad == 0 else "BAD %d" % bad); get_tree().quit()
+
+func taste_test() -> void: # the first jarl's secret, and the board that asks for more than corpses
+	set_process(false); var bad := 0; var wait := func(t_: float) -> void: await get_tree().create_timer(t_).timeout
+	for cls in ["warrior", "archer"]:
+		P.d.heroes = []; P.d.cur_ = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]; P.create(cls, "Brand"); m.start_game(); w.packs_off = true; gear(8); w.H.l = 8; w.refresh(); for st in D.QUEST[0].size(): if D.QUEST[0][st][0] == "boss": w.H["q"] = st
+		m.go_dungeon(1); await wait.call(0.5); w.jump_to(m.near_open(w.L, w.L.boss_at + Vector2(2, 2))); await wait.call(0.5); if w.bosses_alive.is_empty(): w.spawn_boss()
+		var b: World.Mob = w.bosses_alive.values()[0]; b.awake = true; w.me.inv = 99.0; b.hp = 1.0; b.p = m.near_open(w.L, w.me.p + Vector2(1, 1)); w.robot = true; w.strike(b, 50.0, 0, w.me.p, {}); await wait.call(0.4)
+		var g: int = D.TASTE[cls]; await wait.call(1.5); if cls == "warrior": await shot("taste_fall")
+		await wait.call(7.5); if cls == "warrior": await shot("taste_hud")
+		print("TASTE ", cls, " has ", P.d.cur_[g], " of ", D.GODS[g][0], " quest ", w.quest().slice(0, 3)); bad += int(int(P.d.cur_[g]) < 40)
+		ui.open("bag"); await wait.call(0.3); if cls == "warrior": await shot("taste_bag")
+		ui.rsel = g; ui.citem = w.H.eq.weapon; ui.open("carve"); await wait.call(0.3); while P.pour_no(w.H.eq.weapon, g) == "": P.pour(w.H.eq.weapon, g)
+		ui.poured(); await wait.call(0.3); if cls == "warrior": await shot("taste_pour")
+		print("TASTE weapon ", w.H.eq.weapon.gb, " awake ", P.gwake(w.H.eq.weapon), " lesson ", w.H.get("taste"), " gods ", w.S.get("gods")); bad += int(P.gwake(w.H.eq.weapon) != 1 or int(w.H.get("taste", 0)) != 2); ui.open("")
+	# the board
+	m.go_area(0); await wait.call(0.5)
+	for a in 4:
+		w.H.area = a; w.H.open = 4; m.go_area(a); await wait.call(0.3); w.H.tasks[str(a)] = {}; for i in 8: w.H.tasks[str(a)][str(i)] = 0
+		for i in 8:
+			var t: Array = D.TASKS[a][i]; var e := {"k": t[0]}
+			for n in int(t[2]):
+				match t[0]:
+					"kill": w.tasks("kill", {"b": -1, "t": t[1], "el": "", "bo": false})
+					"elite", "sober": w.tasks("kill", {"b": -1, "t": 99, "el": "ember", "bo": false})
+					"bounty": w.tasks("kill", {"b": -1, "t": 99, "el": "", "bo": true})
+					"ev": w.tasks("event", {"e": t[1]})
+					"burst", "streak": w.tasks(t[0], {"n": t[1]})
+					_: w.tasks(t[0], {})
+			if int(w.H.tasks[str(a)][str(i)]) < int(t[2]): bad += 1; print("TASTE BAD task ", a, " ", i, " ", P.task_text(t), " ", w.H.tasks[str(a)][str(i)])
+		w.H.tasks[str(a)] = {"0": 7, "1": 1, "2": 2, "6": 0}; ui.bans.clear(); ui.open("tasks"); await wait.call(0.3); await shot("board%d" % a); ui.open("")
+	print("TASTE ", "OK" if bad == 0 else "BAD %d" % bad); get_tree().quit()
+
+func sale_test() -> void: # nothing is locked until it is on sale; then one page is free, and buying opens the rest
+	set_process(false); var bad := 0; var wait := func(t_: float) -> void: await get_tree().create_timer(t_).timeout
+	Store.mock = -1; P.create("warrior", "Brand"); m.start_game(); gear(20); w.packs_off = true; bad += int(Store.pages() != P.PAGES or w.lk.size() != 10)
+	ui.open("menu"); await wait.call(0.3); await shot("sale_menu"); ui.open("privacy"); await wait.call(0.3); await shot("sale_privacy")
+	for k in 60: P.put(P.d.stash, P.roll(20, 1, "warrior"), P.PAGES); w.H.bag = [P.roll(20, 2, "warrior")]
+	P.settle_all(); Store.mock = 0; bad += int(Store.pages() != 1); w.refresh(); ui.open("menu"); await wait.call(0.3); await shot("sale_menu2"); ui.open("stash"); ui.page = 1; await wait.call(0.3); await shot("sale_stash"); var n: int = P.d.stash.size(); print("SALE stash holds ", n)
+	ui.open("full"); await wait.call(0.3); await shot("sale_full"); await ui.sale("buy"); await wait.call(0.3); await shot("sale_bought"); bad += int(Store.pages() != P.PAGES or w.lk.size() != 11 or P.d.stash.size() != n)
+	ui.open(""); m.go_area(0); await wait.call(1.0); await shot("sale_glow"); print("SALE ", "OK" if bad == 0 else "BAD %d" % bad); get_tree().quit()
 
 func lord_test() -> void: # every lord is made to run into his own furniture, takes a heavy blow, kneels and gets up
 	set_process(false); P.create("warrior", "Brand"); m.start_game(); gear(24); w.packs_off = true; var wait := func(t_: float) -> void: await get_tree().create_timer(t_).timeout

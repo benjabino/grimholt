@@ -18,6 +18,7 @@ What is holding the score down, and what was already tried, is in `WHY_NOT_99.md
 | `ui.gd` | Every screen and everything drawn on top of the fight |
 | `net.gd`, `gc.gd`, `ios/plugins/gc/` | Parties, chat, voice, trading, Game Center |
 | `cloud.gd`, `ios/plugins/gc/cloud_core.h`, `ios/iCloud_schema.ckdb` | Open parties, the market and reports, kept in Apple's iCloud. Hidden until `ios/cloud.txt` holds the container name |
+| `store.gd`, `ios/plugins/gc/store_core.h` | The full-game purchase. Asleep until `ios/store.txt` holds the product name; until then nothing is locked |
 | `snd.gd` | The live sound mix |
 | `main.gd` | Start, saving, going from place to place |
 | `shaders/` | Light, ground, heroes' armour colours, all spell effects |
@@ -26,6 +27,7 @@ What is holding the score down, and what was already tried, is in `WHY_NOT_99.md
 | `tools/allsound.sh` | Makes every sound and all music again. Use this, not the single scripts, or old music comes back |
 | `test/bot.gd` | Robot players |
 | `tools/qa/` | Checks, filming, pictures of sound |
+| `store/` | App Store text, privacy policy, age rating answers, review notes |
 | `server/`, `shard.gd` | A shared open world for 10 to 50 players. Switched off, not needed |
 
 ## Check your work
@@ -37,6 +39,8 @@ What is holding the score down, and what was already tried, is in `WHY_NOT_99.md
 | `bash tools/qa/play.sh warrior 120` | 10 to 20 min | A robot plays the whole story: levels, deaths, drops |
 | `bash tools/qa/deal.sh` | 1 min | Two friends trade, call one off, one blocks the other |
 | `bash tools/qa/run.sh --test=shelf --cloud=/tmp/shelf` | 1 min | Market, party list and reports, with a folder playing iCloud |
+| `bash tools/qa/run.sh --test=taste` | 1 min | The first Godblood, and all 32 board tasks |
+| `bash tools/qa/run.sh --test=sale` | 1 min | The purchase, with nothing charged |
 | `bash tools/qa/run.sh --test=lord` | 1 min | Every boss runs into a pillar, kneels, gets up |
 | `bash tools/qa/clip.sh a --cls=archer --area=0 --lv=5` | 1 to 3 min | Films a fight with sound |
 | `python3 tools/qa/film.py a 8 20 1` | 5 s | 20 frames in a row round the hero, for judging movement |

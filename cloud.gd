@@ -48,7 +48,7 @@ func _process(dt: float) -> void:
 	if beat <= 0.0 or n != seen_n or not listed:
 		beat = 50.0; seen_n = n; listed = true; put_()
 func put_() -> void:
-	var r := await ask("put", {"type": "Party", "id": "p_" + P.uid(), "f": {"name": str(w.H.n).left(16), "level": int(w.H.l), "area": int(w.L.area) if w.L else 0, "num": w.party(), "code": code, "uid": P.uid(), "ver": Net.VER}})
+	var r := await ask("put", {"type": "Party", "id": "p_" + P.uid(), "f": {"name": P.soft(str(w.H.n)).left(16), "level": int(w.H.l), "area": int(w.L.area) if w.L else 0, "num": w.party(), "code": code, "uid": P.uid(), "ver": Net.VER}})
 	if r.has("error") and open: open = false; listed = false; m.party_unmeet(); m.party_say = words(r)
 func look() -> void:
 	state = "Looking..."; folk = []
