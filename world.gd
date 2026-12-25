@@ -175,7 +175,8 @@ func sim(dt: float) -> void:
 		later[i][0] -= dt
 		if later[i][0] <= 0.0: var f: Callable = later[i][1]; later.remove_at(i); f.call()
 	hero(dt); doorway(dt)
-	if host(): packs(dt); flowfield(dt)
+	if host(): if not packs_off: packs(dt)
+	if host(): flowfield(dt)
 	rules(dt)
 	var grid := {}
 	for id in mobs:
@@ -679,7 +680,8 @@ func qdone(kind: String, pm := -1) -> void: # something was done. It counts for 
 	var o := own_q(); var mine := q_is(o, kind, pm)
 	if mine: qstep(kind)
 	if net == null or net.mates.is_empty(): return
-	if not led(): if mine: net.send({"k": "qd", "q": o, "kd": kind})
+	if not led():
+		if mine: net.send({"k": "qd", "q": o, "kd": kind})
 	elif q_is(party_q(), kind, pm): net.send({"k": "qt", "q": party_q(), "kd": kind, "pm": pm})
 func qheard(d: Dictionary, f: int) -> void:
 	var q := safe_q(d.get("q")); var kind := str(d.get("kd", ""))
@@ -1095,9 +1097,74 @@ func think(m: Mob, dt: float, grid: Dictionary) -> void:
 		if m.mv:
 			m.dir = dirof(tp - m.p) if circ else dirof(v)
 	else: m.dir = dirof(tp - m.p)
+# The further you go, the wilder it gets. One big thing in the air at a time near you, and more often the deeper you are.
+var bigt := 0.0; var packs_off := false
+func puddle(p: Vector2, r: float, wait: float, m: Mob, el: int, d := 4.0) -> void: # a warning, a burst, and then the ground itself
+	tele(p, r, wait, m.dm * 0.8, el); var v := m.dm * 0.30; later.append([wait, func(): mire(p, r, d, v, el)])
+func bossrain(q: Vector2, k: int, rage: bool, m: Mob, el: int) -> void:
+	if rage and k % 2 == 0: puddle(q, 1.45, 1.0, m, el, 3.5)
+	else: tele(q, 1.55, 1.0, m.dm * 1.2, el)
+func burst(p: Vector2, n: int, sp: float, dm: float, el: int, k: String, gap := -9.0, o := {}) -> void:
+	for i in n: var a := i * TAU / n; if absf(angle_difference(a, gap)) > 0.42: fire(p, Vector2.from_angle(a) * sp, dm, el, k, o)
+func wild(m: Mob, tp: Vector2, bd: float, to: Vector2) -> bool:
+	var l := m.l; var id := m.id; var dm := m.dm; var pk := R.randf(); var side := to.orthogonal(); var here := func() -> bool: return mobs.has(id) and mobs[id].hp > 0.0
+	match m.t:
+		0: # it hits the ground, and the ground carries it to you
+			if l < 13 or bd < 2.0 or bd > 7.5: return false
+			for j in (1 if l < 24 else 3): var dv := to.rotated((j - (0 if l < 24 else 1)) * 0.42); for k in 7: tele(m.p + dv * (1.2 + k * 1.05), 0.72, 0.62 + k * 0.10, dm * 1.1, 0)
+			vox(m, "a", -6.0)
+		1:
+			if l < 10 or bd < 3.0: return false
+			if l >= 27 and pk < 0.35: # straight up. count to one
+				for k in 8: var q := tp + (Vector2.from_angle(R.randf() * TAU) * R.randf_range(0.8, 3.6) if k else Vector2.ZERO); later.append([0.25 + k * 0.10, func(): tele(q, 0.85, 0.85, dm, 0)])
+			elif l >= 18 and pk < 0.75: # from one side to the other
+				var s := 1.0 if R.randf() < 0.5 else -1.0; for k in 11: later.append([0.34 + k * 0.075, func(): if here.call(): fire(m.p + to * 0.4, to.rotated((k - 5) * 0.15 * s) * 7.6, dm * 0.7, 0, "arrow"); if k % 3 == 0: sfx("bow", -10.0, m.p)])
+			else: later.append([0.36, func(): if here.call(): sfx("bow", -7.0, m.p); for k in range(-2, 3): fire(m.p + to * 0.4, to.rotated(k * 0.19) * 7.4, dm * 0.75, 0, "arrow")])
+		2: # breath you can see
+			if l < 18 or bd < 2.4 or bd > 7.0: return false
+			later.append([0.30, func(): if here.call(): sfx("ice", -8.0, m.p); for k in range(-3, 4): fire(m.p + to * 0.5, to.rotated(k * 0.20) * (5.4 + 0.5 * absf(k)), dm * 0.6, 3, "shard")])
+			vox(m, "a", -8.0)
+		3: # fire in the air, fire on the ground
+			if l < 5: return false
+			var el := 2 if L.area != 2 else 3
+			if l >= 22 and pk < 0.30: # a wall of it, with a way round either end
+				for k in range(-2, 3): puddle(tp + side * k * 1.5, 0.95, 0.95 + absf(k) * 0.08, m, el, 4.5)
+			elif l >= 13 and pk < 0.65: # it turns, and so should you
+				var arms := 3 if l < 26 else 4; var s := 1.0 if R.randf() < 0.5 else -1.0; var n := 8 if l < 30 else 12
+				for k in n: later.append([0.35 + k * 0.13, func(): if here.call(): for a in arms: fire(m.p, to.rotated(a * TAU / arms + k * 0.30 * s) * 3.7, dm * 0.6, el, "orb"); if k % 2 == 0: sfx("ecast", -14.0, m.p)])
+				m.cd = 0.4 + n * 0.13
+			else:
+				puddle(tp, 1.45, 0.95, m, el); if l >= 16: puddle(tp + Vector2.from_angle(R.randf() * TAU) * 2.7, 1.2, 1.25, m, el)
+			sfx("ecast", -6.0, m.p)
+		4: # whatever is lying about, and then what was holding it up
+			if bd < 3.0 or bd > 10.0: return false
+			if l >= 11 and pk < 0.5: # this one rolls
+				var n := 1 if l < 25 else 3; later.append([0.42, func(): if here.call(): sfx("boom", -7.0, m.p); add_shake(2.0); for k in n: fire(m.p + to * 0.7, to.rotated((k - (n - 1) / 2.0) * 0.40) * 5.6, dm * 0.95, 0, "rock", {"big": 0.8, "life": 2.8, "ac": 1.2})])
+			else:
+				var many := 1 if l < 20 else 2 if l < 32 else 3
+				for j in many: var q := tp + (Vector2.ZERO if j == 0 else Vector2.from_angle(R.randf() * TAU) * R.randf_range(1.6, 3.0)); tele(q, 1.5, 0.95 + j * 0.30, dm, 0); later.append([0.36 + j * 0.30, func(): if here.call(): hurl(m.p, q, 0.59)]); later.append([0.95 + j * 0.30, func(): burst(q, 6 if l < 15 else 9, 4.4, dm * 0.45, 0, "stone", R.randf() * TAU, {"life": 1.1})])
+			vox(m, "a", -6.0)
+		5:
+			if l < 9 or bd < 2.2 or bd > 8.0: return false
+			if l >= 19 and pk < 0.5: later.append([0.26, func(): if here.call(): sfx("venom", -8.0, m.p); for k in range(-2, 3): fire(m.p + to * 0.4, to.rotated(k * 0.26) * 5.6, dm * 0.5, 6, "web")])
+			else: for j in (1 if l < 24 else 3): puddle(tp + (Vector2.ZERO if j == 0 else side * (j * 2 - 3) * 2.3), 1.25, 0.85 + j * 0.12, m, 6, 4.5)
+		6: # two blades that go wide and come back together where you were standing
+			if l < 10 or bd < 2.5 or bd > 9.0: return false
+			if l >= 21 and pk < 0.45: # a ring with one door in it
+				var g := (m.p - tp).angle() + PI + R.randf_range(-0.9, 0.9); later.append([0.40, func(): if here.call(): burst(m.p, 18, 3.9, dm * 0.65, 3, "orb", g); sfx("ice", -4.0, m.p)])
+				if l >= 32: later.append([0.95, func(): if here.call(): burst(m.p, 18, 3.9, dm * 0.65, 3, "orb", g + 0.9); sfx("ice", -4.0, m.p)])
+			else: later.append([0.30, func(): if here.call(): sfx("hghost", -7.0, m.p); for k in ([-1, 1] if l < 20 else [-1.5, -0.8, 0.8, 1.5]): fire(m.p, to.rotated(0.85 * k) * 5.4, dm * 0.8, 3, "scythe", {"cv": -1.75 * signf(k) * (1.0 if absf(k) != 0.8 else 0.75), "life": 2.2})])
+		7: # small, and it has found the lamp oil
+			if l < 7 or bd < 2.0 or bd > 7.5: return false
+			for j in (1 if l < 18 else 2 if l < 30 else 3):
+				var q := tp + (Vector2.ZERO if j == 0 else Vector2.from_angle(R.randf() * TAU) * R.randf_range(1.2, 2.6)); tele(q, 1.1, 0.95 + j * 0.22, dm * 1.3, 2); later.append([0.26 + j * 0.22, func(): if here.call(): hurl(m.p, q, 0.69, "bomb")])
+				if l >= 14: var v := dm * 0.35; later.append([0.96 + j * 0.22, func(): mire(q, 0.95, 2.6, v, 2)])
+		_: return false
+	m.an = "a"; m.ft = 0.0; m.fired = true; m.mv = false; m.dir = dirof(to); m.cd = maxf(m.cd, 1.3); return true
 func trick(m: Mob, tp: Vector2, bd: float) -> bool: # every kin has one thing the others do not
 	m.sk = 0.4; if not sees(m.p, tp): return false
 	var to := (tp - m.p).normalized(); var id := m.id
+	if T > bigt and R.randf() < clampf(0.40 + m.l * 0.012, 0.0, 0.85) and wild(m, tp, bd, to): bigt = T + lerpf(3.0, 1.0, clampf((m.l - 6) / 32.0, 0.0, 1.0)) * (0.8 if m.el != "" else 1.0); m.sk = R.randf_range(4.5, 8.0); return true
 	match m.t:
 		0: # the draugr brings it down with both hands
 			if bd > 2.7: return false
@@ -1125,7 +1192,7 @@ func trick(m: Mob, tp: Vector2, bd: float) -> bool: # every kin has one thing th
 			sfx("hghost", -5.0, q); m.p = q; m.dir = dirof(tp - q); return true
 		_: return false
 	m.an = "a"; m.ft = minf(m.ft, 0.0) if m.t == 0 else 0.0; m.fired = true; m.mv = false; m.dir = dirof(to); m.cd = 1.2; return true
-func hurl(a: Vector2, b: Vector2, d: float) -> void: hurled.append({"a": a, "b": b, "t": 0.0, "d": d}); sfx("swing", -4.0, a, 0.7)
+func hurl(a: Vector2, b: Vector2, d: float, s := "rock") -> void: ev("hurl", {"x": a.x, "y": a.y, "tx": b.x, "ty": b.y, "d": d, "s": s})
 var hurled: Array = []
 func necro(m: Mob) -> void:
 	for i in corpses.size():
@@ -1200,7 +1267,7 @@ func pattern(m: Mob, tp: Vector2, tid: int, rage: bool) -> void:
 			var n := 18 if not rage else 26
 			for w in (2 if rage else 1): later.append([w * 0.5, func(): for k in n: fire(m.p, Vector2.from_angle((k + w * 0.5) * TAU / n) * 4.4, m.dm * 0.8, el, "soul" if m.boss in [0, 3] else "orb")])
 		"cone": for w in 3: later.append([w * 0.26, func(): for k in range(-3, 4): var v := (tp - m.p).normalized().rotated(k * 0.17 + (w - 1) * 0.08); fire(m.p + v, v * (6.0 + w), m.dm * 0.75, el, "soul" if m.boss in [0, 3] else "orb")])
-		"rain": for k in (9 if rage else 6): var q := tp + (Vector2.from_angle(R.randf() * TAU) * R.randf_range(0.0, 4.2) if k else Vector2.ZERO); later.append([k * 0.13, func(): tele(q, 1.55, 1.0, m.dm * 1.2, el)])
+		"rain": for k in (9 if rage else 6): var q := tp + (Vector2.from_angle(R.randf() * TAU) * R.randf_range(0.0, 4.2) if k else Vector2.ZERO); later.append([k * 0.13, func(): bossrain(q, k, rage, m, el)])
 		"charge":
 			var v := (tp - m.p).normalized()
 			for k in 6: tele(m.p + v * (k * 1.5), 1.3, 0.62 + k * 0.05, 0.0, el)
@@ -1269,7 +1336,9 @@ func claimed(d: Dictionary) -> void:
 func apply(k: String, e: Dictionary) -> void:
 	match k:
 		"tele": teles.append({"p": Vector2(e.x, e.y), "r": e.r, "t": 0.0, "dur": e.d, "v": e.v, "el": int(e.el)})
-		"fire": shots.append({"p": Vector2(e.x, e.y), "v": Vector2(e.vx, e.vy), "dm": e.v, "el": int(e.el), "k": e.s, "foe": true, "t": 0.0, "life": 3.2, "tr": 0.0})
+		"fire": shots.append({"p": Vector2(e.x, e.y), "v": Vector2(e.vx, e.vy), "dm": e.v, "el": int(e.el), "k": e.s, "foe": true, "t": 0.0, "life": clampf(float((e.get("o", {}) as Dictionary).get("life", 3.2)), 0.1, 6.0), "tr": 0.0, "cv": clampf(float((e.get("o", {}) as Dictionary).get("cv", 0.0)), -6.0, 6.0), "ac": clampf(float((e.get("o", {}) as Dictionary).get("ac", 0.0)), -8.0, 8.0), "big": clampf(float((e.get("o", {}) as Dictionary).get("big", 0.0)), 0.0, 1.0)}); while shots.size() > 170: shots.pop_front()
+		"hurl": hurled.append({"a": Vector2(e.x, e.y), "b": Vector2(e.tx, e.ty), "t": 0.0, "d": clampf(e.d, 0.1, 3.0), "s": "k_bomb" if e.s == "bomb" else "rock2", "z": 0.55 if e.s != "bomb" else 0.8}); sfx("swing", -4.0, Vector2(e.x, e.y), 0.7)
+		"mire": if zones.size() < 60: zones.append({"p": Vector2(e.x, e.y), "r": clampf(e.r, 0.3, 3.0), "t": 0.0, "dur": clampf(e.d, 0.3, 8.0), "m": 0.0, "el": int(e.el), "k": {3: "ice", 6: "venom"}.get(int(e.el), "fire"), "mine": false, "foe": float(e.v), "tk": 0.35, "rate": 0.5, "s": R.randf()}); sfx({3: "ice", 6: "venom"}.get(int(e.el), "fire"), -9.0, Vector2(e.x, e.y))
 		"fx": fx(int(e.k), int(e.el), Vector2(e.x, e.y), e.w, e.h, e.d, 0, 1.0, 0)
 		"rage": # half dead, and only now awake
 			var rp := Vector2(e.x, e.y); slowmo = maxf(slowmo, 0.38); sfx("roar", 0.0); sfx("b%da" % int(e.b), 2.0, rp, 0.86); add_shake(10); ring(rp, 380, 9.0); dark(0.7, 0.25); fx(4, int(e.el), rp, 130, 300, 0.9, 0, 1.3, 0); fx(2, int(e.el), rp, 420, 210, 0.7, 0, 1.2, 0); sparks(rp, int(e.el), 40, 6.0, 40); buzz(60)
@@ -1291,7 +1360,10 @@ func apply(k: String, e: Dictionary) -> void:
 			banner.emit(D.BSET[int(e.b)][0], D.BSET[int(e.b)][1], D.ECOL[int(D.BOSSES[int(e.b)].el)].lightened(0.35)); sfx("roar", -1.0); sfx("b%da" % int(e.b), 0.0, Vector2(e.x, e.y), 0.9); add_shake(7); dark(0.45, 0.2); ring(Vector2(e.x, e.y), 300, 6.0); buzz(40)
 		"boss": var b: Dictionary = D.BOSSES[int(e.b)]; banner.emit(b.n, b.say, Color("e04a30")); sfx("roar"); add_shake(9); if snd: snd.music("boss%d" % clampi(int(e.b), 0, 4))
 func tele(p: Vector2, r: float, d: float, v: float, el: int) -> void: ev("tele", {"x": p.x, "y": p.y, "r": r, "d": d, "v": v, "el": el})
-func fire(p: Vector2, v: Vector2, dm: float, el: int, s: String) -> void: ev("fire", {"x": p.x, "y": p.y, "vx": v.x, "vy": v.y, "v": dm, "el": el, "s": s})
+func fire(p: Vector2, v: Vector2, dm: float, el: int, s: String, o := {}) -> void:
+	var e := {"x": p.x, "y": p.y, "vx": v.x, "vy": v.y, "v": dm, "el": el, "s": s}; if o.size(): e["o"] = o
+	ev("fire", e)
+func mire(p: Vector2, r: float, d: float, v: float, el: int) -> void: ev("mire", {"x": p.x, "y": p.y, "r": r, "d": d, "v": v, "el": el}) # ground you do not want to stand on
 func telegraphs(dt: float) -> void:
 	for i in range(hurled.size() - 1, -1, -1): hurled[i].t += dt; if hurled[i].t > hurled[i].d: hurled.remove_at(i)
 	for i in range(teles.size() - 1, -1, -1):
@@ -1312,14 +1384,19 @@ func projectiles(dt: float) -> void:
 			var b = null; var bd := 6.0
 			for id in mobs: if not s.hits.has(id): var q: float = mobs[id].p.distance_to(s.p); if q < bd: bd = q; b = mobs[id]
 			if b: s.v = (s.v as Vector2).lerp((b.p - s.p).normalized() * s.v.length(), 1.0 - exp(-dt * 6.0)).normalized() * s.v.length()
+		if s.foe:
+			if s.cv != 0.0: s.v = (s.v as Vector2).rotated(s.cv * dt)
+			if s.ac != 0.0: s.v = (s.v as Vector2).normalized() * maxf(1.2, (s.v as Vector2).length() + s.ac * dt)
 		var was_: Vector2 = s.p; s.p += s.v * dt; var end: bool = L.fenced(was_, s.p) or s.t > s.life or (L.at(int(s.p.x), int(s.p.y)) == 1 and not s.has("wave")); s.tr -= dt
 		if s.tr <= 0.0:
 			s.tr = 0.03; var h := 24.0
 			if s.k in ["orb", "bolt", "lance", "soul"]: part(s.p, Vector2(R.randf_range(-0.4, 0.4), R.randf_range(-0.4, 0.4)), h + R.randf_range(-3, 3), 0.0, 0.35, D.ECOL[s.el], 2)
+			elif s.k == "rock": part(s.p, Vector2(R.randf_range(-0.8, 0.8), R.randf_range(-0.8, 0.8)), 4.0, 26, 0.5, Color("8a7a64"), 3)
+			elif s.k == "scythe": part(s.p, Vector2.ZERO, h, 0.0, 0.30, D.ECOL[s.el], 2)
 			elif s.k == "shard": part(s.p, Vector2.ZERO, h, -8, 0.25, D.ECOL[3], 2)
 			elif s.has("wave"): part(s.p + Vector2(-s.v.y, s.v.x).normalized() * R.randf_range(-1.2, 1.2), s.v * 0.2, R.randf_range(4, 30), 20, 0.4, D.ECOL[s.el], 2)
 		if s.foe:
-			if s.p.distance_to(me.p) < 0.42 and me.hp > 0:
+			if s.p.distance_to(me.p) < 0.42 + s.big * 0.45 and me.hp > 0:
 				if me.inv <= 0.0 or me.roll <= 0.0: end = true
 				if T - volley > 0.30 or absf(float(s.dm) - vol_dm) > 0.5: volley = T; vol_dm = float(s.dm); hurt(s.dm, s.el, s.p - s.v * 0.1) # one burst bites once, however close you stood
 				me.slow = maxf(me.slow, 1.8 if s.k == "web" else 1.2 if s.el == 3 else 0.0)
@@ -1337,6 +1414,7 @@ func projectiles(dt: float) -> void:
 					if s.hits.size() > s.get("pierce", 0): end = true; break
 		if end:
 			shots.remove_at(i)
+			if s.foe and s.big > 0.0: debris(s.p, 0, 4); dust(s.p, 8); fx(3, 0, s.p, 90, 90, 0.4, R.randf(), 1.0, 12); sfx("boom", -8.0, s.p); if s.p.distance_to(me.p) < 9.0: add_shake(3.0)
 			if s.get("boom", 0.0) > 0.0: blast(s.p, s.boom, s.m, s.el, s.get("mine", false), s)
 			elif not s.has("wave"): fx(12, s.el, s.p, 24, 24, 0.12, R.randf() * 6, 1.0, 22); sparks(s.p, s.el, 4, 1.8, 22); if s.k in ["arrow", "knife"] and gibs.size() < 120: gibs.append({"p": s.p, "v": Vector2.ZERO, "z": 0.0, "vz": 0.0, "t": 2.6, "k": "arrow", "r": 0.0, "g": 0})
 func blast(p: Vector2, r: float, m: float, el: int, mine: bool, o := {}) -> void:
@@ -1482,6 +1560,7 @@ func aoe(dt: float) -> void:
 			"whirl": if R.randf() < dt * 24: sparks(z.p + Vector2.from_angle(R.randf() * TAU) * z.r * 0.8, z.el, 1, 3.0, 20)
 		if z.tk <= 0.0:
 			z.tk = z.get("rate", 0.4); if z.k == "whirl" and snd: snd.play("swing", -9, 0.85 + 0.55 * z.t / z.dur); add_shake(1.0)
+			if z.has("foe") and me.hp > 0.0 and me.p.distance_to(z.p) < z.r + 0.05: hurt(z.foe, z.el, z.p); if z.el == 3: me.slow = maxf(me.slow, 0.8)
 			if z.mine: boom(z.p, z.r, z.m, z.el, 0.5 if z.k == "whirl" else 0.0, {"slow": z.get("slow", 0.0), "poison": z.get("poison", 0.0), "cut": 1} if z.k == "whirl" else {"slow": z.get("slow", 0.0), "poison": z.get("poison", 0.0), "nocrit": 1})
 	for i in range(orbit.size() - 1, -1, -1):
 		var o: Dictionary = orbit[i]; o.t += dt; o.a += o.sp * dt; var c: Vector2 = me.p if o.mine else (others[o.who].p if others.has(o.who) else o.p); o.p = c + Vector2.from_angle(o.a) * o.r * minf(1.0, o.t * 3.0)
@@ -1914,7 +1993,8 @@ func draw_gfx() -> void:
 	var seen_ := maxf(lost, press * 0.8); if seen_ > 0.04 and me.hp > 0.0 and not attract: var ms := iso(me.p) - cam; q8(ci, 15, 7, Rect2(ms.x - 34, ms.y - 17, 68, 34), 0.3, 0.6, 0.85 * seen_) # where you stand, when it is hard to tell
 	for f in fxs: if f.k >= 0 and f.fl: fxdraw(ci, f)
 	for z in zones: var s := iso(z.p) - cam; var w: float = z.r * 96.0; if z.k == "void": q8(ci, 5, z.el, Rect2(s.x - w * 0.6, s.y - w * 0.3, w * 1.2, w * 0.6), z.t / z.dur, 0, 1.0)
-	for z in zones: var s := iso(z.p) - cam; var w: float = z.r * 96.0; if z.k in ["venom", "ice", "fire"]: q8(ci, 10, z.el, Rect2(s.x - w / 2, s.y - w / 4, w, w / 2), z.t / z.dur, z.get("s", 0.0), 0.36 if z.el == 5 else 0.62)
+	for z in zones: var s := iso(z.p) - cam; var w: float = z.r * 96.0; if z.k in ["venom", "ice", "fire"]: q8(ci, 10, z.el, Rect2(s.x - w / 2, s.y - w / 4, w, w / 2), z.t / z.dur, z.get("s", 0.0), 1.15 if z.has("foe") else 0.36 if z.el == 5 else 0.62)
+	for z in zones: if z.has("foe"): var s := iso(z.p) - cam; var w: float = z.r * 96.0; q8(ci, 7, 1 if z.el in [0, 1, 2] else z.el, Rect2(s.x - w / 2, s.y - w / 4, w, w / 2), 0.03, 0, (0.85 + 0.25 * sin(T * 8.0)) * clampf((z.dur - z.t) * 2.0, 0.0, 1.0) * clampf(z.t * 5.0, 0.0, 1.0))
 	for o in L.objs: if o.k in ["gate", "exit", "deeper"]: var s := iso(Vector2(o.x, o.y)) - cam; if on(s): q8(ci, 5, 4 if o.k == "gate" else 5 if o.k == "exit" else 1, Rect2(s.x - 40, s.y - 22, 80, 40), 0.5, 0, 0.55)
 	if ultt > 0.0: var s := iso(me.p) - cam; q8(ci, 15, D.ULT[H.cls][1], Rect2(s.x - 60, s.y - 30, 120, 60), 0.3, 0, 1.3)
 	elif S.get("heir", -1) >= 0 and me.hp > 0.0: var s := iso(me.p) - cam; q8(ci, 15, int(D.GODS[S.heir][2]), Rect2(s.x - 54, s.y - 27, 108, 54), 0.3, 0, 1.0 + 0.3 * sin(T * 3.0))
@@ -1968,6 +2048,14 @@ func stand_draw(ci: Node2D, k: int, o, q: Vector2) -> void:
 			elif o.k == "soul": # the ones who went down with him
 				q8(ci, 0, o.el, Rect2(s.x - 15, s.y - 15, 30, 30), 0, 0, 0.8); ci.draw_set_transform(s, iso(o.v).angle()); q8(ci, 11, o.el, Rect2(-34, -7, 36, 14), 0.5, 0, 0.55); ci.draw_set_transform(Vector2.ZERO, 0)
 				spr(ci, "soul%d_%d" % [dirof(o.v), int(T * 7.0 + o.p.x) % 2], s + Vector2(0, sin(T * 9.0 + o.p.y * 3.0) * 1.5).round(), Color(1.25, 1.25, 1.25, 0.94))
+			elif o.k == "rock": # as tall as your chest, and it does not stop for you
+				var rz: float = 0.62 + 0.42 * float(o.big); ci.draw_set_transform(s + Vector2(0, 10), T * 7.0 * (1.0 if iso(o.v).x > 0 else -1.0), Vector2(rz, rz)); spr(ci, "rock2", Vector2(0, 14), Color(1.12, 1.05, 0.98)); ci.draw_set_transform(Vector2.ZERO, 0)
+			elif o.k == "stone": ci.draw_set_transform(s, T * 11.0 + o.p.x, Vector2(0.24, 0.24)); spr(ci, "rock2", Vector2(0, 14), Color(1.2, 1.12, 1.02)); ci.draw_set_transform(Vector2.ZERO, 0)
+			elif o.k == "scythe":
+				var sa: float = T * 15.0; var sc: Color = D.ECOL[o.el]; q8(ci, 0, o.el, Rect2(s.x - 20, s.y - 20, 40, 40), 0, 0, 0.8)
+				for z in 2:
+					var ps := PackedVector2Array(); for i_ in 9: ps.append(s + Vector2(cos(sa + z * PI + i_ * 0.24), sin(sa + z * PI + i_ * 0.24) * 0.72) * (17.0 - 0.9 * i_))
+					ci.draw_polyline(ps, sc, 4.0); ci.draw_polyline(ps, Color(1, 1, 1, 0.95), 1.5)
 			elif o.k in ["orb", "bolt", "lance"]:
 				var w := 34.0 if o.k == "orb" else 26.0 if o.k == "bolt" else 44.0; q8(ci, 0, o.el, Rect2(s.x - w / 2, s.y - w / 2, w, w), 0, 0, 1.9)
 				if o.k != "orb": ci.draw_set_transform(s, iso(o.v).angle()); q8(ci, 11, o.el, Rect2(-46, -10, 58, 20), 0.5, 0, 1.2); ci.draw_set_transform(Vector2.ZERO, 0)
@@ -1994,7 +2082,7 @@ func draw_spark() -> void:
 		elif s.k == "shard": ci.draw_line(q - d * 9, q + d * 5, Color(0.6, 0.85, 1.0), 3.0); ci.draw_line(q - d * 5, q + d * 7, Color(1, 1, 1), 1.0)
 		elif s.k == "raven": var e = A["rav%d_%d" % [dirof(s.v), int(s.t * 14) % 4]]; ci.draw_texture_rect_region(e[0], Rect2(q.x - e[2], q.y - e[3] - 8, e[1].size.x, e[1].size.y), e[1], Color(0.50, 0.42, 0.70)); 
 	for h_ in hurled:
-		var hk: float = clampf(h_.t / h_.d, 0.0, 1.0); var hs := iso((h_.a as Vector2).lerp(h_.b, hk)) - cam - Vector2(0, 46.0 * (1.0 - hk) + sin(hk * PI) * 74.0); ci.draw_set_transform(hs.round(), T * 9.0, Vector2(0.55, 0.55)); spr(ci, "rock2", Vector2(0, 14), Color(1.1, 1.05, 1.0)); ci.draw_set_transform(Vector2.ZERO, 0)
+		var hk: float = clampf(h_.t / h_.d, 0.0, 1.0); var hs := iso((h_.a as Vector2).lerp(h_.b, hk)) - cam - Vector2(0, 46.0 * (1.0 - hk) + sin(hk * PI) * 74.0); ci.draw_set_transform(hs.round(), T * 9.0, Vector2(h_.z, h_.z)); spr(ci, h_.s, Vector2(0, 14 if h_.s == "rock2" else 0), Color(1.1, 1.05, 1.0)); ci.draw_set_transform(Vector2.ZERO, 0)
 	for o in orbit:
 		if o.s == "serpent": continue
 		var s := (iso(o.p) - cam - Vector2(0, 24)).round(); var c: Color = D.ECOL[o.el]

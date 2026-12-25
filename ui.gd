@@ -27,7 +27,7 @@ func sheet_() -> void: # a page gets the whole height it was laid out for, whate
 func fit(px: Vector2, z: float) -> void:
 	px0 = px; z0 = z; u = z; V = px / z; var sa := DisplayServer.get_display_safe_area() if OS.has_feature("ios") else Rect2i(0, 0, int(px.x), int(px.y)); safe = clampf(maxf(sa.position.x, px.x - sa.end.x) / z, 0, 64) if OS.has_feature("ios") else 0.0 if m == null else float(m.arg.get("safe", "0"))
 func open(s: String) -> void:
-	if le: le.queue_free(); le = null; DisplayServer.virtual_keyboard_hide()
+	if le: le.queue_free(); le = null; if DisplayServer.has_feature(DisplayServer.FEATURE_VIRTUAL_KEYBOARD): DisplayServer.virtual_keyboard_hide()
 	if s in ["bag", "stash", "shop", "gamble"]: P.settle_all()
 	grids.clear(); dr = {}; veil = Rect2(); wear = Rect2(); note_t = 0.0; scr = s; sel = null; sel_from = ""; scroll = 0; confirm = ""; opened = 0.0; page = 0; won = null; w.paused = s != ""; stick_id = -1; w.stick = Vector2.ZERO; w.sfx("page" if s != "" else "close", -8)
 	if s == "" and trade.size() and trade.st == "on": trade_end("The trade is off")
@@ -853,7 +853,7 @@ func s_work() -> void: # an anvil, and a man who counts
 		if k < 0.4: box(lr, Color(1.0, 0.85, 0.5, 0.55 * (1.0 - k / 0.4)))
 		var cy := lr.get_center().y + 5.0; tx(Vector2(lr.position.x + 10, cy), aline(a), 13, Color("ffd870") if gd > 0.82 else Color("9fb0ff"), 0, null, lr.size.x - 116)
 		if lo: tx(Vector2(lr.end.x - 62, cy), "Locked", 12, Color("8fe06a"), 2, fs)
-		if not a[0] in D.WHOLE: for z in 5: var on_: bool = gd > z * 0.2 + 0.02; box(Rect2(lr.end.x - 54 + z * 9.4, cy - 9, 7.4, 8), (Color("ffd870") if gd > 0.82 else Color("7f94e8")) if on_ else Color(0.12, 0.10, 0.09))
+		if not a[0] in D.WHOLE: for z in 5: var on_: bool = gd > z * 0.2 + 0.02; box(Rect2(lr.end.x - 54 + z * 9.4, cy - 9, 7.4, 8), (Color("ffd870") if gd > 0.82 else Color("7f94e8")) if on_ else Color(0.27, 0.24, 0.21))
 		if tap(lr): cline = i; w.sfx("tick", -8)
 	if it.a.is_empty(): tx(Vector2(mr.get_center().x, ly + 20), "Nothing on it yet", 13, DIM, 1)
 	var bx := r.end.x - 24 - bw; var bh := (r.end.y - o.y - 12.0) / 4.0
@@ -900,11 +900,13 @@ func s_tasks() -> void: # the road first, and then the odd jobs
 	if not w.H.tasks.has(str(a)): w.H.tasks[str(a)] = {}
 	var tk: Dictionary = w.H.tasks[str(a)]; var o := r.position + Vector2(30, 52); var act := 0; for k in tk: if tk[k] >= 0 and tk[k] < D.TASKS[a][int(k)][2]: act += 1
 	bust("Q%s" % df.elder, Rect2(o + Vector2(0, -2), Vector2(92, 84))); var x := o.x + 106; var sa := int(w.H.area); var q0: Array = w.quest(); var st: Array = D.QUEST[a]; var at_ := int(w.H.get("q", 0)) if a == sa else st.size() if a < sa else 0
-	tx(Vector2(x, o.y + 10), "Your road", 12, GOLD, 0, fs); var head: String = q0[2] if a == sa and q0.size() else "Nothing left to do for me here" if a < sa or q0.is_empty() else "Travel to %s first" % D.AREAS[sa].n
+	tx(Vector2(x, o.y + 10), "Main quest", 12, GOLD, 0, fs); var head: String = q0[2] if a == sa and q0.size() else "All done here" if a < sa or q0.is_empty() else "Travel to %s first" % D.AREAS[sa].n
 	tx(Vector2(x, o.y + 31), head, 18, Color("ffe08a"), 0, fs, r.size.x - 330); var pw := (r.size.x - 166.0) / st.size()
 	for i in st.size(): # every step of it, so you can see how far there is to go
-		var c := Vector2(x + 7 + i * pw, o.y + 52); if i > 0: box(Rect2(c.x - pw + 7, c.y - 1, pw - 14, 2), Color("ffd860") if i <= at_ else Color(0.36, 0.31, 0.24)); draw_circle(c * u, 6.5 * u, Color("ffd860") if i < at_ else Color(0.10, 0.08, 0.07)); draw_arc(c * u, 6.5 * u, 0, TAU, 24, Color("ffd860") if i <= at_ else Color(0.42, 0.36, 0.28), (2.2 if i == at_ else 1.4) * u)
-		tx(c + Vector2(-6, 22), {"talk": "Speak", "reach": "Find", "slay": "Kill", "hollow": "Clear", "event": "Win", "boss": "The boss", "go": "Travel", "end": "Below"}[st[i][0]], 11, INK if i == at_ else DIM, 0)
+		var c := Vector2(x + 18 + i * pw, o.y + 52)
+		if i > 0: box(Rect2(c.x - pw + 7, c.y - 1, pw - 14, 2), Color("ffd860") if i <= at_ else Color(0.36, 0.31, 0.24))
+		draw_circle(c * u, 6.5 * u, Color("ffd860") if i < at_ else Color(0.10, 0.08, 0.07)); draw_arc(c * u, 6.5 * u, 0, TAU, 24, Color("ffd860") if i <= at_ else Color(0.42, 0.36, 0.28), (2.2 if i == at_ else 1.4) * u)
+		tx(c + Vector2(0, 22), {"talk": "Speak", "reach": "Find", "slay": "Kill", "hollow": "Clear", "event": "Win", "boss": "The boss", "go": "Travel", "end": "Below"}[st[i][0]], 11, INK if i == at_ else DIM, 1)
 	if a == sa and q0.size() and q0[0] in ["go", "end"]:
 		if btn(Rect2(r.end.x - 212, o.y + 2, 178, 40), "Travel to %s" % D.AREAS[int(q0[1])].n if q0[0] == "go" else "Open the waygate", true, "btng", 14.0): if q0[0] == "go": open(""); m.go_area(int(q0[1])); return
 		else: open("map"); return
@@ -961,7 +963,7 @@ func s_party() -> void:
 	if n > 1: if btn(Rect2(o + Vector2(0, 246), Vector2(236, 42)), "Leave party", true, "btnr"): m.party_leave(); m.meeting = false
 	o.y -= 10
 	if n > 3: return
-	var kx := o.x + 256; tx(Vector2(kx, o.y + 270), "or everyone" if n == 1 else "room for", 11, DIM); tx(Vector2(kx, o.y + 284), "types the same" if n == 1 else "one more", 11, DIM)
+	var kx := o.x + 256; tx(Vector2(kx, o.y + 270), "Or use a code." if n == 1 else "Add a friend.", 11, DIM); tx(Vector2(kx, o.y + 284), "Same 4 numbers", 11, DIM)
 	for i in 4: # four wheels, one tap each
 		var k := Rect2(kx + 92 + i * 46, o.y + 254, 42, 42); nine("slotg", k, 6); tx(Vector2(k.get_center().x, k.get_center().y + 8), str(pcode[i]), 22, INK, 1, fb)
 		if tap(k) and not m.meeting: pcode[i] = (pcode[i] + 1) % 10; w.sfx("tick", -6)
@@ -987,7 +989,7 @@ func s_chat() -> void: # up top, so the keyboard has the bottom half to itself
 		le.position = (f.position + Vector2(12, 3)) * u; le.size = (f.size - Vector2(24, 6)) * u; add_child(le); le.text_submitted.connect(func(s): speak(s); open(""))
 	if btn(Rect2(f.end.x + 6, f.position.y, 96, 40), "Send", le.text.strip_edges() != "", "btng", 15.0): speak(le.text); open(""); return
 	if tap(f) and not le.is_editing(): le.grab_focus(); le.edit()
-	if DisplayServer.virtual_keyboard_get_height() > 0: return
+	if DisplayServer.has_feature(DisplayServer.FEATURE_VIRTUAL_KEYBOARD) and DisplayServer.virtual_keyboard_get_height() > 0: return
 	var qw := (r.size.x - 20) / 3
 	for i in QUICK.size(): if btn(Rect2(r.position.x + (i % 3) * (qw + 10), r.end.y + 12 + (i / 3) * 52, qw, 44), QUICK[i], true, "btn", 16.0): speak(QUICK[i]); open(""); return
 var gtip: Array = []

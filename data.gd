@@ -22,7 +22,7 @@ const WPN := {
 const SHEET := {"s": "s", "a": "a", "t": "t", "n": "n", "d": "d", "c": "c", "b": "b", "x": "x"}
 const WC := {"s": "w", "a": "w", "t": "s", "n": "s", "d": "r", "c": "r", "b": "a", "x": "a"} # whose hands
 const BC := {"s": "s", "a": "s", "t": "t", "n": "n", "d": "d", "c": "d", "b": "b", "x": "x"} # which way they stand
-const TINT := [Color(1, 1, 1), Color(1.08, 0.98, 0.88), Color(0.92, 0.97, 1.08), Color(0.97, 1.05, 0.92), Color(1.07, 0.93, 0.93), Color(1.24, 1.05, 0.72), Color(0.78, 0.92, 1.22), Color(1.22, 0.74, 0.70), Color(0.80, 1.16, 0.80), Color(0.68, 0.68, 0.78), Color(1.06, 0.82, 1.20), Color(1.16, 1.12, 1.02)]
+const TINT := [Color(1, 1, 1), Color(1.08, 0.98, 0.88), Color(0.92, 0.97, 1.08), Color(0.97, 1.05, 0.92), Color(1.07, 0.93, 0.93), Color(1.24, 1.05, 0.72), Color(0.78, 0.92, 1.22), Color(0.94, 0.50, 0.46), Color(0.80, 1.16, 0.80), Color(0.68, 0.68, 0.78), Color(0.66, 0.54, 0.80), Color(1.16, 1.12, 1.02)]
 # the gods are dead. this is what is left of them: [name, colour, nearest element, stat, how much of it a level, what waking does]
 const GODS := [["Tyr", Color("d6dcea"), 0, "dmg", 4.0, "Every few hits, one lands three times as hard."], ["Surt", Color("ff6a1c"), 2, "atk", 5.0, "Your hits set the ground on fire."], ["Skadi", Color("8fe4ff"), 3, "arm", 0.0, "Your hits freeze."], ["Thor", Color("5c8cff"), 4, "as", 2.5, "Your hits call down lightning."],
 	["Hel", Color("a452ff"), 5, "critd", 8.0, "What you kill explodes."], ["Jormungand", Color("8ae028"), 6, "ail", 7.0, "Your hits poison, and the poison piles up."], ["Odin", Color("ffd23c"), 7, "abl", 6.0, "Every ability you have grows a rank."], ["Fenrir", Color("ea2a2a"), 1, "crit", 1.5, "Every kill makes you faster."],

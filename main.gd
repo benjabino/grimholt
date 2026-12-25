@@ -119,7 +119,7 @@ func follow(z: Dictionary) -> void: # the leader has chosen a road
 func start_net() -> void:
 	net = Net.new(); net.w = w; w.net = net
 	net.zone.connect(follow)
-	net.changed.connect(func(): meeting = false; party_say = "%d of you around the fire." % w.party(); if net and net.settled and net.is_host() and net.cur_zone.is_empty() and w.L: placed())
+	net.changed.connect(func(): meeting = false; party_say = "%d players in the party." % w.party(); if net and net.settled and net.is_host() and net.cur_zone.is_empty() and w.L: placed())
 	net.lead.connect(func(k): w.quest_step.emit(); w.feed.emit("You lead the party now" if k == net.id else "%s leads the party now" % net.mates[k].n if net.mates.has(k) else "The party has a new leader", UI.GOLD))
 	net.lost.connect(func(why): party_say = why; w.feed.emit(why, UI.GOLD); w.net = null; net = null; if vox.want: vox.want = false; vox.on = false; gc.ask("voice", {"on": false, "mic": false, "id": 0, "hush": []}))
 func invite_player(id: int) -> void: # someone you met out there

@@ -34,6 +34,9 @@ func _process(dt: float) -> void:
 		"dress": dress()
 		"ny": nextb_()
 		"pk": peek_()
+		"wild": wild_test()
+		"pq": party_test()
+		"work": work_test()
 		"rune": rune_test()
 		"hole": hole_test()
 		"happ": happ_test()
@@ -661,3 +664,79 @@ func duns() -> void: # the same barrow again and again, played to the end
 			print("DUN STUCK n %d %s seed %s me %s clear %s hp %.0f goal %s boss_at %s  %s mobs %d hugs %d stick %s cds %s" % [n, w.L.def.n, str(m.zone.get("seed")), str(w.me.p), str(w.L.clear(w.me.p, 0.28)), w.me.hp, str(goal), str(w.L.boss_at), bs, w.mobs.size(), hugs - h0, str(w.stick), str(w.me.cd)])
 		else: print("DUN ok %d %s in %.0fs deaths %d" % [n, w.L.def.n, sim - t0, deaths])
 	print("DUN bad %d" % bad); get_tree().quit()
+
+func wild_test() -> void: # everything they can throw at you
+	set_process(false); P.create(m.arg.get("cls", "warrior"), "Torvald"); m.start_game(); w.H.open = 4; var n := 0
+	for st in ([[0, 14, 0], [1, 19, 1], [2, 20, 2], [3, 6, 1], [3, 14, 1], [3, 23, 3], [4, 7, 1], [4, 26, 2], [5, 10, 1], [5, 24, 1], [6, 12, 2], [6, 22, 2], [7, 15, 3]] if not m.arg.has("only") else [[int(m.arg.only), int(m.arg.lv), int(m.arg.a)]]):
+		w.H.l = st[1]; gear(st[1]); w.H.area = st[2]; m.go_area(st[2]); await get_tree().create_timer(0.3).timeout; ui.open(""); ui.bans.clear(); w.robot = false
+		var c := Vector2.ZERO # a wide place to stand
+		for k in 4000:
+			var q := Vector2(R_.randf_range(12, w.L.W - 12), R_.randf_range(12, w.L.H - 12)); var ok := true
+			for a in 16: for rr in [2.0, 4.0, 5.5]: if not w.L.clear(q + Vector2.from_angle(a * TAU / 16) * rr, 0.4): ok = false
+			if ok: c = q; break
+		w.jump_to(c); w.mobs.clear(); w.packs_off = true; await get_tree().create_timer(0.3).timeout
+		var b = w.spawn(st[0], c + Vector2(3.6, -3.6) * 0.95, st[1]); b.pack = {}; b.orig = false; b.awake = true; b.hp = 1e9; b.mhp = 1e9; b.cd = 99.0; b.sk = 99.0; var seen := {}
+		for tr in 3:
+			w.me.hp = w.S.maxhp; w.shots.clear(); w.teles.clear(); w.zones.clear(); w.hurled.clear(); b.p = c + Vector2(3.6, -3.6) * 0.95; b.an = "w"; w.me.p = c
+			var to: Vector2 = (w.me.p - b.p).normalized(); var ok: bool = w.wild(b, w.me.p, b.p.distance_to(w.me.p), to); if not ok: print("WILD none for ", st)
+			for f in 5:
+				await get_tree().create_timer(0.36).timeout; b.sk = 99.0; b.cd = 99.0; w.me.hp = w.S.maxhp
+				var ks := {}; for s in w.shots: if s.foe: ks[s.k] = ks.get(s.k, 0) + 1
+				var key := str(ks.keys()) + str(mini(w.teles.size(), 1)) + str(mini(w.zones.size(), 1))
+				if not seen.has(key) and (w.shots.size() + w.teles.size() + w.zones.size()) > 0 and seen.size() < 5: seen[key] = 1; n += 1; await shot("w%d_%d_%s" % [st[0], st[1], n])
+			await get_tree().create_timer(0.3).timeout
+		print("WILD ", D.MOB[st[0]].n, " level ", st[1], "  ", seen.keys())
+	print("WILD END"); get_tree().quit()
+var R_ := RandomNumberGenerator.new()
+func work_test() -> void: # the workshop keeps its promises
+	set_process(false); P.create("warrior", "Torvald"); m.start_game(); w.H.open = 4; w.H.l = 14; gear(14); var bad := 0; ui.open(""); await get_tree().create_timer(0.4).timeout
+	for rr in [1, 2, 3]:
+		for tr in 60:
+			P.d.gold = 1 << 40; var it := P.roll(14, rr, "warrior", "helm"); var used := 0; var keep := ""; var keepv := 0.0
+			for k in 30:
+				var op: int = R_.randi() % 4; var i: int = R_.randi() % maxi(1, it.a.size()); var no := P.work_no(it, op, i); var a0: int = it.a.size(); var v0: float = it.a[i][1] if it.a.size() else 0.0; var g0 := int(P.d.gold); var c := P.work_cost(it, op)
+				var ok := P.work(it, op, i); if ok != (no == ""): bad += 1; print("WORK BAD says one thing, does another ", no)
+				if not ok: continue
+				used += 1; if g0 - int(P.d.gold) != c: bad += 1; print("WORK BAD price")
+				if op == 0 and it.a.size() != a0 + 1: bad += 1; print("WORK BAD add")
+				if op == 1 and it.a.size() != a0: bad += 1; print("WORK BAD reroll size ", a0, " ", it.a.size())
+				if op == 2 and it.a[i][1] <= v0: bad += 1; print("WORK BAD upgrade ", v0, " ", it.a[i])
+				if op == 3 and keep == "": keep = it.a[i][0]; keepv = it.a[i][1]
+				if keep != "": var f: Array = it.a.filter(func(a): return a[0] == keep); if f.is_empty() or f[0][1] < keepv: bad += 1; print("WORK BAD lost a locked line")
+				var ks := {}; for a in it.a: ks[a[0]] = 1
+				if ks.size() != it.a.size(): bad += 1; print("WORK BAD twice the same")
+			if used > P.work_max(it): bad += 1; print("WORK BAD worked too often ", used)
+			var cl = P.clean(it); if cl.is_empty() or int(cl.get("wk", 0)) != used or cl.get("lks", []) != it.get("lks", []): bad += 1; print("WORK BAD does not survive a save ", cl)
+	P.d.gold = 48210; w.H.bag = []; for k in 9: w.H.bag.append(P.roll(14, [1, 1, 2, 2, 3, 1, 2, 1, 2][k], "warrior")); P.settle_all()
+	ui.open("shop"); await get_tree().create_timer(0.4).timeout; await shot("shop")
+	ui.open("work"); ui.citem = w.H.bag[3]; ui.cline = 1; P.work(ui.citem, 3, 0); await get_tree().create_timer(0.8).timeout; await shot("work"); P.work(ui.citem, 1, -1); ui.ct = 0.0; ui.cseen = 0; ui.wdone = 0.0; await get_tree().create_timer(0.35).timeout; await shot("work_roll"); await get_tree().create_timer(1.0).timeout; await shot("work_after")
+	ui.open("tasks"); await get_tree().create_timer(0.4).timeout; await shot("tasks"); ui.open("map"); await get_tree().create_timer(0.4).timeout; await shot("map"); ui.open(""); await get_tree().create_timer(0.5).timeout; await shot("hud")
+	print("WORK END bad ", bad); get_tree().quit()
+
+func party_test() -> void: # one road for all of you, and whoever leads chooses it
+	set_process(false); var who: String = m.arg.role; var ho: bool = who == "host"; P.create("warrior" if ho else "archer", "Nathan" if ho else "Spencer"); m.start_game(); w.packs_off = true; gear(6 if ho else 24); w.H.open = 1 if ho else 3; m.start_net(); var wait := func(t_: float) -> void: await get_tree().create_timer(t_).timeout
+	if ho: m.net.listen(7791, 2)
+	else: await get_tree().create_timer(float(m.arg.get("late", "1"))).timeout; m.net.dial("127.0.0.1", 7791, 2)
+	var q := 0.0; while not (m.net and m.net.settled and m.net.mates.size()) and q < 25: await get_tree().create_timer(0.2).timeout; q += 0.2
+	var tell := func(x: String) -> void: print("PQ ", who, " ", x, "   mine ", w.own_q(), " party ", w.party_q(), " leads ", not w.led(), " cap ", w.capl, " lvl ", w.H.l, " in ", w.L.def.n, "  says ", m.party_say)
+	w.chat.connect(func(_f, n, s_): print("PQ ", who, " hears ", n, ": ", s_))
+	await wait.call(2.5); tell.call("together"); var hp0: float = P.stats(w.H).maxhp; print("PQ ", who, " life ", int(w.S.maxhp), " of ", int(hp0), " weapon ", int(w.S.wd), " of ", int(P.stats(w.H).wd))
+	if not ho: ui.speak("hi there\n\u202e<b>"); w.qdone("talk")
+	else: ui.speak("hello")
+	await wait.call(2.0); tell.call("after spencer spoke to the elder")
+	if ho: w.jump_to(m.near_open(w.L, w.L.qgiant + Vector2(3, 3)))
+	await wait.call(2.0); tell.call("after nathan found the giant")
+	if ho: await shot("pq_hud"); ui.open("party"); await wait.call(0.5); await shot("pq_party"); ui.open("chat"); await wait.call(0.5); await shot("pq_chat"); ui.open("tasks"); await wait.call(0.5); await shot("pq_tasks"); ui.open("")
+	else: w.H.area = 1; w.H["q"] = 0; m.net.hi_t = 0.0; await wait.call(1.6)
+	await wait.call(1.5); var g0 := int(P.d.gold); if ho: w.qdone("slay")
+	await wait.call(2.0); tell.call("after nathan won, gold +%d" % (int(P.d.gold) - g0))
+	if ho: m.net.give_lead(m.net.mates.keys()[0])
+	await wait.call(2.0); tell.call("after the lead was handed over, net host %s" % m.net.is_host())
+	if ho: print("PQ host tries to travel: ", m.can_lead())
+	else: m.go_area(1)
+	await wait.call(3.0); tell.call("after spencer chose the road")
+	if ho: await shot("pq_hud2")
+	else: w.packs_off = false; var pk: Dictionary = w.L.packs[4]; w.jump_to(Vector2(pk.x, pk.y) + Vector2(-2, 2)); w.L.start = w.me.p
+	await wait.call(1.5); if ho: w.jump_to(w.others.values()[0].p + Vector2(0.5, 0.5))
+	for i in 5: await wait.call(1.0); w.me.hp = w.S.maxhp
+	tell.call("fighting, mobs %d kills %d" % [w.mobs.size(), w.kills]); await wait.call(1.0); print("PQ END ", who); get_tree().quit()
