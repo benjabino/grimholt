@@ -220,6 +220,7 @@ func world_text() -> void:
 			var td: float = (World.iso(o.p) - w.camf - Vector2(0, 8)).distance_to(taps[q]); if td < hd: hd = td; hit = o
 		if hit != null: taps.remove_at(q); hit["want"] = true; w.sfx("tick", -6)
 	for x in w.texts:
+		var xp_: Vector2 = x.p - w.camf; if xp_.y < 52.0 and xp_.x > V.x - 236 - safe or xp_.y < 146.0 and xp_.x > V.x - 176 - safe or xp_.y > V.y - 92 and absf(xp_.x - mid()) < 176.0: continue # numbers stay out of the frames
 		var k: float = x.t; var z := 12.5; var c: Color = x.c
 		if x.b == 2: z = 19.0 * (1.0 + 0.9 * maxf(0.0, 0.14 - k) / 0.14)
 		elif x.b == 1: z = 16.0
@@ -248,11 +249,11 @@ func hud() -> void:
 	# level and progress, between the globes
 	nine("panel", Rect2(cx - 88, V.y - 46, 176, 50), 20); var xp: float = H.xp / float(D.need(int(H.l))); tx(Vector2(cx, V.y - 21), "Level %d" % int(H.l), 15, GOLD, 1, fs); box(Rect2(cx - 62, V.y - 14, 124, 6), Color("0c0908")); box(Rect2(cx - 62, V.y - 14, 124 * xp, 6), Color("c8963e")); for i in range(1, 5): box(Rect2(cx - 62 + 24.8 * i, V.y - 14, 1, 6), Color(0, 0, 0, 0.7))
 	for i in 2:
-		var c := Vector2(cx + (-130 if i == 0 else 130), by - 4); var o: ColorRect = orbs[i]; var z := 42.0; o.position = ((c - Vector2(z, z)) * u).round(); o.size = Vector2(z * 2, z * 2) * u; var sm: ShaderMaterial = o.material; sm.set_shader_parameter("lv", shown_hp if i == 0 else shown_fu); sm.set_shader_parameter("t", t * (1.0 if i == 0 else 1.0 + w.fury * 2.0)); sm.set_shader_parameter("px", z * 2); sm.set_shader_parameter("hit", clampf(w.me.hit * 6.0, 0, 1) if i == 0 else (0.5 + 0.5 * sin(t * 8.0) if w.fury >= 1.0 else 0.0))
-		foot("orbl" if i == 0 else "orbr", c, 0.93); hot.append(Rect2(c - Vector2(46, 46), Vector2(92, 92)))
-	tx(Vector2(cx - 130, by), D.num(ceilf(w.me.hp)), 13, INK, 1, fs)
-	if w.fury >= 1.0: tx(Vector2(cx + 130, by - 2), "Unleash", 13, Color("ffe8b0").lerp(Color("ff9030"), 0.5 + 0.5 * sin(t * 8)), 1, fs)
-	if down(Rect2(cx + 84, by - 50, 92, 92)): w.unleash()
+		var c := Vector2(cx + (-122 if i == 0 else 122), by + 3); var o: ColorRect = orbs[i]; var z := 36.0; o.position = ((c - Vector2(z, z)) * u).round(); o.size = Vector2(z * 2, z * 2) * u; var sm: ShaderMaterial = o.material; sm.set_shader_parameter("lv", shown_hp if i == 0 else shown_fu); sm.set_shader_parameter("t", t * (1.0 if i == 0 else 1.0 + w.fury * 2.0)); sm.set_shader_parameter("px", z * 2); sm.set_shader_parameter("hit", clampf(w.me.hit * 6.0, 0, 1) if i == 0 else (0.5 + 0.5 * sin(t * 8.0) if w.fury >= 1.0 else 0.0))
+		foot("orbl" if i == 0 else "orbr", c, 0.80); hot.append(Rect2(c - Vector2(40, 40), Vector2(80, 80)))
+	tx(Vector2(cx - 122, by + 7), D.num(ceilf(w.me.hp)), 13, INK, 1, fs)
+	if w.fury >= 1.0: tx(Vector2(cx + 122, by + 5), "Unleash", 13, Color("ffe8b0").lerp(Color("ff9030"), 0.5 + 0.5 * sin(t * 8)), 1, fs)
+	if down(Rect2(cx + 80, by - 40, 86, 86)): w.unleash()
 	# right thumb
 	var A0 := thumb(); var arc := func(rad: float, deg: float) -> Vector2: return A0 + Vector2(cos(deg_to_rad(deg)), sin(deg_to_rad(deg))) * rad
 	var ar := Rect2(A0 - Vector2(48, 48), Vector2(96, 96)); w.hold = pressing(ar.grow(4)) and w.me.hp > 0.0; hot.append(ar.grow(4)); var ac := A0 + (Vector2(0, 1.5) if w.hold else Vector2.ZERO)
@@ -298,7 +299,7 @@ func hud() -> void:
 	var y := 0.0; var my := col_y + 16.0
 	if w.net: for id in w.net.mates: var o: Dictionary = w.net.mates[id]; var q := Vector2(12 + safe, my + y); col_y = q.y + 9.0; tx(q, "%s  %d" % [o.n, int(o.l)], 11, INK); box(Rect2(q + Vector2(0, 3), Vector2(96, 5)), Color("120c0a")); box(Rect2(q + Vector2(0, 3), Vector2(96 * clampf(o.hp / maxf(o.mhp, 1), 0, 1), 5)), Color("a8241c")); y += 26
 	offer()
-	streak_f = maxf(0.0, streak_f - dt); if streak_f > 0.0: tx(Vector2(V.x - 206 - safe, 122), streak_s, 16 + 7 * maxf(0.0, streak_f - 1.7), Color(0.9, 0.35, 0.2, minf(streak_f, 1.0)), 1, ft, 140)
+	streak_f = maxf(0.0, streak_f - dt); if streak_f > 0.0: tx(Vector2(V.x - 246 - safe, 122), streak_s, 16 + 7 * maxf(0.0, streak_f - 1.7), Color(0.9, 0.35, 0.2, minf(streak_f, 1.0)), 2, ft, 190)
 	if w.streak >= 5: var z := 22.0 + minf(w.streak, 100) * 0.10 + 5.0 * maxf(0, w.streak_t - 3.0) * 5.0; tx(Vector2(V.x - 206 - safe, 78), str(w.streak), z, Color("ffd890").lerp(RED, minf(w.streak / 60.0, 1.0)), 1, fb); tx(Vector2(V.x - 206 - safe, 92), "kills", 15, DIM, 1, fs); box(Rect2(V.x - 236 - safe, 97, 60 * clampf(w.streak_t / 3.2, 0, 1), 2), RED)
 	if stick_id >= 0: draw_arc(stick_o * u, 40 * u, 0, TAU, 40, Color(0.85, 0.75, 0.55, 0.22), 2 * u); draw_circle((stick_o + (stick_p - stick_o).limit_length(40)) * u, 17 * u, Color(0.85, 0.75, 0.55, 0.28))
 	if w.me.hp < w.S.maxhp * 0.3 or w.me.hit > 0: var a: float = 0.30 * (0.6 + 0.4 * sin(t * 7)) if w.me.hp < w.S.maxhp * 0.3 else 0.22; for i in 5: draw_rect(R4(Rect2(i * 3, i * 3, V.x - i * 6, V.y - i * 6)), Color(0.6, 0.02, 0.0, a * (1.0 - i / 5.0)), false, 3 * u)
@@ -336,6 +337,9 @@ func boss_bar() -> void: # what you are facing: the boss, or the nearest champio
 	if b == null: return
 	var hw := minf(150.0, V.x / 2.0 - 240.0 - safe) if b.boss >= 0 else 96.0; var cx := V.x / 2; for i in 6: box(Rect2(cx - hw * (1.0 - i * 0.09), 2, hw * 2.0 * (1.0 - i * 0.09), 24), Color(0.02, 0.015, 0.01, 0.13))
 	tx(Vector2(cx, 20 if b.boss >= 0 else 17), b.d().n if b.boss >= 0 else b.nm, 16 if b.boss >= 0 else 14, Color("e8c890") if b.boss >= 0 else Color("e8b04a"), 1, fs); nine("slotg", Rect2(cx - hw - 5, 26, hw * 2 + 10, 17), 6); var k: float = clampf(b.hp / b.mhp, 0, 1); box(Rect2(cx - hw, 31, hw * 2, 7), Color("100806")); box(Rect2(cx - hw, 31, hw * 2 * k, 7), Color("9a1a12")); box(Rect2(cx - hw, 31, hw * 2 * k, 2), Color("d84a38"))
+	if b.boss >= 0: # how close he is to his knees
+		var pk: float = clampf(b.stun / 2.3 if b.stun > 0.0 else b.poise / (b.mhp * 0.15), 0.0, 1.0); box(Rect2(cx - hw, 39.5, hw * 2 * pk, 2), Color("ffe8a0") if b.stun > 0.0 and int(t * 10) % 2 else Color("d8a848"))
+		if b.hp < b.mhp: for q in [0.72, 0.30]: box(Rect2(cx - hw + hw * 2 * q, 30, 1, 9), Color(0.05, 0.03, 0.02))
 	if b.boss < 0 and b.el != "": tx(Vector2(cx, 55), "%s %s" % [D.ELITE[b.el][0], D.MOB[b.t].n], 10.5, D.ECOL[D.ELITE[b.el][1]].lightened(0.3), 1)
 func banners() -> void:
 	if bans.is_empty(): return
@@ -694,7 +698,7 @@ func s_map() -> void:
 var dpick := 0
 func s_party() -> void:
 	var r := frame_("Party"); if close_btn(r): open(""); return
-	var o := r.position + Vector2(34, 66); var n: int = w.party(); im("flag", o + Vector2(44, 70), 1.2); para(o + Vector2(110, 4), "Up to four fight together. The dead grow with you: each friend adds 80% enemy life and 16% enemy damage. Each friend also adds 35% magic find for everyone, and everyone finds their own loot.", 13, INK, r.size.x - 190)
+	var o := r.position + Vector2(34, 66); var n: int = w.party(); im("flag", o + Vector2(44, 70), 1.2); para(o + Vector2(110, 4), "Up to four fight together. The dead grow with you: each friend adds 80% enemy life and 16% enemy damage. Each friend also adds 35% magic find for everyone, and everyone finds their own loot.", 13, INK, r.size.x - 250)
 	for i in 4:
 		var q := Rect2(o + Vector2(i * ((r.size.x - 68) / 4), 150), Vector2((r.size.x - 84) / 4, 120)); nine("slotg" if i < n else "slot", q, 6)
 		if i < n: var c: Dictionary = {"n": w.H.n, "l": w.H.l, "w": w.S.w} if i == 0 else w.net.mates.values()[i - 1]; bust("D%s_0" % c.w, Rect2(q.position + Vector2(q.size.x / 2 - 52, 8), Vector2(104, 88))); tx(q.position + Vector2(q.size.x / 2, 110), "%s,  level %d" % [c.n, int(c.l)], 12.5, INK, 1, fs, q.size.x - 10)

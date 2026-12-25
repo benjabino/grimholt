@@ -132,11 +132,12 @@ const MOB := [
 	{"n": "Barrow Wight", "hp": 1.0, "dm": 1.1, "sp": 2.2, "r": 1.5, "st": "m", "rate": 1.6, "fr": [6, 6, 4], "gore": "o", "rad": 0.4, "h": 56},
 	{"n": "Nisse", "hp": 0.42, "dm": 0.6, "sp": 2.9, "r": 1.2, "st": "m", "rate": 1.1, "fr": [6, 6, 4], "gore": "b", "rad": 0.3, "h": 38}]
 const BOSSES := [
-	{"n": "Halvard, the Drowned Jarl", "hp": 30.0, "dm": 1.4, "sp": 1.85, "r": 2.4, "rad": 1.0, "h": 126, "gore": "b", "el": 6, "say": "The tide took my hall. It will take you too."},
-	{"n": "Grimulda, Mother of Broods", "hp": 40.0, "dm": 1.9, "sp": 2.3, "r": 2.6, "rad": 1.3, "h": 60, "gore": "v", "el": 6, "say": "The eggs above you stir."},
-	{"n": "Thrymgar, Who Holds the Winter", "hp": 48.0, "dm": 2.3, "sp": 1.7, "r": 2.8, "rad": 1.1, "h": 118, "gore": "b", "el": 3, "say": "Small. Warm. Not for long."},
-	{"n": "Hel's Regent", "hp": 60.0, "dm": 2.3, "sp": 1.7, "r": 7.0, "rad": 0.9, "h": 104, "gore": "o", "el": 5, "say": "You are early. The dead do not mind."},
-	{"n": "Surtr's Last Son", "hp": 62.0, "dm": 2.2, "sp": 2.0, "r": 3.1, "rad": 1.35, "h": 154, "gore": "b", "el": 2, "say": "Everything you love is kindling."}]
+	{"n": "Halvard, the Drowned Jarl", "hp": 37.5, "dm": 1.30, "sp": 1.85, "r": 2.4, "rad": 1.0, "h": 126, "gore": "b", "el": 6, "say": "The tide took my hall. It will take you too."},
+	{"n": "Grimulda, Mother of Broods", "hp": 50.0, "dm": 1.77, "sp": 2.3, "r": 2.6, "rad": 1.3, "h": 60, "gore": "v", "el": 6, "say": "The eggs above you stir."},
+	{"n": "Thrymgar, Who Holds the Winter", "hp": 60.0, "dm": 2.14, "sp": 1.7, "r": 2.8, "rad": 1.1, "h": 118, "gore": "b", "el": 3, "say": "Small. Warm. Not for long."},
+	{"n": "Hel's Regent", "hp": 75.0, "dm": 2.14, "sp": 1.7, "r": 7.0, "rad": 0.9, "h": 104, "gore": "o", "el": 5, "say": "You are early. The dead do not mind."},
+	{"n": "Surtr's Last Son", "hp": 77.5, "dm": 2.05, "sp": 2.0, "r": 3.1, "rad": 1.35, "h": 154, "gore": "b", "el": 2, "say": "Everything you love is kindling."}]
+const BSET := [["The tide rises", "One gap in every wave"], ["The brood closes in", "One lane stays open"], ["Winter breathes", "Run with it"], ["Every stone a grave", "Then the other stones"], ["The floor burns", "Stand in the gold"]]
 const ELITE := {"swift": ["Fleetfoot", 4], "ember": ["Emberblood", 2], "ward": ["Runewarded", 7], "leech": ["Bloodfed", 1], "storm": ["Stormtouched", 4], "frost": ["Rimebound", 3], "plague": ["Pestilent", 6], "brute": ["Oxen-strong", 0]}
 const ENAME := ["Skarde", "Ulfgrim", "Ragnfast", "Hakon", "Bloodgutter", "Ysolf", "Knut the Grey", "Brynhollow", "Gorm", "Svart", "Eitri", "Vidkun", "Thralla", "Old Asbjorn", "Kettil", "Hrafnkel"]
 const EEPI := ["Bonechewer", "the Unburied", "Oathless", "Childless", "Eye-Eater", "the Patient", "Hollowheart", "Ninefingers", "the Late", "Marrowlick", "Kin-Eater", "the Loud"]

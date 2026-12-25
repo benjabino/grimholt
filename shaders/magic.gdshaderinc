@@ -57,7 +57,10 @@ vec4 magic(vec4 v, vec2 uv, vec2 sz, vec2 fc){
 		d = min(d, seg(x, vec2(0.0, y0), vec2(0.62 * m, y0 + 0.62))); if (h1 > 0.3 && h1 < 0.85) d = min(d, seg(x, vec2(0.0, y0 + 0.55), vec2(0.62 * m, y0 + 1.17))); if (h2 > 0.55) d = min(d, seg(x, vec2(0.0, y0), vec2(-0.62 * m, y0 + 0.62)));
 		if (r > 0.735 && r < 0.925) I += smoothstep(0.30, 0.06, d) * 1.0; I += pow(max(0.0, 0.72 - r) / 0.72, 1.4) * 0.35; float er = ns(g * 0.8 + vec2(sd, t * 0.04)) * 0.6 + ns(g * 2.1 + vec2(t * 0.08, sd)) * 0.4; I *= f * (0.30 + 1.25 * smoothstep(0.28, 0.62, er)); I += 0.16 * f * smoothstep(0.20, 0.0, abs(r - 0.83)) * er; }
 	else if (k == 9) { // flame tongue
-		float y = 1.0 - uv.y; float n = ns(vec2(q.x * 0.45 + sd, y * -0.55 + uv.y * 0.0 - t * 0.9 + sd * 3.0)); float w = (1.0 - y) * 0.62 + 0.05; float d = abs(q.x + (n - 0.5) * y * 0.9) / w; I = (1.0 - d) * 1.35 - y * 0.75 + (n - 0.5) * 1.1; I = max(I, 0.0) * smoothstep(0.0, 0.08, y) * (1.0 - smoothstep(0.75, 1.0, age)); }
+		float y = 1.0 - uv.y; I = 0.0; for (int jf = 0; jf < 3; jf++) { float h0 = fract(sin((sd + float(jf) * 0.37) * 91.7) * 437.5); float h1 = fract(h0 * 17.3 + 0.21); // three tongues out of one root, no two the same height
+			float hg = jf == 0 ? 0.82 + 0.18 * h0 : 0.38 + 0.42 * h0; float yy = y / hg; if (yy > 1.25) continue; float cx = jf == 0 ? (h1 - 0.5) * 0.22 : (jf == 1 ? -1.0 : 1.0) * (0.22 + 0.26 * h1); float nf = ns(vec2(q.x * 0.55 + sd * 5.0 + float(jf) * 1.7, y * -0.65 - t * (0.9 + 0.5 * h1) + sd * 3.0));
+			float wf = (0.10 + 0.40 * pow(max(0.0, 1.0 - yy), 0.8)) * (0.55 + 0.45 * smoothstep(0.0, 0.22, yy)) * (jf == 0 ? 1.0 : 0.72); float dx = abs(q.x - cx * (1.0 - 0.45 * yy) + (nf - 0.5) * yy * 1.25) / wf; I = max(I, (1.0 - dx) * 1.30 - yy * 0.72 + (nf - 0.5) * 1.15); }
+		I = max(I, 0.0) * smoothstep(0.0, 0.07, y) * (1.0 - smoothstep(0.75, 1.0, age)); }
 	else if (k == 10) { // rolling mist
 		float f = min(age * 6.0, 1.0) * min((1.0 - age) * 4.0, 1.0); float n = ns(g * 0.32 + vec2(t * 0.05, sd)) * 0.55 + ns(g * 0.8 - vec2(t * 0.08, sd)) * 0.45; float b = smoothstep(1.0, 0.45, r + (n - 0.5) * 0.7); I = b * (n * 1.25 - 0.18) * 0.72 * f; solid = b * 0.16 * f; }
 	else if (k == 11) { // beam along x, turned by hand in the caller

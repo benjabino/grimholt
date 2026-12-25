@@ -19,6 +19,8 @@ for f in sorted(glob.glob(os.path.dirname(os.path.abspath(__file__))+'/../snd/*.
     lo,ln,cl=T[k];w=wave.open(f);sr,ch=w.getframerate(),w.getnchannels();x=np.frombuffer(w.readframes(w.getnframes()),np.int16).reshape(-1,ch).astype(float)/32768;w.close();p0=np.abs(x).max()
     if k in('blade','stab','hit','hbone','hchit','cut'):x=sosfilt(butter(4,230,'high',fs=sr,output='sos'),x,axis=0)
     if k in('blade','hit','hbone','hchit','cut','stab','clang','chop'):x=x-.42*sosfilt(butter(1,[420,1700],'band',fs=sr,output='sos'),x,axis=0) # room in the middle for the blows that matter
+    if sr>30000 and k in T: # the top octave: the part that says it happened here and not in the next room
+        hi=sosfilt(butter(2,7500,'high',fs=sr,output='sos'),R.randn(len(x)));ev_=np.convolve(np.abs(x).max(1),np.ones(int(sr*.003))/int(sr*.003),'same');ev_=(ev_/(ev_.max()+1e-9))**1.8;x=x+(hi*ev_)[:,None]*dict(blade=.34,stab=.32,crit=.26,cut=.24,hbone=.22,hchit=.22,clang=.26,chop=.18,kill=.12,hit=.14,fire=.10,thunder=.20).get(k,.06)*np.abs(x).max()+.55*sosfilt(butter(1,6500,'high',fs=sr,output='sos'),x,axis=0)
     low=sosfilt(butter(2,170,fs=sr,output='sos'),x,axis=0);x=x+low*(10**(lo/20)-1)
     e=np.convolve(np.abs(x).max(1),np.ones(int(sr*.004))/int(sr*.004),'same');a=int(np.argmax(e>e.max()*.35));a=max(0,a-int(sr*.004));x=x[a:]
     n=min(len(x),int(sr*ln));x=x[:n].copy();fd=int(n*.45);x[-fd:]*=(np.linspace(1,0,fd)**1.6)[:,None];m=int(sr*.0015);x[:m]*=np.linspace(0,1,m)[:,None]

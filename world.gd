@@ -10,7 +10,7 @@ signal task_step(i: int)
 class Mob:
 	var id := 0; var t := 0; var p := Vector2.ZERO; var hp := 1.0; var mhp := 1.0; var dm := 1.0; var l := 1; var dir := 0; var an := "w"; var ft := 0.0; var cd := 0.0; var el := ""; var nm := ""; var pack: Dictionary = {}
 	var hit := 0.0; var kb := Vector2.ZERO; var slow := 0.0; var frz := 0.0; var poi := 0.0; var poid := 0.0; var poit := 0.0; var burn := 0.0; var awake := false; var tgt = null; var fired := false; var sp := 1.0; var rad := 0.4; var ward := 0.0; var wt := 0.0; var home := Vector2.ZERO; var wan := Vector2.ZERO; var own := 0; var wt2 := 0.0; var boss := -1; var pat := 0; var pt := 2.0; var chg := 0.0; var cv := Vector2.ZERO; var net := Vector2.ZERO; var seen := 0.0; var bounty := false; var orig := true; var mv := false; var fx := 0.0; var born := 0.0
-	var rx := Vector2.ZERO; var rv := Vector2.ZERO; var z := 0.0; var vz := 0.0; var lag := 0.0; var shock := 0.0; var stg := 0.0; var sk := 0.0; var fl := 0.0; var rg := false; var lel := 0; var held := 0.0; var cut := -9.0
+	var rx := Vector2.ZERO; var rv := Vector2.ZERO; var z := 0.0; var vz := 0.0; var lag := 0.0; var shock := 0.0; var stg := 0.0; var sk := 0.0; var fl := 0.0; var rg := false; var lel := 0; var poise := 0.0; var stun := 0.0; var stunok := 0.0; var ph := 0; var setp := 0.0; var held := 0.0; var cut := -9.0
 	func d() -> Dictionary: return D.BOSSES[boss] if boss >= 0 else D.MOB[t]
 	func key() -> String: return "B%d" % boss if boss >= 0 else kin(t, id)
 	static func kin(k: int, i: int) -> String: return ("V%d" if (i * 7919) % 100 < 46 else "M%d") % k # two of every kind, and they mix
@@ -105,7 +105,7 @@ func _process(dt: float) -> void:
 	if sd > 0.0: sim(sd)
 	if not attract and me.size(): airs(dt)
 	effects(dt if sd > 0 else 0.0)
-	var want := iso(me.p) - vs / 2.0 + Vector2(0, -14); camf = camf.lerp(want, 1.0 - exp(-dt * 11.0)); shake = maxf(0.0, shake - dt * (14.0 + shake * 4.0))
+	var want := iso(me.p) - vs / 2.0 + Vector2(0, 8); camf = camf.lerp(want, 1.0 - exp(-dt * 11.0)); shake = maxf(0.0, shake - dt * (14.0 + shake * 4.0))
 	kickv += (-kick * 430.0 - kickv * 27.0) * dt; kick += kickv * dt; punch_t -= dt; cht -= dt; dimh -= dt
 	if dimh <= 0.0: dim = maxf(0.0, dim - dt * 3.4)
 	var c := camf + (Vector2(R.randf_range(-1, 1), R.randf_range(-1, 1)) * shake * 0.6 + kick) * float(P.d.opt.get("shake", 1.0)); cam = c.floor(); post(dt)
@@ -149,7 +149,9 @@ func sim(dt: float) -> void:
 		if grid.has(k): grid[k].append(m)
 		else: grid[k] = [m]
 	turn0 = turn; turn = {}; thick = 0 # one fight at a time: the next pack watches until this one thins
-	for id in mobs: if mobs[id].awake and mobs[id].p.distance_squared_to(me.p) < 100.0: thick += 1
+	for id in mobs:
+		if mobs[id].awake and mobs[id].p.distance_squared_to(me.p) < 100.0: thick += 1
+		if mobs[id].stun > 0.0: mobs[id].stun -= dt
 	for id in mobs.keys(): if mobs.has(id): think(mobs[id], dt, grid)
 	projectiles(dt); telegraphs(dt); aoe(dt); companions(dt); pickups(dt)
 	for id in others: var o: Dictionary = others[id]; o.p = (o.p as Vector2).lerp(o.net, 1.0 - exp(-dt * 12.0)); o.ft += dt; o.atk = maxf(0.0, o.atk - dt)
@@ -331,6 +333,9 @@ func hurt(dmg: float, el: int, from: Vector2, who = null) -> void:
 	if T - burst_t > 0.5: burst_t = T; burst_v = 0.0
 	if burst_v > 0.0: v = clampf(S.maxhp * 0.42 - burst_v, v * 0.2, v) # never dead from one crowded instant you could not have read
 	burst_v += v; me.hp -= v; me.hit = 0.16; combat = 5.0; add_shake(2.0 + 8.0 * v / S.maxhp); blood(me.p, (me.p - from).normalized(), 5, 0); sfx("hurt", -4); say(me.p, D.num(v), Color("ff5040"), 1, -20.0); last_hit = T
+	if v > S.maxhp * 0.10: # that one landed: he is thrown back on his heels and the world stops to look
+		var hv8 := clampf(v / S.maxhp, 0.1, 0.45); var bk := iso(me.p - from).normalized(); if bk == Vector2.ZERO: bk = Vector2.DOWN
+		me.ov += bk * (420.0 + 900.0 * hv8); stop = maxf(stop, 0.03 + 0.10 * hv8); punch((me.p - from).normalized(), 3.0 + 9.0 * hv8); buzz(int(20 + 60 * hv8)); if me.roll <= 0.0 and me.dash.is_empty(): me.p = L.slide(me.p, (me.p - from).normalized() * hv8 * 0.9, 0.28)
 	if S.thorn > 0 and who is Mob and mobs.has(who.id): strike(who, S.thorn / maxf(S.wd, 1.0), 0, me.p, {"nocrit": 1})
 	if S.keys.has("unbroken"): wound += 1; if wound % 5 == 0: cast_at("nova", 3, me.p, me.p, 1.6, 7)
 	if me.hp <= 0.0:
@@ -344,6 +349,7 @@ func strike(m: Mob, mult: float, el: int, from: Vector2, o := {}) -> void:
 		return
 	var full := m.hp >= m.mhp * 0.999; var cr: bool = not o.has("nocrit") and (R.randf() < S.critc or (S.keys.has("firstb") and full)); var v: float = S.wd * mult * (1.0 + (S["e%d" % el] if el > 0 else 0.0) / 100.0) * R.randf_range(0.88, 1.12) * (S.critm if cr else 1.0)
 	if o.has("exec") and m.hp < m.mhp * 0.4: v *= 1.8
+	if m.stun > 0.0: v *= 1.35
 	if cr and S.keys.has("static") and R.randf() < 0.5 and not o.has("proc"): chain(m, 3, 0.5, 4)
 	if cr and full and S.keys.has("firstb"): fx(5, 5, m.p, 74, 37, 0.32, 0, 0.55, 0)
 	if S.keys.has("frenzy") and kill_as >= 10 and not o.has("proc") and R.randf() < 0.3: boom(m.p, 1.3, 0.5, 1, 0.4, {"proc": 1}); fx(3, 1, m.p, 80, 80, 0.4, R.randf(), 1.0, 20)
@@ -390,6 +396,9 @@ func bleed(m: Mob, dv: Vector2, n: int) -> void: var g: String = m.d().gore; blo
 func wound_mob(m: Mob, v: float, from: Vector2, kb: float, st: Dictionary, who: int) -> void: # host only
 	if not mobs.has(m.id): return
 	m.hp -= v; m.awake = true; wake(m)
+	if m.boss >= 0 and m.stun <= 0.0 and m.hp > 0.0: # hit him hard enough for long enough and he goes to one knee
+		m.poise += v * (1.0 if T > m.stunok else 0.35)
+		if m.poise > m.mhp * 0.15 and T > m.stunok and m.setp <= 0.0 and m.chg <= 0.0: m.poise = 0.0; m.stunok = T + 12.0; ev("stun", {"id": m.id, "d": 2.3})
 	if m.boss < 0: m.kb += (m.p - from).normalized() * kb * 7.0 / (1.0 + m.rad * 1.2)
 	if st.slow > 0: m.slow = maxf(m.slow, 2.2)
 	if st.frz > 0: m.frz = maxf(m.frz, st.frz * (0.25 if m.boss >= 0 else 0.6 if m.el != "" else 1.0)); m.slow = maxf(m.slow, 3.0)
@@ -583,7 +592,9 @@ func boss_down(_e: Dictionary) -> void:
 		var g := int((60 + 40 * L.lvl) * pow(1.045, L.lvl) * 0.8); P.d.gold += g; say(me.p, "+%s gold" % D.num(g), Color("f0c860"), 1); drop(P.roll(L.lvl, 3 if R.randf() < 0.10 + 0.01 * L.mods.size() * L.deep else 2, H.cls), L.boss_at)
 		L.objs.append({"k": "deeper", "x": L.boss_at.x - 2.4, "y": L.boss_at.y + 2.4, "n": "gate"}); L.objs.append({"k": "exit", "x": L.boss_at.x + 2.6, "y": L.boss_at.y + 3.0, "n": "gate"}); P.save(); return
 	var main: bool = L.def.boss != 3; if main: H["bd%d_%d" % [L.area, int(H.tier)]] = 1
-	banner.emit("%s falls" % (D.BOSSES[L.def.boss].n as String).get_slice(",", 0), "Take what is yours. The way out is open.", Color("f0c860")); L.objs.append({"k": "exit", "x": L.boss_at.x, "y": L.boss_at.y + 3.0, "n": "gate"}); P.save(); sfx("quest"); if snd: snd.music("hub")
+	var fell := Vector2(_e.x, _e.y); var out_ := L.boss_at + Vector2(0, 3) # the way out opens beside him, not on top of him, and clear of your right thumb
+	for a in 16: var q := fell + Vector2(-1, 1).normalized().rotated((a / 2 + a % 2) * 0.39 * (1 if a % 2 else -1)) * 4.2; if L.clear(q, 0.7): out_ = q; break
+	banner.emit("%s falls" % (D.BOSSES[L.def.boss].n as String).get_slice(",", 0), "Take what is yours. The way out is open.", Color("f0c860")); L.objs.append({"k": "exit", "x": out_.x, "y": out_.y, "n": "gate"}); P.save(); sfx("quest"); if snd: snd.music("hub")
 # ------------------------------------------------------------ packs
 func rules(dt: float) -> void: # what Helgrind asks of you tonight
 	if L.deep == 0 or me.hp <= 0.0: return
@@ -659,10 +670,19 @@ func raise(k: Dictionary, c: Vector2, left := -1) -> void:
 		for u in 14: q = c + Vector2.from_angle(R.randf() * TAU) * R.randf_range(0.2, 1.9 + k.mobs.size() * 0.34); if L.clear(q, 0.4) and not mobs.values().any(func(z): return z.p.distance_to(q) < 0.95): break
 		if not L.clear(q, 0.35): continue
 		var m := spawn(k.mobs[i], q, k.l, lead if i == 0 else ""); m.pack = k; n += 1; m.dir = R.randi() % 8; m.ft = R.randf() * 3.0
-		if i == 0 and lead != "": m.nm = "%s %s" % [D.ENAME[R.randi() % D.ENAME.size()], D.EEPI[R.randi() % D.EEPI.size()]]
+		if i == 0 and lead != "": m.nm = named()
 		elif k.elite: m.mhp *= 1.45; m.hp = m.mhp; m.dm *= 1.15; m.set_meta("guard", lead)
 	k["n"] = n
 	if n == 0: k.t = 60.0; k.up = false
+var nbag: Array = []; var ebag: Array = []
+func mix_(l: Array) -> Array:
+	var o := l.duplicate()
+	for i in range(o.size() - 1, 0, -1): var j := R.randi() % (i + 1); var x = o[i]; o[i] = o[j]; o[j] = x
+	return o
+func named() -> String: # every champion his own name until the bag is empty
+	if nbag.is_empty(): nbag = mix_(D.ENAME)
+	if ebag.is_empty(): ebag = mix_(D.EEPI)
+	return "%s %s" % [nbag.pop_back(), ebag.pop_back()]
 func spawn(t: int, p: Vector2, l: int, el := "", boss := -1) -> Mob:
 	var m := Mob.new(); m.id = nid; nid += 1; m.t = t; m.boss = boss; m.p = p; m.net = p; m.home = p; m.l = l; m.el = el; var d := m.d(); m.mhp = D.hp_at(l) * d.hp * scale_hp() * (1.0 if el == "" else 5.0) * R.randf_range(0.9, 1.1); m.hp = m.mhp; m.dm = D.dm_at(l) * d.dm * scale_dm() * (1.0 if el == "" else 1.45); m.sp = d.sp * R.randf_range(0.9, 1.1); m.rad = d.rad; m.dir = R.randi() % 8; m.ft = R.randf() * 3; m.cd = R.randf_range(0.2, 1.2); m.born = T
 	if boss >= 0: m.mhp *= 1.0 + maxf(0.0, l - 10.0) * 0.065; m.hp = m.mhp # a king should take a while
@@ -852,6 +872,13 @@ func boss_think(m: Mob, dt: float, tp: Vector2, bd: float, tid: int) -> void:
 	if bd > 24.0 and L.kind == "dun": m.hp = minf(m.mhp, m.hp + m.mhp * 0.05 * dt)
 	var rage := m.hp < m.mhp * 0.5
 	if rage and not m.rg: m.rg = true; m.pt = 1.5; m.an = "w"; m.chg = 0.0; ev("rage", {"b": m.boss, "x": m.p.x, "y": m.p.y, "el": int(d.el)}); return
+	if m.stun > 0.0: m.mv = false; m.an = "w"; return
+	m.poise = maxf(0.0, m.poise - m.mhp * 0.006 * dt)
+	if m.setp > 0.0: # arms up, wide open, while the room does the killing
+		m.setp -= dt; m.mv = false; m.an = "a"; m.fired = true; m.ft = minf(m.ft, 0.36) if m.setp > 0.2 else m.ft; m.dir = dirof(tp - m.p)
+		if m.setp <= 0.0: m.an = "w"; m.ft = 0.0; m.pt = 1.2
+		return
+	if m.ph < 2 and m.hp < m.mhp * (0.72 if m.ph == 0 else 0.30) and m.chg <= 0.0: m.ph += 1; m.setp = 3.4; m.an = "a"; m.ft = 0.0; m.fired = true; ev("set", {"b": m.boss, "x": m.p.x, "y": m.p.y}); setpiece(m, tp); return
 	if m.chg > 0.0:
 		m.chg -= dt; m.p = L.slide(m.p, m.cv * dt, 0.45); m.mv = true; m.fx -= dt
 		if m.fx <= 0: m.fx = 0.09; tele(m.p, 1.5, 0.05, m.dm * 0.9, d.el)
@@ -866,6 +893,30 @@ func boss_think(m: Mob, dt: float, tp: Vector2, bd: float, tid: int) -> void:
 	if bd - 0.3 < 2.4 and m.cd <= 0.0: m.cd = 1.5; m.pat = -1; m.an = "a"; m.ft = 0.0; m.fired = false; m.dir = dirof(tp - m.p); return
 	if bd > (1.8 if d.r < 5 else 5.0): var v := steer(m, tp); m.p = L.slide(m.p, v * d.sp * (1.35 if rage else 1.0) * (0.6 if m.slow > 0 else 1.0) * dt, 0.45); m.dir = dirof(v); m.mv = true
 	else: m.mv = false; m.dir = dirof(tp - m.p)
+func setpiece(m: Mob, tp: Vector2) -> void: # each lord owns one trick of the room itself. every one of them can be walked out of
+	var c: Vector2 = L.boss_at if L.kind == "dun" and L.boss_at.distance_to(m.p) < 7.0 else m.p; var el: int = m.d().el; var dm := m.dm * 1.15; var a0 := R.randf() * TAU
+	var put := func(q: Vector2, r: float, wait: float, d: float) -> void: if L.clear(q, 0.15): later.append([wait, func(): if mobs.has(m.id): tele(q, r, d, dm, el)])
+	match m.boss:
+		0: # the tide: rows of water across the hall, each with one dry gap, and the gap walks
+			var f := Vector2.from_angle(roundf(a0 / (PI / 2)) * PI / 2); var s := f.orthogonal(); var g := R.randi_range(-1, 1)
+			for i in 8:
+				for j in range(-3, 4): if j != g: put.call(c + f * (i - 3.5) * 2.2 + s * j * 2.3, 1.22, 0.25 + i * 0.36, 1.15)
+				if i % 2: g = clampi(g + (1 if R.randf() < 0.5 else -1), -2, 2)
+		1: # the brood closes in from the walls, but one lane stays open
+			for i in 4:
+				var rr := 7.6 - i * 1.9; var n := roundi(rr * 2.5)
+				for k in n: var a := k * TAU / n; if absf(angle_difference(a, a0 + i * 0.30)) > 0.50: put.call(c + Vector2.from_angle(a) * rr, 1.05, 0.25 + i * 0.62, 1.15)
+		2: # the breath of winter sweeps the hall like a scythe: run with it
+			for i in 13:
+				var v := Vector2.from_angle((tp - m.p).angle() + 0.75 + i * 0.36)
+				for k in 4: put.call(m.p + v * (1.7 + k * 1.75), 0.98, 0.2 + i * 0.22, 1.0)
+		3: # every second stone is a grave. then every other
+			for w in 2: for x in range(-3, 4): for y in range(-3, 4): if posmod(x + y, 2) == w: put.call(c + Vector2(x, y) * 2.1, 1.02, 0.2 + w * 1.25, 1.25)
+		_: # the floor burns, all but three places
+			for w in 2:
+				var safe: Array = []; for k in 3: safe.append((tp if k == 0 else c) + Vector2.from_angle(a0 + w * 1.4 + k * 2.1) * (2.6 if k == 0 else 4.4))
+				for q in safe: later.append([0.15 + w * 1.7, func(): ev("fx", {"k": 8, "el": 7, "x": q.x, "y": q.y, "w": 200, "h": 100, "d": 1.9})])
+				for x in range(-4, 5): for y in range(-4, 5): var q := c + Vector2(x, y) * 1.95; if not safe.any(func(z): return z.distance_to(q) < 2.05): put.call(q, 1.12, 0.15 + w * 1.7, 1.6)
 func pattern(m: Mob, tp: Vector2, tid: int, rage: bool) -> void:
 	var el: int = m.d().el
 	if m.pat == -1: melee(m, tid, 3.0, 1.0); m.pat = R.randi() % 6; add_shake(2); return
@@ -949,6 +1000,11 @@ func apply(k: String, e: Dictionary) -> void:
 		"rage": # half dead, and only now awake
 			var rp := Vector2(e.x, e.y); slowmo = maxf(slowmo, 0.38); sfx("roar", 0.0); sfx("b%da" % int(e.b), 2.0, rp, 0.86); add_shake(10); ring(rp, 380, 9.0); dark(0.7, 0.25); fx(4, int(e.el), rp, 130, 300, 0.9, 0, 1.3, 0); fx(2, int(e.el), rp, 420, 210, 0.7, 0, 1.2, 0); sparks(rp, int(e.el), 40, 6.0, 40); buzz(60)
 			if me.p.distance_to(rp) < 3.4 and me.hp > 0 and me.dash.is_empty(): me.p = L.slide(me.p, (me.p - rp).normalized() * 1.6, 0.28)
+		"stun":
+			if not mobs.has(int(e.id)): return
+			var sm: Mob = mobs[int(e.id)]; sm.stun = e.d; sm.an = "w"; sm.ft = 0.0; sm.mv = false; stop = maxf(stop, 0.07); slowmo = maxf(slowmo, 0.22); add_shake(8); sfx("bigkill", -3.0, sm.p); sfx("b%da" % sm.boss, -4.0, sm.p, 1.12); dust(sm.p, 16); ring(sm.p, 240, 5.0); sparks(sm.p, 7, 26, 5.0, sm.d().h * 0.5); buzz(50); say(sm.p, "Staggered", Color("ffd860"), 1, sm.d().h + 20.0)
+		"set": # the ground itself joins in
+			banner.emit(D.BSET[int(e.b)][0], D.BSET[int(e.b)][1], D.ECOL[int(D.BOSSES[int(e.b)].el)].lightened(0.35)); sfx("roar", -1.0); sfx("b%da" % int(e.b), 0.0, Vector2(e.x, e.y), 0.9); add_shake(7); dark(0.45, 0.2); ring(Vector2(e.x, e.y), 300, 6.0); buzz(40)
 		"boss": var b: Dictionary = D.BOSSES[int(e.b)]; banner.emit(b.n, b.say, Color("e04a30")); sfx("roar"); add_shake(9); if snd: snd.music("boss")
 func tele(p: Vector2, r: float, d: float, v: float, el: int) -> void: ev("tele", {"x": p.x, "y": p.y, "r": r, "d": d, "v": v, "el": el})
 func fire(p: Vector2, v: Vector2, dm: float, el: int, s: String) -> void: ev("fire", {"x": p.x, "y": p.y, "vx": v.x, "vy": v.y, "v": dm, "el": el, "s": s})
@@ -1401,6 +1457,7 @@ func hero_frame(sh: String, w: String, an: String, dir: int, ft: float, adur: fl
 	return "%s_i%d_%d" % [sh, dir, int(ft * 5.0) % 6]
 func mob_frame(m: Mob) -> String:
 	if m.stg > 0.0 and m.boss < 0 and (m.an != "a" or m.fired): return "%s_d%d_%d" % [m.key(), m.dir, 1 if m.stg > 0.05 else 0] # it rocks back
+	if m.boss >= 0 and m.stun > 0.0: return "%s_d%d_%d" % [m.key(), 1 if m.dir in [0, 1, 2, 3] else 7, mini(2, int(minf((2.3 - m.stun) * 12.0, m.stun * 7.0)))]
 	if m.an == "a": return "%s_a%d_%d" % [m.key(), m.dir, clampi(int(m.ft / (0.95 if m.boss >= 0 or m.t == 4 else 0.62) * (12.0 if m.boss >= 0 else 10.0)), 0, 11 if m.boss >= 0 else 9)]
 	var sp: float = m.d().sp; return "%s_w%d_%d" % [m.key(), m.dir, int(m.ft * (5.2 + sp * 3.1)) % 10] if m.mv else "%s_i%d_%d" % [m.key(), m.dir, int(m.ft * 5.0 + m.id * 1.7) % 6]
 func on(s: Vector2, mx := 130.0, my := 170.0) -> bool: return s.x > -mx and s.y > -40 and s.x < vs.x + mx and s.y < vs.y + my
@@ -1472,6 +1529,7 @@ func draw_main() -> void:
 				if L.area < 2 and (e[2] as String).begins_with("bram"): m = Color(0.62, 0.57, 0.52) # dead briars, not bones
 				elif L.area < 2 and (e[2] as String).begins_with("fern"): m = Color(0.60, 0.70, 0.40) if L.area == 0 else Color(0.86, 0.50, 0.26) # bracken, green on the moor and rust in the wood
 				if e[4].y > hs.y + 4 and a[1].size.y > 50: var bx := Rect2(e[4].x - a[2], e[4].y - a[3], a[1].size.x, a[1].size.y); if bx.grow(-6).intersects(Rect2(hs.x - 12, hs.y - 52, 24, 50)): m.a = 0.38
+				if L.area == 3 and (e[2] as String).begins_with("char"): m = Color(m.r * 0.56, m.g * 0.50, m.b * 0.52, m.a) # burnt wood is black
 				spr(ci, e[2], q, m)
 			1:
 				var o: Dictionary = e[2]; var n: String = o.n
@@ -1487,7 +1545,7 @@ func draw_main() -> void:
 				elif m.slow > 0.0: c = md(3, 0.5)
 				elif m.el != "": c = md(8, D.ELITE[m.el][1])
 				elif m.has_meta("guard"): c = Color(1.06, 1.06, 1.06).lerp(D.ECOL[D.ELITE[m.get_meta("guard")][1]], 0.11); c.a = 1.0
-				elif m.boss < 0: var hv := float((m.id * 7919) % 97) / 97.0; var hw := float((m.id * 104729) % 89) / 89.0; c = Color(L.def.tint).lerp(Color.WHITE, 0.74) * FAM[m.t]; var sn_ := 0.82 if L.area == 2 and L.kind == "over" else 1.0; c = Color(sn_ * c.r * (0.86 + 0.26 * hv), sn_ * c.g * (0.88 + 0.20 * hv + 0.04 * hw), sn_ * c.b * (0.84 + 0.24 * hw)); c.a = 1.0 # no two alike
+				elif m.boss < 0: var hv := float((m.id * 7919) % 97) / 97.0; var hw := float((m.id * 104729) % 89) / 89.0; c = Color(L.def.tint).lerp(Color.WHITE, 0.74) * FAM[m.t]; var sn_ := 0.82 if L.area == 2 and L.kind == "over" else 1.0; var f3 := Color(1.10, 1.20, 1.42) if L.area == 3 else Color.WHITE; c = Color(c.r * f3.r, c.g * f3.g, c.b * f3.b); c = Color(sn_ * c.r * (0.86 + 0.26 * hv), sn_ * c.g * (0.88 + 0.20 * hv + 0.04 * hw), sn_ * c.b * (0.84 + 0.24 * hw)); c.a = 1.0 # no two alike
 				else: var bk: float = 1.36 if L.kind == "dun" else 1.2; c = Color(bk, bk, bk); if m.hp < m.mhp * 0.5: c = c.lerp(D.ECOL[m.d().el] * 1.5, 0.20 + 0.12 * sin(T * 7.0)); c.a = 1.0
 				if press > 0.02 and m.boss < 0 and c.a <= 1.04: # in a crowd the one about to hit you stands out, and the ones waiting do not
 					var dim: float = 1.10 if m.an == "a" else 0.80 if (m.p as Vector2).distance_squared_to(me.p) > 5.8 else 0.92; dim = lerpf(1.0, dim, press); c = Color(c.r * dim, c.g * dim, c.b * dim, c.a)
@@ -1517,7 +1575,7 @@ func draw_main() -> void:
 					gc.a = clampf((9.0 - g.t) / 2.0, 0, 1); spr(ci, "%s_%d" % [g.k, int(g.r) % 4], u - Vector2(0, 3), gc)
 			6:
 				var r: Dictionary = e[2]; var a = A.get(r.k); if a == null: continue
-				var h: float = minf(r.t / 0.07, 1.0) * clampf((1.0 - r.t) / 0.25, 0, 1); var sz: Vector2 = a[1].size; var vh := floorf(minf(a[3], sz.y) * h); ci.draw_texture_rect_region(a[0], Rect2(q.x - a[2], q.y - vh, sz.x, vh + 0.0), Rect2(a[1].position, Vector2(sz.x, vh)))
+				var h: float = minf(r.t / 0.07, 1.0) * clampf((1.0 - r.t) / 0.25, 0, 1); var sz: Vector2 = a[1].size; var vh := floorf(minf(a[3], sz.y) * h); ci.draw_texture_rect_region(a[0], Rect2(q.x - a[2], q.y - vh, sz.x, vh + 0.0), Rect2(a[1].position, Vector2(sz.x, vh)), Color(0.80, 1.25, 2.3) if (r.k as String).begins_with("ice") and L.area == 3 else Color(1.0, 1.08, 1.25) if (r.k as String).begins_with("ice") else Color.WHITE)
 			7:
 				var o: Dictionary = e[2]
 				if o.g: spr(ci, "goldpile", q - Vector2(0, o.get("z", 0.0) - 2))
