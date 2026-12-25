@@ -700,14 +700,21 @@ func s_party() -> void:
 	var r := frame_("Party"); if close_btn(r): open(""); return
 	var o := r.position + Vector2(34, 66); var n: int = w.party(); im("flag", o + Vector2(44, 70), 1.2); para(o + Vector2(110, 4), "Up to four fight together. The dead grow with you: each friend adds 80% enemy life and 16% enemy damage. Each friend also adds 35% magic find for everyone, and everyone finds their own loot.", 13, INK, r.size.x - 250)
 	for i in 4:
-		var q := Rect2(o + Vector2(i * ((r.size.x - 68) / 4), 150), Vector2((r.size.x - 84) / 4, 120)); nine("slotg" if i < n else "slot", q, 6)
+		var q := Rect2(o + Vector2(i * ((r.size.x - 68) / 4), 120), Vector2((r.size.x - 84) / 4, 120)); nine("slotg" if i < n else "slot", q, 6)
 		if i < n: var c: Dictionary = {"n": w.H.n, "l": w.H.l, "w": w.S.w} if i == 0 else w.net.mates.values()[i - 1]; bust("D%s_0" % c.w, Rect2(q.position + Vector2(q.size.x / 2 - 52, 8), Vector2(104, 88))); tx(q.position + Vector2(q.size.x / 2, 110), "%s,  level %d" % [c.n, int(c.l)], 12.5, INK, 1, fs, q.size.x - 10)
 		else: tx(q.get_center(), "Empty", 13, DIM, 1, fs)
-	tx(o + Vector2(0, 288), m.party_say, 12.5, GOLD, 0, null, r.size.x - 80)
-	if n == 1:
-		if btn(Rect2(o + Vector2(0, 294), Vector2(300, 42)), "Invite Game Center friends", m.gc_ok(), "btng"):
-			m.party_invite()
-	else: if btn(Rect2(o + Vector2(0, 294), Vector2(220, 42)), "Leave party", true, "btnr"): m.party_leave()
+	para(o + Vector2(0, 312), m.party_say, 12.5, GOLD, r.size.x - 90)
+	if n == 1: if btn(Rect2(o + Vector2(0, 256), Vector2(236, 38)), "Invite friends", m.gc_ok(), "btng"): m.party_invite()
+	if n > 1: if btn(Rect2(o + Vector2(0, 256), Vector2(236, 38)), "Leave party", true, "btnr"): m.party_leave(); m.meeting = false
+	if n > 3: return
+	var kx := o.x + 256; tx(Vector2(kx, o.y + 270), "or everyone" if n == 1 else "room for", 11, DIM); tx(Vector2(kx, o.y + 284), "types the same" if n == 1 else "one more", 11, DIM)
+	for i in 4: # four wheels, one tap each
+		var k := Rect2(kx + 92 + i * 46, o.y + 254, 42, 42); nine("slotg", k, 6); tx(Vector2(k.get_center().x, k.get_center().y + 8), str(pcode[i]), 22, INK, 1, fb)
+		if tap(k) and not m.meeting: pcode[i] = (pcode[i] + 1) % 10; w.sfx("tick", -6)
+	if btn(Rect2(kx + 286, o.y + 256, minf(150.0, r.end.x - 34 - kx - 286), 38), "Stop" if m.meeting else "Meet", m.gc_ok(), "btnr" if m.meeting else "btng"):
+		if m.meeting: m.party_unmeet()
+		else: m.party_meet(pcode[0] * 1000 + pcode[1] * 100 + pcode[2] * 10 + pcode[3])
+var pcode := [0, 0, 0, 0]
 # ------------------------------------------------------------ the tree
 func s_tree() -> void:
 	var H: Dictionary = w.H; var r := frame_("Abilities"); if close_btn(r): open(""); return

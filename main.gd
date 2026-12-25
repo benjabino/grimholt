@@ -16,9 +16,12 @@ func fit() -> void:
 func _process(dt: float) -> void:
 	view.position = -((w.camf - w.camf.floor()) * w.Z).round() if w.L else Vector2.ZERO; view.visible = w.L != null
 	save_t += dt; if save_t > 25.0 and w.L and w.H.size(): save_t = 0.0; P.save()
+	var sy := OS.get_environment("GH_GC_SAY")
+	if sy != "":
+		var js = JSON.parse_string(sy); if js is Dictionary and int(js.get("n", 0)) != last_say: last_say = int(js.n); heard(js)
 	var s := OS.get_environment("GH_GC_PARTY")
 	if s != "":
-		var j = JSON.parse_string(s); if j is Dictionary and int(j.get("n", 0)) != last_party: last_party = int(j.n); join("127.0.0.1", int(j.port), int(j.get("players", 2)))
+		var j = JSON.parse_string(s); if j is Dictionary and int(j.get("n", 0)) != last_party: last_party = int(j.n); meeting = false; join("127.0.0.1", int(j.port), int(j.get("players", 2)))
 func _notification(n: int) -> void: if n in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_WM_GO_BACK_REQUEST, NOTIFICATION_WM_CLOSE_REQUEST, NOTIFICATION_APPLICATION_FOCUS_OUT] and w and w.L: P.save()
 func seat() -> void: # everyone you have made, sat round one fire
 	w.attract = true; w.H = P.blank("warrior", ""); w.H.eq["weapon"] = P.plain("weapon", "s", 1); w.refresh(); var l := Level.new().overworld(0); w.enter(l); w.guests.clear(); w.me.p = l.hub + Vector2(1.4, 1.4); w.camf = World.iso(w.me.p) - w.vs / 2 - Vector2(0, 26); var hs: Array = P.d.heroes; var n := mini(hs.size(), 6)
@@ -71,6 +74,16 @@ func near_open(l: Level, p: Vector2) -> Vector2:
 	return l.start
 # ------------------------------------------------------------ friends
 func gc_ok() -> bool: return GC.here()
+var meeting := false; var last_say := 0
+func party_meet(code: int) -> void: # the same four numbers on both phones, and no invitation in between
+	party_say = "Asking Game Center..."
+	if not await gc.check(): await gc.ask("login"); party_say = "Sign in to Game Center, then try again."; return
+	var r := await gc.ask("meet", {"code": code}); meeting = r.has("shown"); party_say = "Looking for whoever typed %04d. Keep this open on both phones." % code if meeting else "Game Center did not answer. Try again."
+func party_unmeet() -> void: meeting = false; party_say = ""; gc.ask("unmeet")
+func heard(d: Dictionary) -> void: # Game Center said something worth passing on
+	meeting = false
+	if str(d.get("say", "")) == "cancelled": party_say = "No one was invited."
+	else: party_say = "Game Center: %s" % str(d.get("why", "it could not be done.")).left(150)
 func party_invite() -> void:
 	party_say = "Asking Game Center..."
 	if not await gc.check(): await gc.ask("login"); party_say = "Sign in to Game Center, then invite again."; return
@@ -82,7 +95,7 @@ func follow(z: Dictionary) -> void: # the leader has chosen a road
 func start_net() -> void:
 	net = Net.new(); net.w = w; w.net = net
 	net.zone.connect(follow)
-	net.changed.connect(func(): party_say = "%d of you around the fire." % w.party(); if net and net.settled and net.is_host() and net.cur_zone.is_empty() and w.L: placed())
+	net.changed.connect(func(): meeting = false; party_say = "%d of you around the fire." % w.party(); if net and net.settled and net.is_host() and net.cur_zone.is_empty() and w.L: placed())
 	net.lost.connect(func(why): party_say = why; w.feed.emit(why, UI.GOLD); w.net = null; net = null)
 func invite_player(id: int) -> void: # someone you met out there
 	if net == null: start_net(); net.dial_ws(shard.url, code(), true)

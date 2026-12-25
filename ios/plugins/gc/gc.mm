@@ -24,6 +24,7 @@
 @property(nonatomic) BOOL listening;
 @property(nonatomic) BOOL invited; // this phone tapped someone else's invitation
 @property(nonatomic) BOOL started;
+@property(nonatomic) BOOL seeking; // two people typed the same four numbers
 @property(nonatomic) NSInteger party;
 @property(nonatomic, strong) GKMatch *match;
 @property(nonatomic, strong) NSMutableData *early; // arrived before the game opened the door
@@ -89,6 +90,17 @@
 	setenv("GH_GC_PARTY", s.UTF8String, 1);
 }
 
+// anything Game Center has to say to the player, in its own words
+- (void)say:(NSString *)what error:(NSError *)e {
+	static NSInteger k = 0;
+	k += 1;
+	NSMutableDictionary *m = [@{@"n" : @(k), @"say" : what} mutableCopy];
+	if (e) m[@"why"] = [NSString stringWithFormat:@"%@ (%@ %ld)", e.localizedDescription ?: @"", [e.domain stringByReplacingOccurrencesOfString:@"ErrorDomain" withString:@""], (long)e.code];
+	NSData *j = [NSJSONSerialization dataWithJSONObject:m options:0 error:nil];
+	if (j == nil) return;
+	setenv("GH_GC_SAY", [[NSString alloc] initWithData:j encoding:NSUTF8StringEncoding].UTF8String, 1);
+}
+
 - (void)showMaker:(GKMatchmakerViewController *)vc {
 	if (vc == nil) return;
 	vc.matchmakerDelegate = self;
@@ -104,7 +116,7 @@
 	r.inviteMessage = @"There is a seat at the fire. Come and fight beside me in Grimholt.";
 	GKMatchmakerViewController *vc = [[GKMatchmakerViewController alloc] initWithMatchRequest:r];
 	if (vc == nil) return NO;
-	if (@available(iOS 14.0, *)) vc.matchmakingMode = GKMatchmakingModeInviteOnly; // friends only, never strangers
+	r.playerGroup = 1000000 + arc4random_uniform(900000000); // a room of its own every time: only the invited can be in it, never a stranger
 	self.invited = NO;
 	if (self.match && self.started) { // the party is on the road already: this fills the empty seats
 		if (self.match.players.count >= 3) return NO;
@@ -129,14 +141,61 @@
 
 - (void)matchmakerViewControllerWasCancelled:(GKMatchmakerViewController *)vc {
 	[vc dismissViewControllerAnimated:YES completion:nil];
+	[self say:@"cancelled" error:nil];
 }
 
 - (void)matchmakerViewController:(GKMatchmakerViewController *)vc didFailWithError:(NSError *)error {
 	[vc dismissViewControllerAnimated:YES completion:nil];
+	[self say:@"failed" error:error];
+}
+
+// no invitation at all: everyone who types the same four numbers is put in the same room
+- (void)meet:(NSInteger)code {
+	[GKMatchmaker.sharedMatchmaker cancel];
+	GKMatchRequest *r = [GKMatchRequest new];
+	r.minPlayers = 2;
+	r.maxPlayers = 4;
+	r.defaultNumberOfPlayers = 2;
+	r.playerGroup = 420000 + (NSUInteger)code;
+	self.invited = NO;
+	self.seeking = YES;
+	NSInteger mine = ++self.beat;
+	void (^done)(NSError *) = ^(NSError *e) {
+		dispatch_async(dispatch_get_main_queue(), ^{
+			if (!self.seeking || mine != self.beat) return;
+			self.seeking = NO;
+			[self say:@"failed" error:e];
+		});
+	};
+	if (self.match && self.started) { // room for one more
+		[GKMatchmaker.sharedMatchmaker addPlayersToMatch:self.match matchRequest:r completionHandler:^(NSError *e) {
+			if (e) done(e);
+			else dispatch_async(dispatch_get_main_queue(), ^{ if (mine == self.beat) self.seeking = NO; });
+		}];
+		return;
+	}
+	[GKMatchmaker.sharedMatchmaker findMatchForRequest:r withCompletionHandler:^(GKMatch *m, NSError *e) {
+		if (e || m == nil) { done(e); return; }
+		dispatch_async(dispatch_get_main_queue(), ^{
+			if (!self.seeking) { [m disconnect]; return; }
+			self.seeking = NO;
+			[self take:m];
+		});
+	}];
+}
+
+- (void)stopMeeting {
+	if (!self.seeking) return;
+	self.seeking = NO;
+	[GKMatchmaker.sharedMatchmaker cancel];
 }
 
 - (void)matchmakerViewController:(GKMatchmakerViewController *)vc didFindMatch:(GKMatch *)match {
 	[vc dismissViewControllerAnimated:YES completion:nil];
+	[self take:match];
+}
+
+- (void)take:(GKMatch *)match {
 	if (self.match == match && self.started) return; // someone took an empty seat; the road goes on
 	[self closeDoor];
 	if (self.match && self.match != match) {
@@ -370,6 +429,12 @@
 		[self answer:n with:@{@"error" : @"out"}];
 	} else if ([op isEqualToString:@"party"]) {
 		[self answer:n with:[self party_open] ? @{@"shown" : @YES} : @{@"error" : @"no"}];
+	} else if ([op isEqualToString:@"meet"]) {
+		[self meet:[q[@"code"] integerValue]];
+		[self answer:n with:@{@"shown" : @YES}];
+	} else if ([op isEqualToString:@"unmeet"]) {
+		[self stopMeeting];
+		[self answer:n with:@{@"shown" : @YES}];
 	} else {
 		[self answer:n with:@{@"error" : @"op"}];
 	}
