@@ -35,6 +35,7 @@ func _process(dt: float) -> void:
 		"ny": nextb_()
 		"pk": peek_()
 		"wild": wild_test()
+		"old": old_test()
 		"pq": party_test()
 		"work": work_test()
 		"rune": rune_test()
@@ -230,6 +231,7 @@ func brain() -> void:
 	w.refresh(); if w.me.hp <= 0: w.stick = Vector2.ZERO; return
 	if w.me.hp < w.S.maxhp * 0.45: w.drink()
 	if w.fury >= 1.0 and w.mobs.size() > 3: w.unleash()
+	for z in w.zones: if z.has("foe") and z.p.distance_to(w.me.p) < z.r + 0.15: w.stick = World.iso((w.me.p - z.p).normalized() + Vector2(0.01, 0)).normalized(); break # nobody stands in a fire
 	for e in w.teles: if e.p.distance_to(w.me.p) < e.r + 0.3 and e.dur - e.t < 0.35 and e.v > 0: w.stick = World.iso((w.me.p - e.p).normalized() + Vector2(0.01, 0)).normalized(); w.roll(); break
 	if not H.tasks.has(str(a)): H.tasks[str(a)] = {}
 	var tk: Dictionary = H.tasks[str(a)]; var act := 0; for k in tk: if tk[k] < D.TASKS[a][int(k)][2]: act += 1
@@ -436,7 +438,7 @@ func happ_test() -> void: # every kind of trouble can be found, started, won, an
 			var o: Dictionary = os[0]; var p := Vector2(o.x, o.y); w.jump_to(m.near_open(w.L, p + Vector2(0.9, 0.9))); w.robot = true; w.auto_on = true; var s0 := 0; for q in P.d.cur_: s0 += int(q)
 			var paid := [false]; var why_ := [""]; var hear_ := func(x, y_, _z) -> void: if x in ["You held", "It is done"]: paid[0] = true; why_[0] = y_
 			w.banner.connect(hear_); await get_tree().create_timer(0.35).timeout
-			if kd != 3 and (w.near == null or w.near.k != "ev"): bad += 1; print("HAPP BAD no button for ", D.HAPPEN[kd][0], " near ", w.near)
+			if kd != 3 and (w.near == null or w.near.k != "ev"): bad += 1; print("HAPP BAD no button for ", D.HAPPEN[kd][0], " near ", w.near, " me ", w.me.p, " it ", p, " paused ", w.paused, " hp ", w.me.hp, " scr ", ui.scr, " happ ", w.happ, " quest ", w.quest())
 			if kd != 3: ui.use()
 			else: for c in w.L.packs: if c.has("siege"): print("HAPP siege at ", Vector2(c.x, c.y).round(), " me ", w.me.p.round(), " n ", c.get("n", -1), " up ", c.get("up", false), " paid ", c.has("paid"))
 			var t0: float = w.T; var snap_ := false; var kk_ := 0
@@ -552,12 +554,12 @@ func dress() -> void: # everyone, in everything
 		for r in 4: for t in 4:
 			var q := c + Vector2(t - r, t + r) * 0.5 * 1.35 + Vector2(-1.4, -1.4) - Vector2(1.0, 1.0) * 0.4 + Vector2(0, 0); var pp := c + Vector2((t - 1.5) * 2.0 / 2.0 + (r - 1.5) * 1.5, -(t - 1.5) * 2.0 / 2.0 + (r - 1.5) * 1.5)
 			w.guests.append({"p": pp, "w": ws[r][pg % 2], "dir": [1, 5, 7][pg], "an": ["i", "a", "w"][pg], "on": true, "lk": [t, 0, t, 0, t, 0, -1, -1, -1, -1]})
-		w.me.p = c + Vector2(-60, 0) if false else w.me.p; await get_tree().create_timer(0.35).timeout; await shot("dress%d" % pg)
+		w.me.p = c + Vector2(-60, 0) if false else w.me.p; await get_tree().create_timer(0.35).timeout; ui.bans.clear(); ui.queue_redraw(); await get_tree().process_frame; await shot("dress%d" % pg)
 	w.guests.clear()
 	for t in 12: w.guests.append({"p": c + Vector2(((t % 6) - 2.5) * 1.5 + (t / 6) * 2.4 - 1.2, -((t % 6) - 2.5) * 1.5 + (t / 6) * 2.4 - 1.2), "w": ["s", "t", "d", "b", "a", "x"][t % 6], "dir": 1, "an": "i", "on": true, "lk": [3 - (t / 6), (t * 5) % 12, 3 - (t / 6), (t * 5) % 12, 3, 0, t, t, t, -1]})
-	await get_tree().create_timer(0.35).timeout; await shot("dress_gods"); w.guests.clear()
+	await get_tree().create_timer(0.35).timeout; ui.bans.clear(); ui.queue_redraw(); await get_tree().process_frame; await shot("dress_gods"); w.guests.clear()
 	for k in ["weapon", "helm", "armor"]: w.H.eq[k] = P.roll(40, 3, "warrior", k, "s" if k == "weapon" else ""); w.H.eq[k]["gb"] = {"g": 3, "v": 10, "p": 0}
-	w.refresh(); await get_tree().create_timer(2.2).timeout; await shot("dress_heir"); ui.open("bag"); await get_tree().create_timer(0.3).timeout; await shot("dress_bag"); get_tree().quit()
+	w.refresh(); await get_tree().create_timer(2.2).timeout; ui.bans.clear(); ui.queue_redraw(); await get_tree().process_frame; await shot("dress_heir"); ui.open("bag"); await get_tree().create_timer(0.3).timeout; await shot("dress_bag"); get_tree().quit()
 func next_() -> void: # the giants, the spider queen, and hands that mean it
 	set_process(false); P.create("sorcerer", "Ylva"); m.start_game(); w.H.open = 4; w.H.found = 9; w.robot = true
 	for a in 4:
@@ -740,3 +742,15 @@ func party_test() -> void: # one road for all of you, and whoever leads chooses 
 	await wait.call(1.5); if ho: w.jump_to(w.others.values()[0].p + Vector2(0.5, 0.5))
 	for i in 5: await wait.call(1.0); w.me.hp = w.S.maxhp
 	tell.call("fighting, mobs %d kills %d" % [w.mobs.size(), w.kills]); await wait.call(1.0); print("PQ END ", who); get_tree().quit()
+
+func old_test() -> void: # the people already playing keep everything
+	set_process(false); var of := FileAccess.open("user://grimholt.json", FileAccess.WRITE); of.store_string(FileAccess.get_file_as_string("/tmp/oldsave.json")); of.close(); P.boot(); print("OLD heroes ", P.d.heroes.size(), " gold ", P.d.gold, " blood ", P.d.cur_)
+	for i in P.d.heroes.size():
+		P.d.cur = i; m.start_game(); await get_tree().create_timer(1.0).timeout; var H: Dictionary = w.H
+		print("OLD ", H.n, " level ", H.l, " in ", w.L.def.n, " quest ", w.quest().slice(0, 3), " at ", w.qat().round() if w.qat() != Vector2.INF else "elsewhere", " open ", H.open, " life ", int(w.S.maxhp), " worn ", H.eq.values().filter(func(q): return q.size() > 0).size(), " bag ", H.bag.size())
+		for s in ["bag", "tree", "tasks", "shop", "gamble", "stash", "map", "party", "menu", "filter", "carve", "work", "bonds"]:
+			if s == "carve" and not ui.has_method("s_carve"): continue
+			ui.open(s); if s == "bag" and H.bag.size(): ui.sel = H.bag[0]; ui.sel_from = "bag"
+			ui.queue_redraw(); await get_tree().process_frame; await get_tree().process_frame
+		ui.open(""); w.robot = true; await get_tree().create_timer(1.5).timeout
+	print("OLD END"); get_tree().quit()

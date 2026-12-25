@@ -155,8 +155,8 @@ const MOB := [
 	{"n": "Ratatosk", "hp": 6.5, "dm": 0.0, "sp": 4.3, "r": 0.0, "st": "f", "rate": 9.0, "fr": [6, 6, 4], "gore": "b", "rad": 0.42, "h": 40}]
 const BOSSES := [
 	{"n": "Halvard, the Drowned Jarl", "hp": 37.5, "dm": 1.30, "sp": 1.85, "r": 2.4, "rad": 1.0, "h": 126, "gore": "b", "el": 6, "say": "The tide took my hall. It will take you too."},
-	{"n": "Grimulda, Mother of Broods", "hp": 50.0, "dm": 1.77, "sp": 2.3, "r": 2.6, "rad": 1.3, "h": 92, "gore": "v", "el": 6, "say": "The eggs above you stir."},
-	{"n": "Thrymgar, Who Holds the Winter", "hp": 60.0, "dm": 2.14, "sp": 1.7, "r": 2.8, "rad": 1.1, "h": 118, "gore": "b", "el": 3, "say": "Small. Warm. Not for long."},
+	{"n": "Grimulda, Mother of Broods", "hp": 46.0, "dm": 1.66, "sp": 2.3, "r": 2.6, "rad": 1.3, "h": 92, "gore": "v", "el": 6, "say": "The eggs above you stir."},
+	{"n": "Thrymgar, Who Holds the Winter", "hp": 53.0, "dm": 1.96, "sp": 1.7, "r": 2.8, "rad": 1.1, "h": 118, "gore": "b", "el": 3, "say": "Small. Warm. Not for long."},
 	{"n": "Hel's Regent", "hp": 75.0, "dm": 2.14, "sp": 1.7, "r": 7.0, "rad": 0.9, "h": 104, "gore": "o", "el": 5, "say": "You are early. The dead do not mind."},
 	{"n": "Surtr's Last Son", "hp": 77.5, "dm": 2.05, "sp": 2.0, "r": 3.1, "rad": 1.35, "h": 154, "gore": "b", "el": 2, "say": "Everything you love is kindling."}]
 const RAT := 8
@@ -199,6 +199,7 @@ const QUEST := [
 const QCHAMP := ["Grimnir Gravethief", "Skarde Crowfeeder", "Hrimgerd", "Brand Ashmouth"]
 const GIANT := ["weeper", "larder", "fallen", "kiln"]
 const QMARK := ["gallows", "roost", "prow", "idol"]
+const QUP := [1.0, 1.6, 1.4, 1.3] # the main road alone has to make you strong enough for what is at the end of it
 const QXP := {"talk": 0.12, "reach": 0.45, "event": 0.6, "slay": 0.7, "hollow": 0.6, "boss": 1.0, "go": 0.15, "end": 0.0}
 const MANY := ["draugr", "bone hunters", "dire wolves", "grave shamans", "trolls", "crypt spiders", "barrow wights", "nisse"]
 ## Helgrind, the gate under every camp: the same few halls, never the same rules. [name, what it does]
@@ -222,7 +223,7 @@ static func hp_at(l: int) -> float: return (11.0 * pow(1.162, l - 1) + 4.2 * l) 
 static func dm_at(l: int) -> float: return (6.4 * pow(1.112, l - 1) + 1.7 * l) * lerpf(0.55, 1.0, clampf((l - 1) / 14.0, 0.0, 1.0)) * (1.0 + 0.08 * clampf((l - 19) / 12.0, 0.0, 1.0)) # kind at first
 static func wd_at(l: int) -> float: return 6.2 * pow(1.118, l - 1) + 1.1 * l
 static func xp_at(l: int) -> float: return 7.0 * pow(1.115, l - 1) + 3.0 * l
-static func need(l: int) -> int: return int(xp_at(l) * (4.0 + 9.0 * pow(l, 1.52)) * (lerpf(1.0, 0.95, (l - 5) / 13.0) if l < 18 else lerpf(0.95, 1.06, clampf((l - 18) / 10.0, 0.0, 1.0))))
+static func need(l: int) -> int: return int((1.0 - 0.30 * clampf((l - 10) / 3.0, 0.0, 1.0) * clampf((21 - l) / 3.0, 0.0, 1.0)) * xp_at(l) * (4.0 + 9.0 * pow(l, 1.52)) * (lerpf(1.0, 0.95, (l - 5) / 13.0) if l < 18 else lerpf(0.95, 1.06, clampf((l - 18) / 10.0, 0.0, 1.0))))
 static func wneed(l: int) -> int: return int(24 + 20.0 * pow(l, 1.4))
 static func num(v: float) -> String:
 	if v >= 1e6: return "%.1fm" % (v / 1e6)

@@ -699,7 +699,7 @@ func qstep(kind: String) -> void: # one more step along your own road
 	if kind == "boss": H.open = maxi(int(H.open), mini(a + 2, 4))
 	if kind in ["reach", "slay", "hollow", "event"]: drop(owed(lv + 1, prize(0.02, 0.5) if kind == "slay" else 1), me.p); banner.emit(q[3], q[4], Color("f0c860")); sfx("quest", 1); fx(8, 7, me.p, 240, 120, 1.8, 0, 1.0, 0); fx(4, 7, me.p, 80, 260, 0.9, 0, 1.1, 0)
 	if kind == "go": H.area = int(q[1]); H["q"] = 0; H.open = maxi(int(H.open), int(q[1]) + 1)
-	if P.gain_xp(H, D.need(int(H.l)) * float(D.QXP[kind])) > 0: levelup()
+	if P.gain_xp(H, D.need(int(H.l)) * float(D.QXP[kind]) * float(D.QUP[clampi(a, 0, 3)])) > 0: levelup()
 	if net: net.hi_t = 0.0
 	quest_step.emit(); P.save(); var n := step_of(own_q())
 	if n.size() and n[0] == "boss" and H.has("bd%d_%d" % [int(H.area), int(H.tier)]): qstep("boss") # you have been there already
@@ -1100,9 +1100,9 @@ func think(m: Mob, dt: float, grid: Dictionary) -> void:
 # The further you go, the wilder it gets. One big thing in the air at a time near you, and more often the deeper you are.
 var bigt := 0.0; var packs_off := false
 func puddle(p: Vector2, r: float, wait: float, m: Mob, el: int, d := 4.0) -> void: # a warning, a burst, and then the ground itself
-	tele(p, r, wait, m.dm * 0.8, el); var v := m.dm * 0.30; later.append([wait, func(): mire(p, r, d, v, el)])
+	tele(p, r, wait, m.dm * 0.8, el); var v := m.dm * (0.30 if m.boss < 0 else 0.14); later.append([wait, func(): mire(p, r, d, v, el)])
 func bossrain(q: Vector2, k: int, rage: bool, m: Mob, el: int) -> void:
-	if rage and k % 2 == 0: puddle(q, 1.45, 1.0, m, el, 3.5)
+	if rage and k % 3 == 0: puddle(q, 1.35, 1.0, m, el, 3.0)
 	else: tele(q, 1.55, 1.0, m.dm * 1.2, el)
 func burst(p: Vector2, n: int, sp: float, dm: float, el: int, k: String, gap := -9.0, o := {}) -> void:
 	for i in n: var a := i * TAU / n; if absf(angle_difference(a, gap)) > 0.42: fire(p, Vector2.from_angle(a) * sp, dm, el, k, o)
