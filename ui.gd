@@ -707,12 +707,20 @@ func s_tree() -> void:
 	for b in 3:
 		var tr: Dictionary = D.TREE[H.cls][b]; var x := r.position.x + 28 + b * cw; var c := x + cw / 2; box(Rect2(x + 3, top - 28, cw - 6, bot - top + 28), Color(D.ECOL[tr.el].r, D.ECOL[tr.el].g, D.ECOL[tr.el].b, 0.05)); var ps := PackedVector2Array()
 		for i in 9: ps.append(Vector2(c + (-31 if i % 2 == 0 else 31), top + 26 + i * sp_))
-		for i in 8: var a := ps[i]; var z := ps[i + 1]; if z.y > top and a.y < bot: draw_line(a.clamp(Vector2(0, top), Vector2(V.x, bot)) * u, z.clamp(Vector2(0, top), Vector2(V.x, bot)) * u, D.ECOL[tr.el] if P.rank(H, b, i + 1) > 0 else Color("3a342c"), 3 * u)
+		for i in 8: var a := ps[i]; var z := ps[i + 1]; if z.y > top and a.y < bot: draw_line(a.clamp(Vector2(0, top), Vector2(V.x, bot)) * u, z.clamp(Vector2(0, top), Vector2(V.x, bot)) * u, Color("0b0908"), 6.0 * u); draw_line(a * u, z * u, D.ECOL[tr.el].darkened(0.1) if P.rank(H, b, i + 1) > 0 else Color("4a4238"), 2.6 * u)
 		for i in 9:
 			var q := Rect2(ps[i] - Vector2(23, 23), Vector2(46, 46)); if q.position.y < top - 4 or q.end.y > bot + 6: continue
-			var e: Array = tr.x[i]; var rk := P.rank(H, b, i); var can := P.why_not(H, b, i) == ""; nine("slotg" if rk > 0 or can else "slot", q, 6); im("k_" + (e[1] if e[0] != "p" else "p_" + e[2]), q.get_center(), 0.86, Color.WHITE if rk > 0 else Color(0.86, 0.83, 0.80) if can else Color(0.56, 0.54, 0.53))
-			if node[0] == b and node[1] == i: draw_rect(R4(q.grow(2)), Color("ffe0a0"), false, 1.5 * u)
-			if can: draw_rect(R4(q.grow(0.5)), Color(1, 0.8, 0.3, 0.35 + 0.3 * sin(t * 5)), false, 1.5 * u)
+			var e: Array = tr.x[i]; var rk := P.rank(H, b, i); var can := P.why_not(H, b, i) == ""; var ic: String = "k_" + (e[1] if e[0] != "p" else "p_" + e[2]); var lit_ := Color.WHITE if rk > 0 else Color(0.86, 0.83, 0.80) if can else Color(0.50, 0.48, 0.47); var ec: Color = D.ECOL[tr.el]; var mc := q.get_center()
+			if e[0] == "s": nine("slotg" if rk > 0 or can else "slot", q, 6); im(ic, mc, 0.86, lit_) # what you do is a square, what you are is a coin, what you become is a cut stone
+			elif e[0] == "p":
+				draw_circle(mc * u, 20.5 * u, Color("0b0908")); draw_circle(mc * u, 19.0 * u, Color("5e5548") if rk == 0 else ec.lerp(Color("c8a868"), 0.35)); draw_circle(mc * u, 16.8 * u, Color("14100d")); disc(ic, mc, 15.8, lit_)
+			else:
+				for z2 in 3: var h2: float = [29.0, 26.5, 23.5][z2]; draw_colored_polygon(PackedVector2Array([(mc + Vector2(0, -h2)) * u, (mc + Vector2(h2, 0)) * u, (mc + Vector2(0, h2)) * u, (mc + Vector2(-h2, 0)) * u]), [Color("0b0908"), Color("c89a40") if rk > 0 else Color("7a6440"), Color("14100d")][z2])
+				disc(ic, mc, 15.0, lit_)
+			if node[0] == b and node[1] == i: if e[0] == "s": draw_rect(R4(q.grow(2)), Color("ffe0a0"), false, 1.5 * u)
+			if node[0] == b and node[1] == i and e[0] != "s": draw_arc(mc * u, (23.5 if e[0] == "p" else 31.0) * u, 0, TAU, 48, Color("ffe0a0"), 1.6 * u)
+			if can and e[0] == "s": draw_rect(R4(q.grow(0.5)), Color(1, 0.8, 0.3, 0.35 + 0.3 * sin(t * 5)), false, 1.5 * u)
+			elif can: draw_arc(mc * u, (21.5 if e[0] == "p" else 28.0) * u, 0, TAU, 48, Color(1, 0.8, 0.3, 0.35 + 0.3 * sin(t * 5)), 1.6 * u)
 			if e[0] != "k": tx(q.position + Vector2(44, 46), str(rk), 13, Color("ffe0a0") if rk else DIM, 2, fb)
 			elif rk: tx(q.position + Vector2(43, 45), "+", 14, Color("ffe0a0"), 2, fs)
 			if tap(q): 

@@ -1390,16 +1390,23 @@ func draw_under() -> void:
 	for g in guests: shadow(ci, hero_frame("H" + D.SHEET[g.w], g.w, g.an, g.dir, T + g.p.x, 0.5), iso(g.p) - cam)
 	if me.hp > 0 and not attract: shadow(ci, hero_frame("H" + D.SHEET[S.w], S.w, me.an, me.dir, me.ft, me.adur), iso(me.p) - cam)
 	ci.draw_set_transform_matrix(Transform2D.IDENTITY)
+	for m in mobs.values(): var s := iso(m.p) - cam; if on(s) and m.z < 4.0: foot_pool(ci, s, 9.0 + float(m.rad) * 14.0) # feet that touch the ground
+	if me.hp > 0 and not attract and me.z < 4.0: foot_pool(ci, iso(me.p) - cam, 14.0)
 	for o in others.values(): if o.et > 0.0: o.et -= 0.016
 	for g in gibs: if g.z > 1 and g.k != "arrow": var s := iso(g.p) - cam; oval(ci, s, 3.0, 0.7 * clampf((9.0 - g.t) / 2.0, 0.0, 1.0))
 	for o in loot: var s := iso(o.p) - cam; if on(s): oval(ci, s, 6.0 - clampf(o.get("z", 0.0) * 0.06, 0.0, 3.0), 0.8)
+var ell_ := PackedVector2Array()
+func foot_pool(ci: CanvasItem, c: Vector2, rx: float) -> void: # the dark that gathers under a body
+	if ell_.is_empty(): for k in 14: ell_.append(Vector2.from_angle(k * TAU / 14.0))
+	for k in 3: var r: float = rx * float([1.0, 0.76, 0.50][k]); ci.draw_set_transform(c, 0.0, Vector2(r, r * 0.44)); ci.draw_colored_polygon(ell_, Color(0.01, 0.01, 0.03, 0.20))
+	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 func oval(ci: CanvasItem, c: Vector2, rx: float, a: float) -> void: # a soft little shadow, never a box
 	c = c.round()
 	for j in 4: var k: float = [1.0, 0.82, 0.55, 0.0][j]; if j < 3: ci.draw_rect(Rect2(c.x - roundf(rx * k), c.y - 1.0 - j, roundf(rx * k) * 2.0, 1.0 + j * 2.0 if j else 1.0), Color(0, 0, 0, a * 0.42))
 func pet_frame(c: Dictionary) -> String:
 	if c.k == "wolf": return "M2_a%d_%d" % [c.dir, mini(9, int(c.ft / 0.42 * 10))] if c.an == "a" else "M2_w%d_%d" % [c.dir, int(c.ft * 15) % 10] if c.mv else "M2_i%d_%d" % [c.dir, int(c.ft * 5) % 6]
 	return hero_frame(c.sh, S.w, "a" if c.an == "a" else ("w" if c.mv else "i"), c.dir, c.ft, 0.42)
-const FAM := [Color(1.06, 1.00, 0.92), Color(0.98, 0.99, 0.98), Color(1.04, 0.98, 0.90), Color(0.94, 0.92, 0.95), Color(0.92, 1.02, 0.94), Color(1.06, 0.96, 0.88), Color(0.98, 1.13, 1.12), Color(1.06, 1.0, 0.95)] # each kin has a colour of its own, so you know what is coming
+const FAM := [Color(0.98, 1.00, 1.04), Color(0.98, 0.99, 0.98), Color(1.04, 0.98, 0.90), Color(0.94, 0.92, 0.95), Color(0.92, 1.02, 0.94), Color(1.06, 0.96, 0.88), Color(0.98, 1.13, 1.12), Color(1.06, 1.0, 0.95)] # each kin has a colour of its own, so you know what is coming
 var armt := 1
 func buzz(ms: int) -> void: if OS.has_feature("mobile") and opt("shake") > 0.0: Input.vibrate_handheld(ms)
 func draw_main() -> void:
@@ -1433,6 +1440,7 @@ func draw_main() -> void:
 				var a = A.get(e[2]); if a == null: continue
 				var m := Color.WHITE if e[1] == 0 else tint
 				if L.area < 2 and (e[2] as String).begins_with("bram"): m = Color(0.62, 0.57, 0.52) # dead briars, not bones
+				elif L.area < 2 and (e[2] as String).begins_with("fern"): m = Color(0.60, 0.70, 0.40) if L.area == 0 else Color(0.86, 0.50, 0.26) # bracken, green on the moor and rust in the wood
 				if e[4].y > hs.y + 4 and a[1].size.y > 50: var bx := Rect2(e[4].x - a[2], e[4].y - a[3], a[1].size.x, a[1].size.y); if bx.grow(-6).intersects(Rect2(hs.x - 12, hs.y - 52, 24, 50)): m.a = 0.38
 				spr(ci, e[2], q, m)
 			1:
@@ -1449,7 +1457,7 @@ func draw_main() -> void:
 				elif m.slow > 0.0: c = md(3, 0.5)
 				elif m.el != "": c = md(8, D.ELITE[m.el][1])
 				elif m.has_meta("guard"): c = Color(1.06, 1.06, 1.06).lerp(D.ECOL[D.ELITE[m.get_meta("guard")][1]], 0.11); c.a = 1.0
-				elif m.boss < 0: var hv := float((m.id * 7919) % 97) / 97.0; var hw := float((m.id * 104729) % 89) / 89.0; c = Color(L.def.tint).lerp(Color.WHITE, 0.74) * FAM[m.t]; var sn_ := 0.82 if L.area == 2 and L.kind == "over" else 1.0; c = Color(sn_ * c.r * (0.86 + 0.26 * hv), sn_ * c.g * (0.88 + 0.20 * hv + 0.04 * hw), sn_ * c.b * (0.84 + 0.24 * hw)); c = c * (Color(0.80, 0.82, 1.10) if m.t == 0 and m.key().begins_with("V") else Color.WHITE); c.a = 1.0 # no two alike
+				elif m.boss < 0: var hv := float((m.id * 7919) % 97) / 97.0; var hw := float((m.id * 104729) % 89) / 89.0; c = Color(L.def.tint).lerp(Color.WHITE, 0.74) * FAM[m.t]; var sn_ := 0.82 if L.area == 2 and L.kind == "over" else 1.0; c = Color(sn_ * c.r * (0.86 + 0.26 * hv), sn_ * c.g * (0.88 + 0.20 * hv + 0.04 * hw), sn_ * c.b * (0.84 + 0.24 * hw)); c.a = 1.0 # no two alike
 				else: var bk: float = 1.36 if L.kind == "dun" else 1.2; c = Color(bk, bk, bk); if m.hp < m.mhp * 0.5: c = c.lerp(D.ECOL[m.d().el] * 1.5, 0.20 + 0.12 * sin(T * 7.0)); c.a = 1.0
 				if c.a > 1.04: c.g = minf(1.0, (T - m.born) * 3.0)
 				else: c.a = minf(1.0, (T - m.born) * 3.0)
@@ -1594,7 +1602,7 @@ func draw_spark() -> void:
 		if s.k == "arrow" and not s.foe: ci.draw_line(q - d * 46, q - d * 14, Color(0.30, 0.27, 0.20), 2.0); ci.draw_line(q - d * 18, q, Color(0.95, 0.82, 0.58), 1.0); ci.draw_line(q - d * 3, q + d * 4, Color(1.0, 0.98, 0.9), 2.0)
 		elif s.k in ["arrow", "knife"]: ci.draw_line(q - d * (17 if s.k == "arrow" else 8), q, Color(0.62, 0.54, 0.42) if s.k == "arrow" else Color(0.42, 0.46, 0.54), 1.0); ci.draw_line(q - d * 2, q + d * 2, Color(0.95, 0.95, 1.0), 1.0); ci.draw_line(q - d * 40, q - d * 14, Color(0.25, 0.24, 0.22), 1.0)
 		elif s.k == "shard": ci.draw_line(q - d * 9, q + d * 5, Color(0.6, 0.85, 1.0), 3.0); ci.draw_line(q - d * 5, q + d * 7, Color(1, 1, 1), 1.0)
-		elif s.k == "raven": var e = A["rav%d_%d" % [dirof(s.v), int(s.t * 14) % 4]]; ci.draw_texture_rect_region(e[0], Rect2(q.x - e[2], q.y - e[3] - 8, e[1].size.x, e[1].size.y), e[1], Color(1.6, 0.9, 2.2)); 
+		elif s.k == "raven": var e = A["rav%d_%d" % [dirof(s.v), int(s.t * 14) % 4]]; ci.draw_texture_rect_region(e[0], Rect2(q.x - e[2], q.y - e[3] - 8, e[1].size.x, e[1].size.y), e[1], Color(0.50, 0.42, 0.70)); q8(ci, 0, 5, Rect2(q.x - 13, q.y - 21, 26, 26), 0, 0, 0.34); 
 	for h_ in hurled:
 		var hk: float = clampf(h_.t / h_.d, 0.0, 1.0); var hs := iso((h_.a as Vector2).lerp(h_.b, hk)) - cam - Vector2(0, 46.0 * (1.0 - hk) + sin(hk * PI) * 74.0); ci.draw_set_transform(hs.round(), T * 9.0, Vector2(0.55, 0.55)); spr(ci, "rock2", Vector2(0, 14), Color(1.1, 1.05, 1.0)); ci.draw_set_transform(Vector2.ZERO, 0)
 	for o in orbit:

@@ -60,23 +60,45 @@ def stones(im,h,n,cs,seed,rs=(1.5,4)):
     return im
 def T_heath():
     n=fbm(6,1);im=fin(mix(col('2e2a1c'),col('3f4024'),np.clip(n*2-.5,0,1)),shade(fbm(24,3)*9));m=np.clip(fbm(5,7,3)*3-.7,.12,1)
-    im=stones(im,0,70,[col('5a564c'),col('484640')],4);return blades(im,17000,[col('5c5a2c'),col('4a5028'),col('6e6536'),col('3c4422'),col('7a6a40')],2,(3,8),m)
+    im=stones(im,0,46,[col('5a564c'),col('484640')],4);im=blades(im,14000,[col('565628'),col('464c26'),col('64602f'),col('3a4220')],2,(3,7),m)
+    k=np.clip(fbm(4,9,3)*3.4-1.25,0,1);im=tufts(im,330,[col('74763a'),col('636c32'),col('858046'),col('50602c')],12,k);im=tufts(im,60,[col('8a7a44'),col('9a8a50')],13,np.clip(1-k*1.2,0,1)*.7,(5,10),(5,9))
+    R=random.Random(17)
+    for _ in range(46): # heather, in drifts
+        u0,v0=R.randrange(512),R.randrange(256)
+        if k[v0,u0]<.35:continue
+        for _ in range(R.randint(6,13)):v,u=int(v0+R.gauss(0,3))%256,int(u0+R.gauss(0,6))%512;c=np.array(R.choice((col('7a5a78'),col('8c6a86'),col('64486a'))));im[v,u]=c;im[(v-1)%256,u]=c*1.18
+    return im
 def T_dirt():
     h=fbm(7,11,4)*20+fbm(34,12,3)*5;h=blob(h,30,5,(7,20),-3.6);h=blob(h,24,8,(8,20),3.2);h=prints(h,11,6,-3.2) # hollows, humps, and where people walk
     im=fin(mix(col('33261a'),col('57442f'),np.clip(fbm(6,13)*2.2-.6,0,1)),soft(h))
     wet=np.clip((-(h-fbm(7,11,4)*20-3)-1.6)*.5,0,1);im=mix(im,im*np.array([.50,.52,.58])+np.array([.012,.014,.018]),wet)
     im=stones(im,h,210,[col('6a5c4a'),col('565048'),col('7a6a52')],5,(1,3.2));return clumps(im,26,[col('4e4a2a'),col('5c5430')],15,(2,5),(3,7))
-def T_leaf():
-    im=fin(mix(col('2a2016'),col('43301d'),fbm(8,21)),shade(fbm(20,22)*10));R=random.Random(3)
-    cs=[col(c) for c in('8a4a1c','a5641f','6e2a18','7a5a24','53301a','9a7a30')]
-    for _ in range(9000):
-        u,v,c,s=R.randrange(512),R.randrange(256),R.choice(cs),R.uniform(.45,1.05);w=R.choice((1,2,3))
-        for k in range(w):im[(v+(k if R.random()<.3 else 0))%256,(u+k)%512]=c*s*(1.1-.14*k)
-        im[(v+1)%256,(u+1)%512]*=.7
-    return blades(im,2200,[col('4a4426'),col('5c4a28')],5,(3,7))
-def T_snow():
-    h=fbm(4,31,3)*46+fbm(22,32,2)*3.5;h=blob(h,22,33,(18,44),7);h=prints(h,5,34,-3.4);b=soft(h,.42,1.0,.024) # drifts and the holes boots leave
-    im=fin(mix(col('7c8ba4'),col('c4ced9'),np.clip((b-.62)*1.9,0,1)),np.clip(b*.62+.40,0,1.12));im=stones(im,h,34,[col('4e525c'),col('5c6068')],6,(2,5));return clumps(im,40,[col('6a5c40'),col('54503c'),col('7a6e50')],7,(3,8),(5,9))
+def T_leaf(): # leaves lie where the wind left them
+    im=fin(mix(col('2a2016'),col('43301d'),fbm(8,21)),shade(fbm(20,22)*10));R=random.Random(3);k=np.clip(fbm(5,23,3)*3.6-1.15,.10,1);im=blades(im,2600,[col('4a4426'),col('5c4a28')],5,(3,7))
+    cs=[col(c) for c in('8a4a1c','a5641f','6e2a18','7a5a24','53301a','9a7a30','8c3418')];P=sorted((R.randrange(256),R.randrange(512)) for _ in range(9500))
+    sp=[[(0,0),(1,0),(2,0),(1,-1)],[(0,0),(1,0),(1,1),(2,1)],[(0,0),(1,-1),(1,0),(2,-1)],[(0,0),(1,0)],[(0,0),(1,0),(0,1),(1,1),(2,0)]]
+    for v,u in P:
+        if R.random()>k[v,u]:continue
+        c=np.array(R.choice(cs))*R.uniform(.50,1.12);L_=R.choice(sp)
+        for a,b in L_:im[(v+b+1)%256,(u+a+1)%512]*=.60
+        for q,(a,b) in enumerate(L_):im[(v+b)%256,(u+a)%512]=c*(1.22-.16*q)
+    return im
+def tufts(im,n,cs,seed,mask,ln=(6,12),per=(9,18)): # grass that grew together, with the dark at its roots
+    R=random.Random(seed);yy,xx=np.mgrid[-5:6,-9:10];sh=np.clip(1-(xx/8.)**2-(yy/3.4)**2,0,1)**.8
+    for v0,u0 in sorted((R.randrange(256),R.randrange(512)) for _ in range(n)):
+        if R.random()>mask[v0,u0]:continue
+        Y=(v0+yy)%256;X=(u0+xx)%512;im[Y,X]*=(1-.42*sh)[...,None];c0=np.array(R.choice(cs))*R.uniform(.85,1.15)
+        for _ in range(R.randint(*per)):
+            u=u0+R.gauss(0,3.4);v=int(v0+R.gauss(0,1.2));l=R.randint(*ln);sl=(u-u0)*.075+R.uniform(-.12,.16)
+            for k in range(l):t=k/l;im[(v-k)%256,int(u+sl*k*(.35+t))%512]=c0*(.34+.92*t)
+    return im
+def T_snow(): # wind has been at it: hard little ridges, sharp on the lee side, soft on the other
+    w1=fbm(4,31,3);w2=fbm(9,35,3);ph=(5*A+11*B)/512.+w1*3.6+w2*1.1;f=ph-np.floor(ph);rg=np.where(f<.80,(f/.80)**1.5,1-(f-.80)/.20);mk=np.clip(fbm(4,36,3)*3.4-1.45,0,1)
+    ph2=(9*A+23*B)/512.+w1*5.2+w2*2.4;f2=ph2-np.floor(ph2);rg2=np.where(f2<.82,(f2/.82)**1.4,1-(f2-.82)/.18);h=w1*34+rg*mk*mk*3.6+rg2*np.clip(fbm(7,38,3)*3-1.2,0,1)*1.5+fbm(24,32,3)*3.0+fbm(70,39,2)*1.2
+    h=blob(h,9,33,(16,34),5);h=prints(h,5,34,-3.6);b=soft(h,.44,1.05,.026)
+    im=fin(mix(col('6f7f9c'),col('d2dae2'),np.clip((b-.60)*1.9,0,1)),np.clip(b*.56+.46,0,1.13));R=np.random.RandomState(5)
+    for _ in range(260):v,u=R.randint(256),R.randint(512);im[v,u]=np.clip(im[v,u]*1.0+.22,0,1) # frost catching the sun
+    im=stones(im,h,13,[col('565b66'),col('666b74')],6,(2,4.5));return clumps(im,30,[col('6a5c40'),col('54503c'),col('7a6e50')],7,(3,8),(6,11))
 def T_ash():
     d1,d2,i=vor(12,41);e=d2-d1;h=np.clip(e*3,0,1)*9+fbm(30,42,3)*7+i*6;im=fin(mix(col('26211f'),col('453c38'),np.clip(i*.7+fbm(9,43)*.5-.1,0,1)),shade(h,.3,1.2));hot=np.clip(fbm(4,45,2)*4-2.2,0,1)*np.clip(1-e/.10,0,1);warm=np.clip(fbm(4,45,2)*4-2.1,0,1)*np.clip(1-e/.32,0,1)
     im=im+warm[...,None]*np.array([.30,.07,.01]);return np.clip(mix(im,np.array([1.,.52,.12]),hot),0,1)

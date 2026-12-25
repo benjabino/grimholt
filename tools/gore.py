@@ -144,40 +144,83 @@ def human(s,G,an,ph):
         if an=='die':fz=x*2
         h=(x*3.6*B,hip,0);kn,ft=ik(h,(x*((7.6 if an=='spin' else 5.6 if an=='atk' else 4.6)*B),fy+1,fz),12.6,12.8,(x*.25,0,1))
         if g('robe'):s.limb(kn,ft,2.4,2,cl2);s.ell((2.2,1.9,3.8),lea,(ft[0],ft[1]-.8,ft[2]+1.4));continue
-        s.limb(h,kn,3.7*B,2.9*B,cl2 if not g('bone') else s.mat(BONE,'fur',2,.7));s.limb(kn,ft,2.8*B,2.1*B,(Sk if LV else lea) if not g('bone') else s.mat(BONE,'fur',2,.7));s.ell((2.4*B,2.1,4.3*B),lea,(ft[0],ft[1]-.9,ft[2]+1.6))
-        if g('plate'):s.ell((3*B,3,3),ar,(kn[0],kn[1],kn[2]+.6));s.limb((kn[0],kn[1]-2,kn[2]+.8),(ft[0],ft[1]+2,ft[2]+.8),2.9*B,2.5*B,ar)
+        bn_=s.mat(BONE,'fur',2,.7) if g('bone') else 0;dk=s.mat('#1d1613','fur',2,.5,0,.15)
+        s.limb(h,kn,(3.35*B if not bn_ else 1.9),(2.55*B if not bn_ else 1.5),cl2 if not bn_ else bn_,k=.4);s.limb(kn,ft,(2.5*B if not bn_ else 1.6),(1.85*B if not bn_ else 1.1),(Sk if LV else lea) if not bn_ else bn_)
+        if bn_:s.ell((2.1,1.7,2.0),bn_,kn);s.limb((kn[0],kn[1]-2,kn[2]+1.0),(ft[0],ft[1]+3,ft[2]+.4),.6,.5,bn_)
+        elif not LV:
+            for t_ in(.34,.62):q_=lerp(kn,ft,t_);s.tor((2.45-.5*t_)*B,.42,dk,q_,rx=14)
+            q_=lerp(kn,ft,.12);s.tor(2.75*B,.62,lea,q_,rx=10)
+        s.ell((2.2*B,1.7,3.0*B),lea,(ft[0],ft[1]-.7,ft[2]+.7));s.ell((1.9*B,1.35,2.2*B),lea,(ft[0],ft[1]-1.0,ft[2]+3.1),k=.8);s.box((1.75*B,.32,3.3*B),dk,(ft[0],ft[1]-2.15,ft[2]+1.35),rd=.3)
+        if g('plate'):
+            a_,b_=lerp(h,kn,.22),lerp(h,kn,.80);s.limb((a_[0],a_[1],a_[2]+.7),(b_[0],b_[1],b_[2]+.8),3.35*B,2.85*B,ar);s.tor(2.95*B,.4,tr,(b_[0],b_[1]-.3,b_[2]+.7),rx=8)
+            s.ell((2.6*B,2.3,2.5*B),ar,(kn[0],kn[1],kn[2]+1.0));s.cone(1.5,.3,2.6,ar,(kn[0],kn[1],kn[2]+2.4),rx=84);[s.box((.35,1.5,1.7),ar,(kn[0]+x*2.7*B*0+o_*2.5*B,kn[1],kn[2]+.4),rd=.2) for o_ in(-1,1)]
+            a_,b_=lerp(kn,ft,.20),lerp(kn,ft,.92);s.limb((a_[0],a_[1],a_[2]+.7),(b_[0],b_[1],b_[2]+.6),2.55*B,2.05*B,ar);s.limb((a_[0],a_[1],a_[2]+3.0*B),(b_[0],b_[1],b_[2]+2.45*B),.42,.34,ar)
+            for q_ in range(3):s.ell(((2.15-.22*q_)*B,1.35-.15*q_,1.5),ar,(ft[0],ft[1]-.35-.28*q_,ft[2]+.8+1.65*q_))
         if g('furboot'):s.ell((3.4*B,2.4,3.4*B),fur,(lerp(kn,ft,.35)))
     # skirts and robe
+    dk0=s.mat('#1d1613','fur',2,.5,0,.15);clr=s.mat(g('drape') or g('cloth','#4a2020'),'thatch',2.6,.8)
     sway=sin(p2)*2.6 if an=='walk' else 0
     if g('robe'):
-        s.cone(8.4*B,5,18,cl,(0,8+bob,-1.4-(3 if an=='walk' else 0)),rx=6 if an=='walk' else 0,k=2);s.fru(9.6*B,5.4*B,24,cl,(0,3+bob*.5,-(2 if an=='walk' else 0)));s.box((2.6,11,1),tr if g('trim') else lea,(sway*.3,15+bob,7.6*B),rx=-14)
+        s.cone(8.4*B,5,18,cl,(0,8+bob,-1.4-(3 if an=='walk' else 0)),rx=6 if an=='walk' else 0,k=2);s.fru(8.2*B,4.9*B,24,cl2,(0,3+bob*.5,-(2 if an=='walk' else 0)))
+        for q_ in range(11):
+            a_=(q_+.5)*.571-3.1416;fr_=abs(a_)<.45;s.cloth(1.9*B,3.1*B,25.5+1.5*sin(q_*2.3)-(1.5 if fr_ else 0),1.5,clr,((4.7*B)*sin(a_),27.6+bob,(4.4*B)*cos(a_)-(1 if an=='walk' else 0)),ph=q_*1.9+(p2 if an=='walk' else 0),tear=.7,ry=math.degrees(a_),rx=-10-(5 if an=='walk' and cos(a_)<0 else 0))
+        s.cloth(1.9,2.2,24,.5,tr if g('trim') else lea,(sway*.2,27.6+bob,5.2*B),ph=1,tear=.3,rx=-14)
     elif g('tabard',1):
-        for z,r in((1,-1),(-1,1)):s.box((4*B,8,.6),cl,(0,hip-7,z*(4.6*B)+(sway*.7 if z<0 else -sway*.2)),rx=r*(6+(10 if an=='walk' else 0)),rd=.3)
-        for x in(-1,1):s.box((.7,5.4,3.6),lea if not g('plate') else ar,(x*6*B,hip-4,0),rz=x*12,rd=.3)
+        sk_=10 if an=='walk' else 0
+        s.cloth(3.7*B,3.2*B,17,.9,cl,(0,hip+1.4,4.5*B-sway*.2),ph=p2 if an=='walk' else .7,tear=1.6,rx=-(5+sk_));s.cloth(3.9*B,3.5*B,17,.9,cl,(0,hip+1.4,-4.6*B+sway*.7),ph=(p2 if an=='walk' else .3)+2,tear=1.8,rx=5+sk_)
+        if not g('plate') and not g('bone'):[s.cloth(2.3*B,1.9*B,11+2*(q_%2),.8,cl2 if q_%2 else cl,(x*(5.6-.9*(q_//2))*B,hip+1.0,(1.6 if q_%2 else -1.6)*B),ph=q_+p2*.5,tear=1.8,ry=x*(62 if q_%2 else 118),rx=-9) for x in(-1,1) for q_ in(0,1)]
+        if g('plate'): # tassets: three lames each, one over the other
+            for x in(-1,1):
+                for q_ in range(3):s.box((2.7*B-.15*q_,1.35,.55),ar,(x*(3.5+.35*q_)*B,hip-1.4-2.1*q_,(4.9+.35*q_)*B),rx=-10-5*q_,ry=x*24,rz=x*4,rd=.25);s.box((.55,1.3,2.9),ar,(x*(5.9+.45*q_)*B,hip-1.6-2.1*q_,0),rz=x*(10+5*q_),rd=.25)
+        elif not g('bone'):
+            s.box((1.5,1.9,1.1),lea,(4.4*B,hip-1.2,4.0*B),ry=32,rd=.5);s.box((1.6,.5,1.25),dk0,(4.4*B,hip+.3,4.05*B),ry=32,rd=.2);s.box((1.3,1.5,1.0),lea,(-5.4*B,hip-1.0,2.6*B),ry=-60,rd=.5)
     with s.push((0,hip,0),rx=lean,ry=tw):
+        ml_=s.mat(g('mail') or '#4a4c4e','shingle',1.25,.9,0,.55)
         if g('bone'):
             b=s.mat(BONE,'fur',2,.7);s.limb((0,0,-1),(0,18,-1),1.5,1.5,b);[s.arc(5.4,.85,2.5,.6,b,(0,7+i*2.7,0),rx=-90) for i in range(4)];s.ell((4.6,2.6,3.2),b,(0,0,0));s.cone(5,4,5,cl,(0,-2,0))
-        else:s.cone(5.2*B,6.7*B,11,ar if g('plate') else Sk if LV else cl,(0,2,0),k=1);s.ell((8*B,6.6,5.6*B),ar if g('plate') else (cl if g('robe') else Sk if LV else lea),(0,13.5,.3),k=2)
+        elif g('plate'):
+            s.cone(4.3*B,4.7*B,10,ml_ if g('mail') else lea,(0,2,0),k=1);[s.fru((5.7+.35*(2-q_))*B,(5.3+.35*(2-q_))*B,2.6,ar,(0,.2+q_*2.1,.1),k=.15) for q_ in range(3)]
+            s.ell((7.3*B,6.3,5.0*B),ar,(0,13.2,.2),k=.5);[s.ell((3.5*B,3.3,2.3*B),ar,(x*2.9*B,14.4,3.5*B),k=1.0) for x in(-1,1)];s.box((.62,5.4,.62),ar,(0,12.2,5.55*B),ry=45,rx=-4,rd=.05) # keel
+            s.tor(4.2*B,.55,tr,(0,18.6,.4),rx=10);s.ell((3.6*B,2.0,3.4*B),ar,(0,19.2,.1));[s.ell(.42,tr,(x*5.3*B,10+3.2*q_,4.0*B-.5*q_)) for x in(-1,1) for q_ in range(3)]
+        elif LV:s.cone(5.2*B,6.7*B,11,Sk,(0,2,0),k=1);s.ell((8*B,6.6,5.6*B),Sk,(0,13.5,.3),k=2)
+        elif g('bare'):s.cone(5.0*B,6.4*B,11,Sk,(0,2,0),k=1);s.ell((7.5*B,6.3,5.1*B),Sk,(0,13.3,.2),k=2);[s.ell((3.4*B,2.7,2.0*B),Sk,(x*3.1*B,14.4,3.7*B),k=1.1) for x in(-1,1)];[s.ell((1.7*B,1.3,1.1*B),Sk,(x*1.7*B,9.6-q_*2.7,4.7*B-q_*.2),k=.8) for x in(-1,1) for q_ in range(3)]
+        else:
+            s.cone(4.8*B,(6.1 if g('robe') else 5.0)*B,11,cl,(0,2,0),k=.6);s.ell((7.2*B,6.1,4.9*B),cl if g('robe') else lea,(0,13.3,.2),k=1.2)
+            if not g('robe'): # a jerkin: boiled leather in bands, laced down the middle
+                [s.fru((5.75+.30*q_)*B,(5.15+.42*q_)*B,3.1,lea if q_%2 else s.mat('#3e2c20','fur',2.4,.6,0,.2),(0,1.9+2.35*q_,.1),k=.1) for q_ in range(4)];[s.ell(.34,tr,(x*3.6*B,3.0+2.35*q_,4.45*B+.2*q_)) for x in(-1,1) for q_ in range(4)];[s.limb((-.9,8.6+2.0*q_,5.35*B+.1*q_),(.9,9.6+2.0*q_,5.35*B+.1*q_),.28,.28,dk0) for q_ in range(4)];s.box((.28,5.2,.4),dk0,(0,11.8,5.35*B),rd=.1)
+                [s.ell((3.2*B,1.0,3.2*B),lea,(x*(6.7+.9*q_)*B,18.0-1.7*q_,0),rz=-x*(16+16*q_)) for x in(-1,1) for q_ in range(2)]
+            else:[s.cloth(2.7*B,3.4*B,9.5,1.1,cl,(x*3.2*B,18.4,3.7*B),ph=x*2+1,tear=.2,ry=x*16,rx=-6) for x in(-1,1)];s.box((.5,6.6,.5),tr,(0,11.6,5.3*B),rd=.2)
         if LV:[s.ell((3.9*B,3.2,2.4*B),Sk,(x*3.3*B,14.6,3.9*B),k=1.6) for x in(-1,1)];[s.ell((1.9*B,1.5,1.4*B),Sk,(x*1.8*B,9.4-i*3.0,4.9*B-i*.3),k=1.2) for x in(-1,1) for i in range(3)];s.ell((4.0*B,2.6,3.0*B),Sk,(0,16.4,-1.8),k=2)
         if g('mail') and g('hem')==2: # what is left of a coat: rags and rings, and the legs showing through
             ml=s.mat(g('mail'),'shingle',1.25,.9,0,.55);s.push((0,2,0),rx=-lean*.9);s.fru((7.9)*B,6.0*B,5.5,ml,(0,-5.5,.6),k=.6)
             for q,Lq in((1,9),(2,13),(3,7),(4,14),(5,10),(6,6),(7,11)):s.cloth(2.7*B,(1.5+.5*(q%3))*B,Lq,1.3,ml if q%2 else cl,(7.2*B*sin(q*.785),-4.4,.6+7.0*B*cos(q*.785)),ph=q*1.7+p2,tear=3.4,ry=q*45,rx=-13+(q%3)*4)
             s.pop();s.ell((7.4*B,7.4,5.9*B),ml,(0,12,.5),k=1.5)
         elif g('mail'):ml=s.mat(g('mail'),'shingle',1.25,.9,0,.55);s.push((0,2,0),rx=-lean*.95);s.fru((10.4 if not g('hem') else 8.9)*B,6.2*B,16.5 if not g('hem') else 11,ml,(0,-16.5 if not g('hem') else -11,.8),k=.6);[s.cloth(3.1*B,2.5*B,8.5+3.2*sin(q*2.7+1),.9,ml,(8.5*B*sin(q*.785),-9.6,.8+8.5*B*cos(q*.785)),ph=q*1.3+p2,tear=2.8,ry=q*45,rx=-8) for q in range(8 if g('hem') else 0)];(s.tor(10.2*B,.8,s.mat('#5e4a28','fur',2,.7,0,.4),(0,-16.2,.8)) if not g('hem') else None);s.pop();s.ell((7.4*B,7.4,5.9*B),ml,(0,12,.5),k=1.5)
-        s.tor(5.7*B,1.3,lea,(0,1.4,0));s.box((2,1.8,.9),tr,(0,1.4,6*B),rd=.4)
-        if g('strap',1):s.limb((-5.6*B,18,3.4),(5*B,4,5),.9,.9,lea);s.ell((1.3,1.3,.7),tr,(-.6,11.4,6.4*B))
-        if g('plate'):s.box((.7,5.5,.8),tr,(0,11,6.1*B));s.box((5,.6,.8),tr,(0,16,5.6*B))
+        s.tor(5.5*B,1.05,dk0,(0,1.6,0));s.tor(1.25,.42,tr,(0,1.6,6.1*B),rx=90);s.box((.3,1.3,.5),tr,(0,1.6,6.2*B),rd=.1);s.limb((1.6,1.4,5.9*B),(3.2,-3.4,6.4*B),.55,.4,dk0)
+        if g('strap',1) and not g('plate'):s.limb((-5.0*B,17.6,3.6*B),(-.4,11,5.6*B),.75,.75,dk0);s.limb((-.4,11,5.6*B),(4.6*B,3.6,4.4*B),.75,.75,dk0);s.tor(1.1,.38,tr,(-.4,11,6.0*B),rx=90)
+        pass
+        if g('cowl'): # a hood thrown back, and the cape of it over the shoulders
+            cw=s.mat(g('cowl'),'thatch',2.4,.8);s.tor(4.5*B,1.55,cw,(0,18.6,-.2),rx=8,k=.8);s.ell((4.0*B,2.6,2.8),cw,(0,18.2,-4.2),k=1)
+            for q_ in range(10):a_=q_*.628+.31;s.cloth(1.7*B,2.7*B,6.4+1.3*sin(q_*2.1),.9,cw,(5.0*B*sin(a_),18.6,3.9*B*cos(a_)),ph=q_*1.7,tear=1.3,ry=math.degrees(a_),rx=-34)
+        if g('quiver'): # half of what an archer is, seen from behind
+            with s.push((3.4*B,16.5,-6.2),rx=-10,rz=-24):
+                s.limb((0,-9,0),(0,5,0),1.7,2.1,lea);s.tor(2.1,.45,tr,(0,4.6,0));s.tor(1.9,.35,dk0,(0,-2,0))
+                for q_ in range(6):s.limb((.9*cos(q_*1.05),4,.9*sin(q_*1.05)),(1.5*cos(q_*1.05),9.5+(q_%3)*.8,1.5*sin(q_*1.05)),.26,.26,s.mat('#c8b48c'));s.box((.2,1.5,.75),s.mat(['#d8d2c2','#a83a2a','#d8d2c2'][q_%3]),(1.45*cos(q_*1.05),9.2+(q_%3)*.8,1.45*sin(q_*1.05)),ry=q_*60,rd=.1)
         if g('cape'):
             c=s.mat(g('cape'),'thatch',2.6,.75);sw=1 if an=='walk' else 2.4 if an=='spin' else kf([0,.2,1.5,1.9,1.1,.2],ph) if an=='atk' else 0
             with s.push((0,17.2,-4.4),rx=(4+9*sw+(22 if an=='spin' else 0))-lean*.9,rz=(-30 if an=='spin' else 0)): # one sheet of heavy cloth, torn only at the hem
                 s.cloth(6.0*B,8.8*B,27+sw*1.2*sin(p2),1.55+.35*sw,c,(0,.4,-.6),ph=p2 if sw else .6,tear=1.1);s.ell((6.9*B,2.1,2.4),c,(0,.2,0),k=1.4)
-        if g('mantle'):[s.ell((4.4*B,3,4),fur,(5.6*B*sin(a),16.6,4.2*cos(a)-.6)) for a in(0,.9,1.8,2.7,3.6,4.5,5.4)]
+        if g('mantle'): # a pelt: matted locks, two deep, lying the way the beast wore them
+            s.tor(5.4*B,2.0,fur,(0,17.4,-.3),k=.8)
+            for q_ in range(26):a_=q_*2.399;o_=q_%2;r_=(6.0+1.5*o_)*B;s.cone(1.55-.25*o_,.18,4.6+1.2*sin(q_*1.7),fur,(r_*sin(a_)*.98,18.2-1.5*o_,r_*.74*cos(a_)-.4),rx=math.degrees(cos(a_))*2.05,rz=-math.degrees(sin(a_))*2.05,k=.35)
         # head
         with s.push((0,g('neck',23.4),.8+g('hunch',0)*.1),rx=-lean*.55+(9 if SL else 0),ry=-tw*.7+(17*sin(p2) if SL else 0),rz=(7*sin(p2+1) if SL else 0),sc=g('head',1)):
             s.cyl(2.2,3,Sk if not g('bone') else s.mat(BONE),(0,-4.6,-.4));hr=s.mat(g('hair','#4a3222'),'thatch',1.5,1)
             if g('skull'):
                 b=s.mat(g('skullc',BONE),'fur',2,.6);s.ell((3.9,4.1,4.4),b,(0,.6,-.2));s.box((2.4,1.9,2),b,(0,-3,2),rd=.7);[s.ell((1.25,1.35,1.2),s.mat('#120d0c'),(x*1.6,.4,3.6)) for x in(-1,1)];s.ell((.6,.9,.8),s.mat('#120d0c'),(0,-1.4,4));[s.box((.25,.9,.5),s.mat('#1c1410'),(x,-3,4)) for x in(-1.2,-.4,.4,1.2)]
-            else:s.ell((3.7,4.3,4),Sk);s.ell((.8,1.1,1.1),Sk,(0,-.4,4));[s.ell((.75,.5,.5),s.mat('#17120f'),(x*1.5,.4,3.5)) for x in(-1,1)];s.box((2.8,.5,.6),hr,(0,1.2,3.5),rd=.2)
+            else:
+                s.ell((3.35,3.7,3.7),Sk,(0,.7,-.2));s.ell((2.6,2.5,2.9),Sk,(0,-2.1,.9),k=1.2);[s.ell((1.15,.8,1.0),Sk,(x*2.0,-.55,2.6),k=.7) for x in(-1,1)];s.box((2.7,.55,.8),Sk,(0,1.35,3.15),rd=.35,k=.5);s.cone(.42,.72,2.0,Sk,(0,.9,3.45),rx=164,k=.35)
+                [(s.ell((.95,.55,.6),s.mat('#1a1210'),(x*1.45,.55,3.2)),s.ell((.32,.30,.3),s.mat('#d8d0c0',emis=.25),(x*1.35,.55,3.65)),s.limb((x*.6,1.35,3.75),(x*2.5,1.7,3.0),.36,.24,hr)) for x in(-1,1)];s.box((1.3,.22,.5),s.mat('#5a2c24'),(0,-2.6,3.55),rd=.1);[s.ell((.5,1.1,.8),Sk,(x*3.4,.3,-.2)) for x in(-1,1)]
             if eye:[s.ell((.7,.6,.7),s.mat(eye,emis=1),(x*1.6,.4,4.2)) for x in(-1,1)]
             hd=g('hat')
             if hd=='hood':h=s.mat(g('hood') or g('cloth'),'thatch',2.4,.8);s.ell((5,5.2,4.9),h,(0,.8,-1.4));s.cone(3,.7,5.6,h,(0,2.6,-3.6),rx=-64);s.tor(4.1,1.1,h,(0,.2,1.8),rx=78);s.ell((3.4,3.8,1.6),s.mat('#1a120f'),(0,-.2,2.2));s.cone(5,3,5,h,(0,-6.4,-.8),k=1);s.box((2.6,.9,1),Sk,(0,.6,3.4),rd=.4);[s.ell((.5,.45,.5),s.mat('#17120f'),(x*1.4,.6,4.4)) for x in(-1,1)]
@@ -194,10 +237,17 @@ def human(s,G,an,ph):
             elif hd=='antler':
                 for x in(-1,1):b=s.mat('#8d7a5c','logs',2);s.limb((x*2.4,3.4,0),(x*6.6,9,-1),1,.8,b);s.limb((x*6.6,9,-1),(x*6,16,1),.8,.3,b);s.limb((x*6.6,9,-1),(x*11,13,0),.8,.25,b);s.limb((x*4.6,6.4,0),(x*7.4,6.6,3),.7,.25,b)
             elif hd=='spikes':[s.cone(1.2,.2,6,s.mat(BONE,'logs',1.6),(x*3,2.4,-.4),rz=-x*34) for x in(-1,1)]
-            else:s.ell((4.2,3.9,4.2),hr,(0,1.7,-1.1),k=1);s.cone(3,1.6,8,hr,(0,-6,-3),k=1)
+            else:
+                s.ell((3.75,3.3,3.9),hr,(0,2.1,-1.0),k=.6)
+                for q_ in range(13):a_=1.05+q_*.348;s.limb((3.3*sin(a_),2.6,3.4*cos(a_)-.8),(4.3*sin(a_)+.4*sin(q_*3.1),-5.0-2.4*abs(sin(q_*1.9)),3.6*cos(a_)-2.2),1.15,.28,hr,k=.4)
+                [s.limb((x*.4,4.9,1.6),(x*3.3,2.2,2.2),.9,.5,hr,k=.4) for x in(-1,1)]
+                if g('band'):s.tor(3.75,.5,s.mat(g('band'),'fur',2,.5,0,.3),(0,1.9,-.3),rx=8)
             if LV:
                 [flame(s,((i-3)*1.3,-2.2-(3-abs(i-3))*.7,4.4-abs(i-3)*.45),-(7.6+2.4*(3-abs(i-3))),1.7,ph,i,(.05*(3-i),-.34)) for i in range(7)];[s.ell((1.35,.6,.8),hotm(s,2),(x*1.6,-1.7,4.3),rz=-x*20) for x in(-1,1)]
-            elif g('beard'):s.cone(2.5,.6,8,hr,(0,-2.4,2.6),rx=168,k=1);s.ell((2.8,1.2,1.4),hr,(0,-1.8,3))
+            elif g('beard'):
+                s.ell((2.7,1.9,1.9),hr,(0,-3.3,2.2),k=.7);[s.limb((x*.5,-1.75,3.9),(x*2.3,-3.3,3.2),.55,.4,hr,k=.3) for x in(-1,1)]
+                for q_,(x,l_) in enumerate(((-2.1,5.0),(-1.2,7.4),(0,9.2),(1.2,7.6),(2.1,5.2),(-.6,8.4),(.7,8.2))):s.limb((x,-3.3,2.9-.2*abs(x)),(x*.72+.3*sin(q_*2),-3.3-l_,3.6-.25*abs(x)),1.05,.22,hr,k=.35)
+                s.tor(.75,.32,tr,(0,-9.4,3.6))
         # arms, given in body space around the hips
         def loc(p):return (p[0]*(.6+.4*B),p[1]-27,p[2])
         hrx=hR
@@ -207,9 +257,14 @@ def human(s,G,an,ph):
             if x<0:pass
             el,h2=ik(a,loc(h),9.6*g('arm',1),9.6*g('arm',1),(x*.8,-.7,-.5));bm=s.mat(BONE,'fur',2,.7)
             if x<0:hrx=h2
-            s.limb(a,el,2.9*B,2.4*B,bm if g('bone') else (cl if g('robe') else (Sk if g('bare') else cl2)));s.limb(el,h2,2.3*B+(1.4 if g('robe') else 0)*.7,2*B+(1.6 if g('robe') else 0),bm if g('bone') else (cl if g('robe') else Sk if LV else lea))
+            s.limb(a,el,2.45*B if not g('bone') else 1.5,2.0*B if not g('bone') else 1.2,bm if g('bone') else (cl if g('robe') else (Sk if g('bare') else cl2)));s.limb(el,h2,2.0*B+(.7 if g('robe') else 0) if not g('bone') else 1.1,1.6*B+(2.0 if g('robe') else 0) if not g('bone') else .9,bm if g('bone') else (cl if g('robe') else Sk if LV else lea))
             if LV:[s.tor(2.7*B,.85,ar,lerp(el,h2,.35+.3*q),rx=90-0,ry=0) for q in range(0)];s.limb(lerp(el,h2,.25),lerp(el,h2,.85),3.0*B,2.7*B,ar);s.ell(1.9*B,bm if g('bone') else Sk,h2)
-            if g('plate'):s.ell((4.4*B,3.6,4.3*B),ar,(x*8.6*B,16.4,0));s.ell((3.9*B,2,3.8*B),ar,(x*9.4*B,13.8,0));s.limb(lerp(el,h2,.15),lerp(el,h2,.8),2.8*B,2.6*B,ar)
+            if g('robe'):s.tor(3.3,.45,tr,lerp(el,h2,.90),rx=70);q_=lerp(el,h2,.62);s.cloth(2.0,3.0,9.5,1.0,cl,(q_[0],q_[1]+1.2,q_[2]),ph=x*1.3+p2,tear=.8,ry=x*78)
+            elif not g('bone') and not LV and not g('plate'):[s.tor(2.15*B-.2*q_,.34,dk0,lerp(el,h2,.28+.24*q_),rx=70,rz=x*20) for q_ in range(3)]
+            if g('plate'): # lames, each lapped over the next, a brass edge on the top one
+                for q_ in range(4):s.ell(((4.0-.28*q_)*B,1.55,(3.9-.25*q_)*B),ar,(x*(7.9+.85*q_)*B,18.4-1.75*q_,0),rz=-x*(14+15*q_))
+                s.box((.4,1.5,2.6*B),ar,(x*6.2*B,20.0,-.2),rz=x*14,rd=.2);s.tor(3.55*B,.36,tr,(x*8.2*B,17.0,0),rz=-x*26)
+                s.ell((2.5*B,1.9,2.5*B),ar,el);s.cone(1.2,.2,2.4,ar,el,rx=-90);a_,b_=lerp(el,h2,.18),lerp(el,h2,.86);s.limb(a_,b_,2.55*B,1.95*B,ar);s.tor(2.1*B,.36,tr,b_,rx=70)
             if g('barn'):[s.cone(1.2-.2*(q%3),.5,1.5,s.mat('#a8a48c','fur',1.4,1.1),(x*(8.4+1.5*sin(q*2.1))*B,18.6-abs(1.3*cos(q*1.7)),2.6*cos(q*2.4)),rx=24*cos(q),rz=-x*24) for q in range(7)];s.limb((x*8.2*B,14,3.4),(x*8.8*B,4,4.4),.8,.3,s.mat('#3c5230','thatch',1.6,1.2))
             if g('spk') :s.cone(1.5,.2,6,s.mat(BONE,'logs',1.6),(x*9.4*B,18,0),rz=-x*26)
             if g('pauld'):
@@ -232,14 +287,14 @@ def human(s,G,an,ph):
                     if g('orb') :s.ell(2.2,s.mat(g('orb'),emis=.95),(h2[0],h2[1]+2,h2[2]+1))
     s.pop()
 HERO=dict(
- sword=dict(w='sword',wlen=1.12,armor=STEEL,plate=1,cloth='#6a1f1c',cape='#4a1614',mantle=1,hat='horns',beard=1,hair='#6e4a28',bulk=1.12),
- axe=dict(w='axe',armor='#70747c',plate=1,cloth='#6a1f1c',cape='#4a1614',mantle=1,hat='horns',beard=1,hair='#6e4a28',bulk=1.12),
- staff=dict(w='staff',style='cast',robe=1,trim=1,cloth='#2c3a66',cloth2='#1f2338',mantle=1,fur='#8a8478',hair='#c8c0ac',beard=1,bulk=.94,orb='#ff9a40',strap=0),
- wand=dict(w='wand',style='cast',robe=1,trim=1,cloth='#2c3a66',cloth2='#1f2338',mantle=1,fur='#8a8478',hair='#c8c0ac',beard=1,bulk=.94,orb='#58b8ff',strap=0),
+ sword=dict(w='sword',wlen=1.12,armor=STEEL,plate=1,cloth='#6a1f1c',cape='#4a1614',mantle=1,hat='horns',beard=1,hair='#8a5228',bulk=1.03,arm=1.04),
+ axe=dict(w='axe',armor='#70747c',plate=1,cloth='#6a1f1c',cape='#4a1614',mantle=1,hat='horns',beard=1,hair='#8a5228',bulk=1.03,arm=1.04),
+ staff=dict(w='staff',style='cast',robe=1,trim=1,cloth='#2c3a66',drape='#3d5596',cloth2='#1f2338',mantle=1,fur='#8a8478',hair='#c8c0ac',beard=1,bulk=.94,orb='#ff9a40',strap=0),
+ wand=dict(w='wand',style='cast',robe=1,trim=1,cloth='#2c3a66',drape='#3d5596',cloth2='#1f2338',mantle=1,fur='#8a8478',hair='#c8c0ac',beard=1,bulk=.94,orb='#58b8ff',strap=0),
  dagger=dict(w='dagger',style='stab',wlen=1.42,wcol='#aebccc',deep=1,cloth='#3a3440',cloth2='#26232c',hat='hood',cape='#2b2632',bulk=.92,run=14,skin='#b08468'),
  claw=dict(w='claw',style='stab',wlen=1.34,wcol='#aebccc',deep=1,cloth='#3a3440',cloth2='#26232c',hat='hood',cape='#2b2632',bulk=.92,run=14,skin='#b08468'),
- bow=dict(w='bow',style='shoot',wlen=1.12,cloth='#39482c',cloth2='#3a2e22',cape='#2f3a24',hair='#a8602c',bulk=.92,furboot=1,furarm=1,skin='#c08e6e'),
- xbow=dict(w='xbow',style='shoot',wlen=1.42,cloth='#39482c',cloth2='#3a2e22',cape='#2f3a24',hair='#a8602c',bulk=.92,furboot=1,furarm=1,skin='#c08e6e'))
+ bow=dict(w='bow',style='shoot',wlen=1.12,cloth='#39482c',cloth2='#3a2e22',cape='#2f3a24',hair='#a8602c',bulk=.90,quiver=1,band='#6a4a2a',cowl='#44682f',furboot=1,furarm=1,skin='#c08e6e'),
+ xbow=dict(w='xbow',style='shoot',wlen=1.42,cloth='#39482c',cloth2='#3a2e22',cape='#2f3a24',hair='#a8602c',bulk=.90,quiver=1,band='#6a4a2a',furboot=1,furarm=1,skin='#c08e6e'))
 def quadr(s,an,ph,c='#6a625a',c2='#2a2628',eye='#ffb030',L=15,R=6.4,H=17,big=1):
     p2=ph*2*pi;B=s.mat(c,'thatch',1.8,1.1);D=s.mat(c2,'thatch',1.8,1);fl=kf([10,40,75,90],ph) if an=='die' else 0;lu=0;hd=0
     rear=0
@@ -281,12 +336,12 @@ def M(G,sc=1,**k):
     def f(s,an,ph):
         with s.push(sc=sc):human(s,{**G,'sl':1,**k},an,ph)
     return f
-DR=dict(w='axe',skin='#7c8a74',bone=0,skull=1,skullc='#a8a488',armor='#54453c',grime=1.5,spec=.45,plate=1,cloth='#274048',cloth2='#4a5548',hat='helm',eyes='#8ae4ff',hunch=15,arm=1.18,run=2,shield='#6a2e22',spk=1,mantle=1,fur='#3a3026',tier=1,mail='#4a4c4e',hem=2)
+DR=dict(w='axe',skin='#7c8a74',bone=0,skull=1,skullc='#a8a488',armor='#44525a',grime=1.5,spec=.45,plate=1,cloth='#274048',cloth2='#4a5548',hat='helm',eyes='#8ae4ff',hunch=15,arm=1.18,run=2,shield='#6a2e22',spk=1,mantle=1,fur='#3a3026',tier=1,mail='#4a4c4e',hem=2)
 MOBS=[('draugr',M(DR),96),('hunter',M(dict(w='bow',style='shoot',bone=1,skull=1,cloth='#38362c',cloth2='#24231f',hat='hood',eyes='#ffb040',hunch=11,run=2)),96),('wolf',lambda s,a,p:quadr(s,a,p),96),
  ('shaman',M(dict(w='staff',style='cast',robe=1,skull=1,cloth='#6a2c20',cloth2='#2a2020',mantle=1,fur='#8a7c64',trim=1,hat='antler',eyes='#ff6a30',hunch=15,wcol='#ff6a2a',run=2,strap=0)),104),
  ('troll',M(dict(w=None,skin='#7a8464',bare=1,bulk=1.46,arm=1.62,hunch=24,neck=21,head=1.12,cloth='#5a4028',cloth2='#3a3a30',hair='#24201a',mantle=1,fur='#4a3a2a',beard=1,spk=1,eyes='#ffd040',run=2,strap=1),1.22),136),
  ('spider',lambda s,a,p:spider(s,a,p),96),('wight',lambda s,a,p:wight(s,a,p),96),('nisse',M(dict(w='dagger',style='stab',skin='#80695a',hat='hood',eyes='#ffe060',hunch=22,head=1.6,hood='#6e1c12',cloth='#4c463c',cloth2='#38322a',arm=1.1,run=6,strap=0),.68),72)]
-MOBS2=[('draugr',M(dict(DR,w='sword',hat='horns',shield=None,armor='#6e5238',cloth='#4a2c22',cloth2='#3a3630',mail='#5a4c3c',skullc='#b8ae90',eyes='#ffb060',fur='#5a4a38',hunch=12)),96),
+MOBS2=[('draugr',M(dict(DR,w='sword',hat='horns',shield=None,armor='#70402c',cloth='#5a2a20',cloth2='#3a3230',mail='#544a44',skullc='#b8ae90',eyes='#ffb060',fur='#5a4a38',hunch=12)),96),
  ('hunter',M(dict(w='xbow',style='shoot',bone=1,skull=1,cloth='#4a2a20',cloth2='#2a2220',hat='helm',armor='#5a4a3a',eyes='#ff7a50',hunch=10,run=2,mantle=1,fur='#3a3028')),96),
  ('wolf',lambda s,a,p:quadr(s,a,p,c='#35302e',c2='#171415',eye='#ff5030',L=16,R=6.9,H=18),96),
  ('shaman',M(dict(w='staff',style='cast',robe=1,skull=1,cloth='#2e3a2c',cloth2='#20241e',mantle=1,fur='#6a6a58',trim=1,hat='hood',eyes='#a0ff60',hunch=17,wcol='#90e050',orb='#90e050',run=2,strap=0)),104),

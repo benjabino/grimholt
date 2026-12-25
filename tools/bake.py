@@ -16,7 +16,9 @@ from gore import *
 from bake0 import crop
 import px as px_
 def knob(n,v):px_.F.in_dll(px_.lib,n).value=v
-if P[:3]=='mob' or P[:4]=='boss':knob('RIMK',2.3)
+if P[:3]=='mob' or P[:4]=='boss':knob('RIMK',1.6)
+if P[0]=='h' or P[:3]=='mob' or P[:4]=='boss' or P=='doll':knob('CAV',.8);knob('CTR',.5)
+if P in('env','ui','inv'):knob('CAV',.55);knob('CTR',.22)
 import numpy as np
 J={}
 NP=[('elder',dict(w='staff',style='idle',robe=1,trim=1,cloth='#4a4238',cloth2='#2c2822',mantle=1,hair='#b8b0a0',beard=1,strap=0,wcol='#ffb050')),('smith',dict(w='axe',bare=1,bulk=1.25,cloth='#3a2c20',cloth2='#33291f',beard=1,hair='#5a2c18',tabard=1)),('gamb',dict(w=None,robe=1,trim=1,cloth='#46244c',cloth2='#241828',hat='hood',strap=0,orb='#c070ff')),('elder2',dict(w='sword',plate=1,armor='#5c5a58',cloth='#5a2a1a',cape='#3a2418',mantle=1,hair='#8a5a2c',beard=1,bulk=1.1)),('elder3',dict(w='staff',robe=1,cloth='#50606c',cloth2='#30383f',mantle=1,fur='#b0b4b8',hat='antler',hair='#d0d0cc',beard=1,strap=0,wcol='#90e0ff')),('elder4',dict(w='axe',plate=1,armor='#3a3436',cloth='#6a2a14',mantle=1,hat='horns',beard=1,hair='#a03c14',bulk=1.15,spk=1))]

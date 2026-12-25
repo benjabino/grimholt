@@ -68,12 +68,12 @@ for i,g in enumerate(GI):
 B4=np.array([[0,8,2,10],[12,4,14,6],[3,11,1,9],[15,7,13,5]])/16.
 from scipy.ndimage import gaussian_filter as gf
 for i in range(10): # 0-2 pools, 3-5 thrown, 6-9 drips
-    R=random.Random(i+31);Q=np.random.RandomState(i+77);W=(96,88,78,100,92,84,40,34,30,26)[i];H=W//2;o=np.zeros((H,W,4),np.uint8);yy,xx=np.mgrid[0:H,0:W].astype(float);f=np.zeros((H,W));sp=3<=i<=5
+    R=random.Random(i+31);Q=np.random.RandomState(i+77);W=(96,88,78,100,92,84,30,26,24,20)[i];H=W//2 if i<6 else int(W*.62);o=np.zeros((H,W,4),np.uint8);yy,xx=np.mgrid[0:H,0:W].astype(float);f=np.zeros((H,W));sp=3<=i<=5
     nn=lambda k:(lambda a:(a-a.mean())/(a.std()+1e-9))(gf(Q.randn(H+40,W+40),(k*.6,k))[20:-20,20:-20])
     wx,wy=nn(5)*W*.030+nn(2)*W*.012,nn(5)*H*.045+nn(2)*H*.02;X,Y=xx+wx,yy+wy
     for k in range((30,26,22,22,20,18,5,4,4,3)[i]):
         if sp:t=(k/24.)**1.25;cx=W*(.15+.74*t+R.gauss(0,.02));cy=H/2+R.gauss(0,.05+.22*t)*H;q=W*(.082*(1-t)**1.1+.013)*R.uniform(.7,1.3)
-        else:a=R.random()*6.283;r=abs(R.gauss(0,.19 if i<6 else .12))*W;cx=W/2+r*cos(a);cy=H/2+r*sin(a)*.5;q=W*R.uniform(.035,.10 if i<6 else .15)
+        else:a=R.random()*6.283;r=abs(R.gauss(0,.19 if i<6 else .12))*W;cx=W/2+r*cos(a);cy=H/2+r*sin(a)*.5;q=W*(R.uniform(.035,.10) if i<6 else R.uniform(.10,.21))
         f+=.92*np.exp(-(((X-cx)**2+((Y-cy)*2.0)**2)/(q*q)))
     for k in range(16 if i<6 else 3): # what flew off
         a=R.uniform(-.4,.4) if sp else R.random()*6.283;r=R.uniform(.28,.48)*W;cx,cy=W/2+r*cos(a),H/2+r*sin(a)*.5;q=R.uniform(.7,2.0);f=np.maximum(f,1.1*np.exp(-(((xx-cx)/1.5)**2+((yy-cy)*1.7)**2)/(q*q*2)))
