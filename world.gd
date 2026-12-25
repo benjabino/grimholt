@@ -970,7 +970,7 @@ func named() -> String: # every champion his own name until the bag is empty
 	return "%s %s" % [nbag.pop_back(), ebag.pop_back()]
 func spawn(t: int, p: Vector2, l: int, el := "", boss := -1) -> Mob:
 	var m := Mob.new(); m.id = nid; nid += 1; m.t = t; m.boss = boss; m.p = p; m.net = p; m.home = p; m.l = l; m.el = el; var d := m.d(); m.mhp = D.hp_at(l) * d.hp * scale_hp() * (1.0 if el == "" else 5.0) * R.randf_range(0.9, 1.1); m.hp = m.mhp; m.dm = D.dm_at(l) * d.dm * scale_dm() * (1.0 if el == "" else 1.45); m.sp = d.sp * R.randf_range(0.9, 1.1); m.rad = d.rad; m.dir = R.randi() % 8; m.ft = R.randf() * 3; m.cd = R.randf_range(0.2, 1.2); m.born = T
-	if boss >= 0: m.mhp *= 1.0 + maxf(0.0, l - 10.0) * 0.030; m.hp = m.mhp # a king should take a while
+	if boss >= 0: m.mhp *= (1.0 + maxf(0.0, l - 10.0) * 0.030) * (3.0 if L.deep > 0 else 1.0); m.hp = m.mhp # a king should take a while
 	if L.deep > 0:
 		if L.mods.has("swift"): m.sp *= 1.25
 		if L.mods.has("thick"): m.mhp *= 1.5; m.hp = m.mhp
