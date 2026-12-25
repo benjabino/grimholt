@@ -37,7 +37,9 @@ class Sc:
     def pop(s):s.st.pop()
     def __enter__(s):return s
     def __exit__(s,*a):s.pop()
+    mute=False # this pass does not want it
     def add(s,t,p,m,pos=(0,0,0),rx=0,ry=0,rz=0,k=0,r=None):
+        if s.mute:return
         q=Prim();q.type=t;q.mat=m;q.blend=k;M=s.st[-1]@xf(pos,rx,ry,rz);sc=np.linalg.norm(M[:3,0]);R=M[:3,:3]/sc;I=np.eye(4);I[:3,:3]=R.T;I[:3,3]=-R.T@M[:3,3]
         for i in range(12):q.inv[i]=I[i//4,i%4]
         dim={3:2,4:3}.get(t,6)
@@ -67,6 +69,9 @@ class Sc:
     def img(s,W,Hh,ax,ay,scale=1,outline=1,pitch=PITCH,grad=0):
         out=np.zeros((Hh,W,4),np.uint8);P=(Prim*len(s.P))(*s.P);M=(Mat*len(s.M))(*s.M)
         lib.render(P,len(s.P),M,W,Hh,F(ax),F(ay),F(pitch),F(scale),outline,out.ctypes.data_as(ctypes.c_void_p),grad);return out
+def zbuf(W,H): # the depth of the last picture lands here
+    z=np.zeros((H,W),np.float32);ctypes.c_void_p.in_dll(lib,'ZB').value=z.ctypes.data;return z
+def zoff():ctypes.c_void_p.in_dll(lib,'ZB').value=None
 def xf(pos,rx=0,ry=0,rz=0,sc=1):
     a,b,c=map(math.radians,(rx,ry,rz));X=np.array([[1,0,0],[0,math.cos(a),-math.sin(a)],[0,math.sin(a),math.cos(a)]]);Y=np.array([[math.cos(b),0,math.sin(b)],[0,1,0],[-math.sin(b),0,math.cos(b)]]);Z=np.array([[math.cos(c),-math.sin(c),0],[math.sin(c),math.cos(c),0],[0,0,1]])
     M=np.eye(4);M[:3,:3]=(Y@X@Z)*sc;M[:3,3]=pos;return M

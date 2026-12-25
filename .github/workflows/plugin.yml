@@ -1,0 +1,17 @@
+name: Does the iPhone piece build
+# compiles one file and looks at what comes out. it sends nothing
+on: workflow_dispatch
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set -euo pipefail
+          cd ios/plugins/gc
+          xcrun --sdk iphoneos --show-sdk-version
+          xcrun -sdk iphoneos clang++ -arch arm64 -miphoneos-version-min=15.0 -std=c++17 -fobjc-arc -fmodules -fcxx-modules -O2 -Wall -Wno-deprecated-declarations -c gc.mm -o gc.o
+          xcrun -sdk iphoneos libtool -static -o gc.a gc.o
+          nm gc.a | grep grim_gc
+          c++ -std=c++17 -O1 -fsyntax-only -x c++ voice_core.h

@@ -14,7 +14,7 @@ const CAMP := [ # where things stand, in steps on the screen from where you wake
 	{"mark": Vector2(272, 60), "wagon": Vector2(-292, 36), "gamb": Vector2(-200, 52), "elder": Vector2(74, -134), "stash": Vector2(94, -14), "smith": Vector2(-196, -92), "forge": Vector2(-258, -78), "flag": Vector2(168, -84), "gate": Vector2(-118, -176)}]
 var start := Vector2.ZERO; var hub := Vector2.ZERO; var boss_at := Vector2.ZERO; var door_at := Vector2.ZERO; var door2_at := Vector2.ZERO
 var R := RandomNumberGenerator.new(); var N := FastNoiseLite.new(); var N2 := FastNoiseLite.new()
-var paths: Array = []; var walls := PackedByteArray(); var rooms: Array = []; var bounty := Vector2.ZERO
+var paths: Array = []; var walls := PackedByteArray(); var rooms: Array = []; var bounty := Vector2.ZERO; var qgiant := Vector2.ZERO; var qslay := Vector2.ZERO
 func at(x: int, y: int) -> int: return 1 if x < 0 or y < 0 or x >= W or y >= H else solid[y * W + x]
 func wet(p: Vector2) -> bool: # the shore you can see, not the tile it sits in
 	if kind != "over": return false
@@ -34,7 +34,7 @@ func slide(p: Vector2, v: Vector2, r: float) -> Vector2: # walls stop you; round
 		var d := Vector2(p.x - c.x, p.y - c.y); var m: float = c.z + minf(r, 0.20); if d.length() >= m: continue
 		n = Vector2(c.x, c.y) + (d.normalized() if d.length() > 0.001 else Vector2(1, 0)) * m; p = n if tclear(n, r) else o
 	return p
-const WIDE := {"dead": 0.17, "aut": 0.17, "moor": 0.17, "char": 0.17, "fir": 0.20, "sfir": 0.20, "rock": 0.42, "srock": 0.42, "arock": 0.42, "grave": 0.20, "spike": 0.09, "brazier": 0.17, "pillar": 0.32, "sarc": 0.50, "campfire": 0.34, "barrel": 0.20, "urn": 0.16, "boxes": 0.34, "table": 0.34, "logs": 0.42, "hay": 0.34, "hides": 0.30, "rack": 0.32, "cauldron": 0.24, "forge": 0.42, "wagon": 0.70, "tent": 0.80, "gallows": 0.62, "roost": 0.34, "prow": 0.75, "idol": 0.66}
+const WIDE := {"dead": 0.17, "aut": 0.17, "moor": 0.17, "char": 0.17, "fir": 0.20, "sfir": 0.20, "rock": 0.42, "srock": 0.42, "arock": 0.42, "grave": 0.20, "spike": 0.09, "brazier": 0.17, "pillar": 0.32, "sarc": 0.50, "campfire": 0.34, "barrel": 0.20, "urn": 0.16, "boxes": 0.34, "table": 0.34, "logs": 0.42, "hay": 0.34, "hides": 0.30, "rack": 0.32, "cauldron": 0.24, "forge": 0.42, "wagon": 0.70, "tent": 0.80, "gallows": 0.62, "roost": 0.34, "prow": 0.75, "idol": 0.66, "weeper": 0.82, "kiln": 1.08}
 var cir := {} # tile -> the round things that reach into it
 func disk(x: float, y: float, r: float) -> void:
 	var c := Vector3(x, y, r)
@@ -54,6 +54,8 @@ func prop(x: float, y: float, n: String, s := 0, light := 0.0, fl := "") -> void
 	props.append([x, y, n, s, light, fl])
 	if s:
 		if n == "palx" or n == "paly": for k in [-0.34, 0.0, 0.34]: disk(x + (k if n == "palx" else 0.0), y + (0.0 if n == "palx" else k), 0.20)
+		elif n == "larder": disk(x + 1.11, y - 0.61, 0.38); disk(x - 1.11, y + 0.61, 0.38); for i in 5: disk(x + (i - 2) * 0.34, y - (i - 2) * 0.19, 0.12)
+		elif n == "fallen": disk(x, y, 0.80); for q in [[0.98, -0.02, 0.36], [0.10, 1.16, 0.36], [-0.62, 0.95, 0.12]]: disk(x + q[0], y + q[1], q[2])
 		elif n.contains("trunk"): for k in [-1.0, -0.5, 0.0, 0.5, 1.0]: disk(x + 0.25 * k, y - 0.62 * k, 0.15)
 		else: disk(x, y, float(WIDE.get(n, WIDE.get(n.rstrip("0123456789"), 0.24))))
 func block(x: float, y: float, rx: int, ry: int) -> void:
@@ -178,17 +180,27 @@ func overworld(i: int, t := 0) -> Level:
 	for k in 12: var q := spot(); objs.append({"k": "rune", "x": q.x, "y": q.y, "n": "%s_%d" % [def.rune, k % 4]})
 	for k in 13: var q := spot(); objs.append({"k": "chest", "x": q.x, "y": q.y, "n": "chest"})
 	for s in spots: packs.append(mkpack(s + Vector2(2, 1), R.randf() < 0.5))
-	for k in 62:
+	for q in props: # and two places on every road: the thing you came to see, and the one the whole land is afraid of
+		if q[2] == D.QMARK[area] and q[3] == 1 and Vector2(q[0], q[1]).distance_to(hub) > 16.0 and qslay == Vector2.ZERO: qslay = Vector2(q[0], q[1])
+		if q[2] == D.GIANT[area] and (qgiant == Vector2.ZERO or Vector2(q[0], q[1]).distance_to(hub) < qgiant.distance_to(hub)): qgiant = Vector2(q[0], q[1])
+	if qslay != Vector2.ZERO:
+		var qk := mkpack(qslay + Vector2(1.9, 1.9), true)
+		while qk.mobs.size() < 6: qk.mobs.append(qk.mobs[R.randi() % qk.mobs.size()])
+		qk.mobs = qk.mobs.slice(0, 7); qk["quest"] = 1; qk.elite = true; qk.l = int(qk.l) + 1; packs.append(qk)
+	for k in 42: # room between them, so that each one is a fight and not a crowd
 		var q := spot()
 		for tr_ in 10: # a pack to itself, and ground between them to breathe on
-			if q.distance_to(hub) > 17 and not packs.any(func(o): return Vector2(o.x, o.y).distance_squared_to(q) < 81.0): break
+			if q.distance_to(hub) > 17 and not packs.any(func(o): return Vector2(o.x, o.y).distance_squared_to(q) < 132.0): break
 			q = spot()
 		if q.distance_to(hub) > 17: packs.append(mkpack(q, R.randf() < 0.16))
 	return done()
 func site(c: Vector2, kd: int, k: int) -> void:
 	var put_ := func(x: float, y: float, n: String, s := 1, li := 0.0) -> void: prop(c.x + x, c.y + y, n, s, li)
 	var rk: Array = def.rocks; var tr: Array = def.trees; var a0 := R.randf() * TAU
-	if k == 1 or k == 9: put_.call(0.0, 0.0, ["gallows", "roost", "prow", "idol"][area], 1, 0.6 if area == 3 else 0.0); for i in 4: var a := a0 + i * TAU / 4.0; put_.call(cos(a) * 2.4, sin(a) * 2.4, ["skulls", "spike", "skulls1", "spike"][i], i % 2); return
+	if k == 1 or k == 6: # one thing in each land you will tell somebody about
+		put_.call(0.0, 0.0, ["weeper", "larder", "fallen", "kiln"][area], 1, [0.0, 0.0, 0.0, 1.0][area]); for i in 5: var a := a0 + i * TAU / 5.0; put_.call(cos(a) * 3.0, sin(a) * 3.0, [["grave1", "skulls", "grave2", "skulls1", "grave3"], ["bram2", "skulls", "fern2", "skulls1", "bram2"], ["skulls", "spike", "skulls2", "spike", "skulls1"], ["skulls1", "bram3", "skulls", "spike", "skulls2"]][area][i], 1 if area == 0 and i % 2 == 0 else 0)
+		return
+	if k == 9: put_.call(0.0, 0.0, ["gallows", "roost", "prow", "idol"][area], 1, 0.6 if area == 3 else 0.0); for i in 4: var a := a0 + i * TAU / 4.0; put_.call(cos(a) * 2.4, sin(a) * 2.4, ["skulls", "spike", "skulls1", "spike"][i], i % 2); return
 	match kd:
 		0: # a ring of stones, and what was left in the middle
 			for i in 8: var a := a0 + i * TAU / 8.0; if i != 3: put_.call(cos(a) * 3.1, sin(a) * 3.1, "grave2" if i % 3 == 1 else rk[i % rk.size()])
@@ -221,7 +233,7 @@ func mkpack(p: Vector2, el: bool) -> Dictionary:
 	if m in [0, 3, 4] or R.randf() < 0.3: for i in R.randi_range(1, 3): l.append(ms[R.randi() % ms.size()])
 	var lv: int = lv_at(p); var g := lerpf(0.34, 1.5, clampf((lv - 1) / 33.0, 0.0, 1.0)); if m == 4: g = maxf(g, 0.8)
 	if lv < 6: l = l.slice(0, n) # one kind of trouble at a time
-	var full := l.size(); var goal := clampi(roundi(full * g), 1 if m in [3, 4] else 2, 15); while l.size() > goal: l.pop_back()
+	var full := l.size(); var goal := clampi(roundi(full * g * 0.82), 1 if m in [3, 4] else 2, 11); while l.size() > goal: l.pop_back()
 	while l.size() < goal: l.append(l[R.randi() % full])
 	if mods.has("crowd"): for i in int(l.size() * 0.5): l.append(l[i])
 	if mods.has("banner") and R.randf() < 0.6: el = true
@@ -232,12 +244,13 @@ var holes: Array = []; var theme := -1; var hlv := 1
 func hollows(sd: int, done_: Dictionary) -> void: # small dark places nobody told you about. somewhere else every time you come
 	var g := RandomNumberGenerator.new(); g.seed = sd; var keep: Array = []; for i in D.HOLLOW.size(): keep.append(i)
 	for i in range(keep.size() - 1, 0, -1): var j := g.randi() % (i + 1); var x = keep[i]; keep[i] = keep[j]; keep[j] = x
+	var big_: Array = props.filter(func(p_): return p_[2] in ["weeper", "larder", "fallen", "kiln", "gallows", "roost", "prow", "idol"] and p_[3] == 1).map(func(p_): return Vector2(p_[0], p_[1])) # these were here first
 	if g.randf() < 0.65: keep.erase(9) # he is not always at home
 	for n in mini(9, keep.size()):
 		var q := Vector2.ZERO; var ok := false
 		for k in 260:
 			q = Vector2(floorf(g.randf_range(12, W - 12)), floorf(g.randf_range(12, H - 12))) + Vector2(0.5, 0.5)
-			if q.distance_to(hub) < 19.0 or q.distance_to(door_at) < 9.0 or door2_at != Vector2.ZERO and q.distance_to(door2_at) < 9.0 or dpath(q) < 2.4 or holes.any(func(h): return (h as Vector2).distance_to(q) < 13.0): continue
+			if q.distance_to(hub) < 19.0 or q.distance_to(door_at) < 9.0 or door2_at != Vector2.ZERO and q.distance_to(door2_at) < 9.0 or dpath(q) < 2.4 or holes.any(func(h): return (h as Vector2).distance_to(q) < 13.0) or big_.any(func(h): return (h as Vector2).distance_to(q) < 7.5): continue
 			var free := true
 			for y in range(-2, 4): for x in range(-2, 4): if at(int(q.x) + x, int(q.y) + y): free = false
 			if free: ok = true; break
@@ -248,17 +261,33 @@ func hollows(sd: int, done_: Dictionary) -> void: # small dark places nobody tol
 			if cir.has(ck): cir[ck] = cir[ck].filter(func(c): return absf(c.x - q.x) >= 3.6 or absf(c.y - q.y) >= 3.6)
 		var h: Array = D.HOLLOW[keep[n]]; holes.append(q); prop(q.x, q.y, h[6], 0); block(q.x - 1, q.y - 1, 1, 1)
 		if not done_.has(n + 3): objs.append({"k": "door", "x": q.x + 1.4, "y": q.y + 1.4, "n": "", "to": n + 3, "hn": h[0], "th": keep[n], "lv": lv_at(q) + 1})
+	for n in 9: # and trouble, wherever there was room for it
+		var kd := n % 4; var q := Vector2.ZERO; var ok := false
+		for k in 200:
+			q = Vector2(g.randf_range(12, W - 12), g.randf_range(12, H - 12)); if q.distance_to(hub) < 21.0 or not clear(q, 1.6) or dpath(q) < 1.0 or holes.any(func(h): return (h as Vector2).distance_to(q) < 9.0) or big_.any(func(h): return (h as Vector2).distance_to(q) < 6.5) or objs.any(func(o): return o.k == "ev" and Vector2(o.x, o.y).distance_to(q) < 16.0): continue
+			ok = true; break
+		if not ok: continue
+		for i in props.size(): if absf(props[i][0] - q.x) < 3.0 and absf(props[i][1] - q.y) < 3.0 and props[i][3] == 1: props[i][0] = -90.0; props[i][1] = -90.0
+		for y in range(-3, 4): for x in range(-3, 4):
+			var ck := (int(q.y) + y) * W + int(q.x) + x
+			if cir.has(ck): cir[ck] = cir[ck].filter(func(c): return absf(c.x - q.x) >= 3.0 or absf(c.y - q.y) >= 3.0)
+		if kd == 3: prop(q.x, q.y, "wagon", 1)
+		objs.append({"k": "ev", "x": q.x + (0.0 if kd != 3 else 1.6), "y": q.y + (0.0 if kd != 3 else 1.6), "n": ["%s_%d" % [def.rune, n % 4], "chest", "grave3", ""][kd], "e": kd})
+		if kd == 3:
+			var kp := mkpack(q + Vector2(1.8, 1.8), true); while kp.mobs.size() < 11: kp.mobs.append(kp.mobs[g.randi() % kp.mobs.size()])
+			kp["siege"] = 1; packs.append(kp)
 	chunk.clear(); done()
+static func HALLS() -> Array: return [D.AREAS[0].dun, D.AREAS[1].dun2, D.AREAS[1].dun, D.AREAS[2].dun, D.AREAS[3].dun]
+static func under(dp: int) -> String: return "%s, depth %d" % [HALLS()[(dp - 1) % 5].n, dp]
 func dungeon(i: int, which: int, seed_: int, t := 0, dp := 0, ds := 0) -> Level:
 	kind = "dun"; area = i; tier = t; W = 112; H = 112
 	if theme >= 0:
 		var h: Array = D.HOLLOW[theme]; W = 66; H = 66; def = {"n": h[0], "lv": hlv, "st": h[1], "fl": h[2], "amb": h[3], "tint": h[4], "mobs": h[5], "ent": h[6], "boss": 1 if h[1] == 1 else 3, "seed": seed_}
 	else: def = D.AREAS[i]["dun" if which == 1 else "dun2"]
 	if dp > 0: # Helgrind borrows a hall, a guest list and a host
-		var rg := RandomNumberGenerator.new(); rg.seed = seed_ + 11; var all: Array = [D.AREAS[0].dun, D.AREAS[1].dun, D.AREAS[1].dun2, D.AREAS[2].dun, D.AREAS[3].dun]; def = (all[rg.randi() % 5] as Dictionary).duplicate(true)
-		deep = dp; mods = D.deep_mods(dp, ds); def.n = "Helgrind, depth %d" % dp; def.boss = rg.randi() % 5; def.mobs = []; while def.mobs.size() < 4: def.mobs.append(rg.randi() % 8)
-		if not def.mobs.any(func(q): return q in [0, 2, 5, 6, 7]): def.mobs[0] = 0
-	setup(seed_); lvl = (def.lv if theme >= 0 else def.lv + t * 38) if dp == 0 else 9 + dp
+		var rg := RandomNumberGenerator.new(); rg.seed = seed_ + 11; def = (HALLS()[(dp - 1) % 5] as Dictionary).duplicate(true) # the same five halls, in the same order, and nothing in them is the same
+		deep = dp; mods = D.deep_mods(dp, ds); def.n = under(dp); if dp > 5: def.mobs.append(rg.randi() % 8)
+	setup(seed_); lvl = (def.lv if theme >= 0 else def.lv + t * 38) if dp == 0 else D.deep_lv(dp)
 	solid.fill(1); var p := Vector2(16, H - 18); var cave: bool = def.st >= 1; var horiz := true; rooms = [Rect2i(11, H - 23, 11, 11)]; var n := 0
 	while n < 40:
 		n += 1; var last: Rect2i = rooms[-1]; var c := Vector2(last.get_center()); var step := R.randi_range(17, 21); var q := c + (Vector2(step, R.randi_range(-3, 3)) if horiz else Vector2(R.randi_range(-3, 3), -step)); horiz = not horiz if R.randf() < 0.75 else horiz
@@ -324,7 +353,7 @@ func dungeon(i: int, which: int, seed_: int, t := 0, dp := 0, ds := 0) -> Level:
 			elif u < 0.8 and not cave: prop(q.x, q.y, "sarc", 1)
 			elif cave: prop(q.x, q.y, "rock2", 1)
 		if k >= main: objs.append({"k": "chest", "x": c.x, "y": c.y, "n": "chest", "good": 1}); packs.append(mkpack(c + Vector2(1, 1), true))
-		elif k > 0 and not boss: packs.append(mkpack(c, k % 3 == 2)); if r.size.x * r.size.y > 110: packs.append(mkpack(c + Vector2(2, -2), false))
+		elif k > 0 and not boss: packs.append(mkpack(c, k % 3 == 2)); if r.size.x * r.size.y > 125: packs.append(mkpack(c + Vector2(2, -2), false))
 	objs.append({"k": "exit", "x": start.x - 3.0, "y": start.y + 1.0, "n": "gate"})
 	if theme >= 0: # no lord here, only whoever got in first, and what he is sitting on
 		var kp := mkpack(boss_at, true); while kp.mobs.size() < 6: kp.mobs.append(kp.mobs[0])

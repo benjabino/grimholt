@@ -1,6 +1,6 @@
 class_name Net extends Node
 ## A party of two to four. Everyone hears everything; the lowest dice roll keeps the monsters.
-const VER := 1
+const VER := 2
 signal changed
 signal zone(z: Dictionary)
 signal lost(why: String)
@@ -13,8 +13,24 @@ func dial_ws(url: String, c: String, lead: bool) -> void:
 func is_host() -> bool: # whoever has been here longest; the lowest roll breaks a tie
 	for k in known: if before(k): return false
 	return true
+func leader() -> int: # whose quest it is. The same one who keeps the monsters
+	var b := id
+	for k in known: if before(k) and (b == id or sens.get(k, 0) < sens.get(b, 0) or sens.get(k, 0) == sens.get(b, 0) and k < b): b = k
+	return b
+func give_lead(to: int) -> void: # the leader hands it over, and nobody else can
+	if not is_host() or not known.has(to): return
+	var v := sen
+	for k in sens: v = mini(v, int(sens[k]))
+	send({"k": "lead", "to": to, "v": v - 1}); crown(to, v - 1)
+func crown(to: int, v: int) -> void:
+	var led := is_host()
+	if to == id: sen = v
+	elif known.has(to): sens[to] = v
+	if is_host() and not led and w.L: w.adopt(); te = 0.0
+	hi_t = 0.0; lead.emit(leader()); changed.emit()
+signal lead(id: int)
 func before(k: int) -> bool: var a: int = sens.get(k, 0); return a < sen or (a == sen and k < id)
-func hello() -> Dictionary: return {"k": "hi", "v": VER, "n": w.H.n, "l": w.H.l, "w": w.S.get("w", "s"), "c": w.H.cls, "sen": sen, "in": settled}
+func hello() -> Dictionary: return {"k": "hi", "v": VER, "n": w.H.n, "l": w.H.l, "w": w.S.get("w", "s"), "c": w.H.cls, "sen": sen, "in": settled, "q": w.own_q()}
 func send(d: Dictionary) -> void:
 	if closed: return
 	d["f"] = id; raw(pack(d), -1)
@@ -28,6 +44,10 @@ static func unsquash(b: PackedByteArray):
 	if b[0] == 0: return bytes_to_var(b.slice(1))
 	var n := b.decode_u32(1); if n > 2000000: return null
 	return bytes_to_var(b.slice(5).decompress(n, FileAccess.COMPRESSION_ZSTD))
+static func clean(s: String) -> String: # one line, nothing odd in it
+	var o := ""
+	for i in mini(s.length(), 120): var c := s.unicode_at(i); if c >= 32 and c != 127 and not (c >= 0x200b and c <= 0x202e) and not (c >= 0x2060 and c <= 0x206f): o += s[i]
+	return o.strip_edges()
 func raw(b: PackedByteArray, but: int) -> void:
 	bytes += b.size(); if ws and ws.get_ready_state() == WebSocketPeer.STATE_OPEN: ws.put_packet(b)
 	for i in peers.size(): if i != but and peers[i].get_status() == StreamPeerTCP.STATUS_CONNECTED: peers[i].put_data(b)
@@ -63,7 +83,7 @@ func pump(dt: float) -> void:
 	if not settled and age > (45.0 if code == "" else 120.0): shut("Nobody came."); return
 	if settled and not cur_zone.is_empty() or settled and not is_host():
 		t -= dt
-		if t <= 0.0 and w.me.has("p"): t = 0.075; send({"k": "p", "x": w.me.p.x, "y": w.me.p.y, "d": w.me.dir, "a": w.me.an, "h": w.me.hp, "m": w.S.maxhp, "l": w.H.l, "w": w.S.w, "s": w.shard.id if w.sh() else -1})
+		if t <= 0.0 and w.me.has("p"): t = 0.075; send({"k": "p", "x": w.me.p.x, "y": w.me.p.y, "d": w.me.dir, "a": w.me.an, "h": w.me.hp, "m": w.S.maxhp, "l": w.H.l, "w": w.S.w, "q": w.lk, "s": w.shard.id if w.sh() else -1})
 		te -= dt
 		if te <= 0.0 and is_host() and not w.sh(): te = 0.1; var s = w.snap(); if s.a.size(): send(s)
 func read(i: int) -> void:
@@ -87,7 +107,7 @@ func hear(d: Dictionary) -> void:
 		var fresh := not known.has(f); known[f] = 0.0; sens[f] = int(d.get("sen", 0))
 		if not settled and bool(d.get("in", false)) and sen <= int(d.get("sen", 0)): sen = int(d.get("sen", 0)) + 1; settled = true; hi_t = 0.0; changed.emit() # they were already on the road: I follow
 		if not mates.has(f): mates[f] = {"p": Vector2(-50, -50), "net": Vector2(-50, -50), "dir": 0, "an": "i", "ft": 0.0, "atk": 0.0, "hp": 1.0, "mhp": 1.0, "sid": -1, "e": 0, "et": 0.0}
-		mates[f].merge({"n": str(d.n).left(16), "l": d.l, "w": d.w, "c": d.c}, true)
+		mates[f].merge({"n": str(d.n).left(16), "l": d.l, "w": d.w, "c": d.c, "q": w.safe_q(d.get("q"))}, true)
 		if fresh: hi_t = 0.0; changed.emit(); if is_host() and not cur_zone.is_empty(): send(cur_zone)
 		return
 	if not known.has(f): return
@@ -95,7 +115,9 @@ func hear(d: Dictionary) -> void:
 	match d.k:
 		"p":
 			var q := Vector2(d.x, d.y); if o.net.x < -40 or o.net.distance_to(q) > 6: o.p = q
-			o.sid = int(d.get("s", -1)); o.net = q; o.hp = d.h; o.mhp = d.m; o.l = d.l; o.w = d.w if D.WPN.has(d.w) else "s"
+			o.sid = int(d.get("s", -1)); o.net = q; o.hp = d.h; o.mhp = d.m; o.l = d.l; o.w = d.w if D.WPN.has(d.w) else "s"; o["lk"] = P.safe_look(d.get("q"))
 			if o.atk <= 0.0: o.dir = int(d.d) & 7; if o.an != d.a: o.an = d.a; o.ft = 0.0
+		"lead": if f == leader(): crown(int(d.to), int(d.v))
+		"chat": w.chat.emit(f, str(o.n), clean(str(d.get("s", ""))))
 		"z": if before(f): cur_zone = d; zone.emit(d)
 		_: if not w.sh(): w.hear(d, f, id)

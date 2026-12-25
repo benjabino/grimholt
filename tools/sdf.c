@@ -57,6 +57,7 @@ static float pattern(const Mat*m,const float*l,const float*n){float s=m->ps,x=l[
  }return 0;}
 static const float BA[16]={0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5};
 // out: rgba W*H
+float*ZB=0; // where to leave how far away everything is
 void render(const Prim*P0,int n0,const Mat*M,int W,int H,float axp,float ayp,float pitch,float scale,int outline,unsigned char*out,int shadow){
  Prim*P=malloc(sizeof(Prim)*(n0+1));memcpy(P,P0,sizeof(Prim)*n0);int n=n0;
  float cp=cosf(pitch),sp=sinf(pitch);float L[3]={-.52f,.70f,.49f};{float k=len3(L[0],L[1],L[2]);for(int i=0;i<3;i++)L[i]/=k;}
@@ -83,7 +84,7 @@ void render(const Prim*P0,int n0,const Mat*M,int W,int H,float axp,float ayp,flo
    ts[s]=v;}
   int o=py*W+px;mid[o]=-1;if(hit<2)continue;int best=-1,bc=0;for(int s=0;s<4;s++)if(ids[s]>=0){int c=0;for(int q=0;q<4;q++)c+=ids[q]==ids[s];if(c>bc){bc=c;best=s;}}
   float a=0,b=0,rr=0;int c=0;for(int s=0;s<4;s++)if(ids[s]==ids[best]){a+=ts[s];b+=ds[s];rr+=rs_[s];c++;}RM[o]=rr/c;mid[o]=ids[best];T[o]=a/c;D[o]=b/c;}
- memset(out,0,W*H*4);
+ memset(out,0,W*H*4);if(ZB)for(int o=0;o<W*H;o++)ZB[o]=mid[o]>=0?D[o]:1e9f;
  for(int y=0;y<H;y++)for(int x=0;x<W;x++){int o=y*W+x;if(mid[o]>=0){const Mat*m=M+mid[o];float v=T[o];int q;
    if(v>=1.9f)q=6;else{float d=(BA[(y&3)*4+(x&3)]/16.f-.47f)*.45f;q=(int)floorf(v*6.2f+d+.1f);}
    if(outline==2){float g=(BA[(y&3)*4+(x&3)]/16.f-.47f)*.22f;float w=v>=1.9f?6.f:cl(floorf(v*15.f+g+.5f)/15.f*6.3f,0,6);int i0=(int)w;if(i0>5)i0=5;float f=w-i0;int ed=0;if(m->emis<.5f){int X[4]={1,-1,0,0},Y[4]={0,0,1,-1};for(int k=0;k<4;k++){int a=x+X[k],b=y+Y[k];if(a<0||b<0||a>=W||b>=H)continue;int p=b*W+a;if(mid[p]>=0&&D[o]-D[p]>4.f)ed=1;}}

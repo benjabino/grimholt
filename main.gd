@@ -19,13 +19,20 @@ func _process(dt: float) -> void:
 	var sy := OS.get_environment("GH_GC_SAY")
 	if sy != "":
 		var js = JSON.parse_string(sy); if js is Dictionary and int(js.get("n", 0)) != last_say: last_say = int(js.n); heard(js)
+	var vs_ := OS.get_environment("GH_GC_VOX")
+	if vs_ != vox.raw:
+		vox.raw = vs_; var jv = JSON.parse_string(vs_)
+		if jv is Dictionary:
+			vox.on = bool(jv.get("on", false)); vox.talk = {}; for k in jv.get("talk", []): vox.talk[int(k)] = 1
+			var why := str(jv.get("why", "")); if why != "" and why != vox.why: vox.want = false; w.feed.emit(why, UI.GOLD); party_say = why
+			vox.why = why
 	var s := OS.get_environment("GH_GC_PARTY")
 	if s != "":
 		var j = JSON.parse_string(s); if j is Dictionary and int(j.get("n", 0)) != last_party: last_party = int(j.n); meeting = false; join("127.0.0.1", int(j.port), int(j.get("players", 2)))
 func _notification(n: int) -> void: if n in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_WM_GO_BACK_REQUEST, NOTIFICATION_WM_CLOSE_REQUEST, NOTIFICATION_APPLICATION_FOCUS_OUT] and w and w.L: P.save()
 func seat() -> void: # everyone you have made, sat round one fire
 	w.attract = true; w.H = P.blank("warrior", ""); w.H.eq["weapon"] = P.plain("weapon", "s", 1); w.refresh(); var l := Level.new().overworld(0); w.enter(l); w.guests.clear(); w.me.p = l.hub + Vector2(1.4, 1.4); w.camf = World.iso(w.me.p) - w.vs / 2 - Vector2(0, 26); var hs: Array = P.d.heroes; var n := mini(hs.size(), 6)
-	for i in n: var a := PI * 0.25 + (i - (n - 1) / 2.0) * -0.52; var p := l.hub + Vector2(cos(a), sin(a)) * 3.1; w.guests.append({"p": p, "w": hs[i].eq.weapon.w if hs[i].eq.has("weapon") and (hs[i].eq.weapon as Dictionary).size() else D.CLS[hs[i].cls].w[0], "dir": 0, "an": "i", "on": false})
+	for i in n: var a := PI * 0.25 + (i - (n - 1) / 2.0) * -0.52; var p := l.hub + Vector2(cos(a), sin(a)) * 3.1; w.guests.append({"p": p, "w": hs[i].eq.weapon.w if hs[i].eq.has("weapon") and (hs[i].eq.weapon as Dictionary).size() else D.CLS[hs[i].cls].w[0], "dir": 0, "an": "i", "on": false, "lk": P.look(hs[i])})
 	for i in l.props.size(): # clear a space round the fire
 		var q := Vector2(l.props[i][0], l.props[i][1]); if q.distance_to(l.hub) > 0.6 and w.guests.any(func(g): return absf((q.x - q.y) - (g.p.x - g.p.y)) < 2.2 and (q.x + q.y) - (g.p.x + g.p.y) > -1.0 and (q.x + q.y) - (g.p.x + g.p.y) < 4.5): l.props[i][0] = -90.0
 	for o in l.objs: if Vector2(o.x, o.y).distance_to(l.hub) < 5.0 and o.k == "flag": o.x = -90.0
@@ -51,12 +58,12 @@ func go_dungeon(which: int) -> void:
 	if which >= 3: # one of the places nobody told you about
 		for o in w.L.objs: if o.k == "door" and int(o.to) == which: load_zone({"k": "z", "kind": "dun", "area": a, "which": which, "seed": randi() % 1000000, "tier": int(w.H.tier), "th": o.th, "hl": o.lv}); return
 		return
-	if which == 1 and a == int(w.H.area) and ui.done_n(a) < D.NEEDT: w.feed.emit("Sealed. %s wants five tasks done first." % D.AREAS[a].who, UI.RED); w.banner.emit("The door will not move", "Finish five tasks for %s" % D.AREAS[a].who, UI.RED); return
+	if which == 1 and not ui.door_open(a): var qs: Array = w.quest(); w.feed.emit("Sealed. First: %s" % qs[2], UI.RED); w.banner.emit("The door will not move", "First: %s" % qs[2], UI.RED); return
 	load_zone({"k": "z", "kind": "dun", "area": a, "which": which, "seed": randi() % 1000000, "tier": int(w.H.tier)})
 func go_deep(d: int) -> void: # down, and down again
 	if not can_lead(): return
 	load_zone({"k": "z", "kind": "dun", "area": int(w.H.area), "which": 1, "seed": randi() % 1000000, "tier": 0, "deep": d, "ds": int(w.H.get("dseed", 1))})
-	w.banner.emit("Helgrind, depth %d" % d, "Level %d" % (9 + d) if w.L.mods.is_empty() else ", ".join(w.L.mods.map(func(q): return D.DEEP[q][0])), Color("b890e8"))
+	w.banner.emit(Level.under(d), "%s's blood runs here" % D.GODS[D.god_of(d)][0], D.GODS[D.god_of(d)][1])
 func port_home(f: Dictionary) -> void: f["z"] = zone.duplicate(true); load_zone({"k": "z", "kind": "over", "area": w.L.area, "tier": int(w.H.tier), "back": false, "which": 1, "hs": hs, "hd": hdone.keys()}); w.home_from = f
 func port_back(f: Dictionary) -> void: load_zone(f.z, f.lv, f.p)
 func load_zone(z: Dictionary, was: Level = null, at := Vector2.INF) -> void:
@@ -87,6 +94,15 @@ func party_meet(code: int) -> void: # the same four numbers on both phones, and 
 	party_say = "Asking Game Center..."
 	if not await gc.check(): await gc.ask("login"); party_say = "Sign in to Game Center, then try again."; return
 	var r := await gc.ask("meet", {"code": code}); meeting = r.has("shown"); party_say = "Looking for whoever typed %04d. Keep this open on both phones." % code if meeting else "Game Center did not answer. Try again."
+# voices: off until you turn them on, and only ever between the people in the party
+var vox := {"raw": "", "want": false, "mic": true, "on": false, "talk": {}, "why": ""}; var hush := {}
+func voice(on: bool, mic: bool) -> void: vox.want = on; vox.mic = mic; vox.why = ""; tune()
+func tune() -> void:
+	if net: gc.ask("voice", {"on": vox.want, "mic": vox.mic, "id": net.id, "hush": hush.keys()})
+func mute(id: int) -> void:
+	if hush.has(id): hush.erase(id)
+	else: hush[id] = 1
+	if vox.want: tune()
 func party_unmeet() -> void: meeting = false; party_say = ""; gc.ask("unmeet")
 func heard(d: Dictionary) -> void: # Game Center said something worth passing on
 	meeting = false
@@ -104,7 +120,8 @@ func start_net() -> void:
 	net = Net.new(); net.w = w; w.net = net
 	net.zone.connect(follow)
 	net.changed.connect(func(): meeting = false; party_say = "%d of you around the fire." % w.party(); if net and net.settled and net.is_host() and net.cur_zone.is_empty() and w.L: placed())
-	net.lost.connect(func(why): party_say = why; w.feed.emit(why, UI.GOLD); w.net = null; net = null)
+	net.lead.connect(func(k): w.quest_step.emit(); w.feed.emit("You lead the party now" if k == net.id else "%s leads the party now" % net.mates[k].n if net.mates.has(k) else "The party has a new leader", UI.GOLD))
+	net.lost.connect(func(why): party_say = why; w.feed.emit(why, UI.GOLD); w.net = null; net = null; if vox.want: vox.want = false; vox.on = false; gc.ask("voice", {"on": false, "mic": false, "id": 0, "hush": []}))
 func invite_player(id: int) -> void: # someone you met out there
 	if net == null: start_net(); net.dial_ws(shard.url, code(), true)
 	if net.code == "": w.feed.emit("This party came through Game Center. Invite from there.", UI.RED); return

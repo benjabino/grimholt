@@ -7,7 +7,7 @@ deinitialization="grim_gc_deinit"
 [dependencies]
 linked=[]
 embedded=[]
-system=["GameKit.framework"]
+system=["GameKit.framework", "AVFoundation.framework"]
 capabilities=[]
 files=[]
 linker_flags=["-ObjC"]

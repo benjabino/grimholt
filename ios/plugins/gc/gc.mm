@@ -5,6 +5,9 @@
 #import <Foundation/Foundation.h>
 #import <GameKit/GameKit.h>
 #import <UIKit/UIKit.h>
+#import <AVFoundation/AVFoundation.h>
+#include <os/lock.h>
+#include "voice_core.h"
 #include <stdlib.h>
 #include <string.h>
 #include <errno.h>
@@ -14,6 +17,258 @@
 #include <netinet/in.h>
 #include <netinet/tcp.h>
 #include <arpa/inet.h>
+
+// ---------------------------------------------------------------- the party's voices
+// Off until the player asks for it. The microphone is opened here, squeezed, and handed to
+// Game Center; nothing is recorded, and nothing goes anywhere but to the others in the party.
+@interface GrimVox : NSObject
+@property(nonatomic) BOOL on;
+@property(nonatomic) BOOL mic;
+@property(nonatomic) uint32_t mine;
+@property(nonatomic, copy) NSSet<NSNumber *> *hush;
+@property(nonatomic, strong) AVAudioEngine *eng;
+@property(nonatomic, strong) AVAudioSourceNode *src;
+@property(nonatomic, copy) void (^send)(NSData *);
+@property(nonatomic, copy) NSString *why;
+@property(nonatomic, copy) NSString *was;
+@property(nonatomic) NSInteger turn;
+- (void)want:(BOOL)on mic:(BOOL)mic who:(uint32_t)who hush:(NSArray *)h;
+- (void)hear:(NSData *)d;
+- (void)tell;
+@end
+
+@implementation GrimVox {
+	os_unfair_lock lock;
+	grim::Seat *seats;
+	grim::Down down;
+	grim::Adpcm press;
+	grim::Ear ear;
+	float line[grim::FRAME];
+	int got;
+	uint16_t seq;
+	double spoke;
+	AVAudioSessionCategory catWas;
+	AVAudioSessionMode modeWas;
+	AVAudioSessionCategoryOptions optWas;
+	BOOL tapped, borrowed;
+}
+
+- (instancetype)init {
+	self = [super init];
+	lock = OS_UNFAIR_LOCK_INIT;
+	seats = new grim::Seat[grim::SEATS]();
+	self.hush = [NSSet set];
+	self.why = @"";
+	self.was = @"";
+	NSNotificationCenter *c = NSNotificationCenter.defaultCenter;
+	[c addObserver:self selector:@selector(moved:) name:AVAudioEngineConfigurationChangeNotification object:nil];
+	[c addObserver:self selector:@selector(cut:) name:AVAudioSessionInterruptionNotification object:nil];
+	[c addObserver:self selector:@selector(back:) name:UIApplicationDidBecomeActiveNotification object:nil];
+	return self;
+}
+
+- (void)dealloc {
+	[NSNotificationCenter.defaultCenter removeObserver:self];
+	delete[] seats;
+}
+
+- (void)want:(BOOL)on mic:(BOOL)mic who:(uint32_t)who hush:(NSArray *)h {
+	NSMutableSet *q = [NSMutableSet set];
+	for (id k in ([h isKindOfClass:NSArray.class] ? h : @[])) if ([k isKindOfClass:NSNumber.class]) [q addObject:@((uint32_t)[k longLongValue])];
+	self.hush = q;
+	self.mine = who;
+	self.mic = mic;
+	if (!on) {
+		self.why = @"";
+		[self stop];
+		return;
+	}
+	if (self.on) return;
+	self.why = @"";
+	NSInteger t = ++self.turn;
+	__weak GrimVox *me = self;
+	[AVAudioSession.sharedInstance requestRecordPermission:^(BOOL yes) {
+		dispatch_async(dispatch_get_main_queue(), ^{
+			GrimVox *v = me;
+			if (v == nil || t != v.turn) return;
+			if (!yes) {
+				v.why = @"Voice chat needs the microphone. Turn it on in Settings, under Grimholt.";
+				return;
+			}
+			v.on = YES;
+			[v start];
+		});
+	}];
+}
+
+- (void)start {
+	[self quiet];
+	AVAudioSession *s = AVAudioSession.sharedInstance;
+	if (!borrowed) {
+		catWas = s.category;
+		modeWas = s.mode;
+		optWas = s.categoryOptions;
+		borrowed = YES;
+	}
+	NSError *e = nil;
+	AVAudioSessionCategoryOptions o = AVAudioSessionCategoryOptionDefaultToSpeaker | AVAudioSessionCategoryOptionAllowBluetooth | AVAudioSessionCategoryOptionAllowBluetoothA2DP | AVAudioSessionCategoryOptionMixWithOthers;
+	if (![s setCategory:AVAudioSessionCategoryPlayAndRecord mode:AVAudioSessionModeGameChat options:o error:&e] || ![s setActive:YES error:&e]) {
+		[self fail:e];
+		return;
+	}
+	AVAudioEngine *g = [AVAudioEngine new];
+	self.eng = g;
+	@try {
+		AVAudioInputNode *in = g.inputNode;
+		if (![in setVoiceProcessingEnabled:YES error:&e]) e = nil; // takes the game and your friends back out of your microphone. Without it we still talk
+		if (@available(iOS 17.0, *)) { // and leaves the game as loud as it was
+			AVAudioVoiceProcessingOtherAudioDuckingConfiguration d;
+			d.enableAdvancedDucking = NO;
+			d.duckingLevel = AVAudioVoiceProcessingOtherAudioDuckingLevelMin;
+			in.voiceProcessingOtherAudioDuckingConfiguration = d;
+		}
+		AVAudioFormat *f = [[AVAudioFormat alloc] initStandardFormatWithSampleRate:grim::RATE channels:1];
+		grim::Seat *st = seats;
+		os_unfair_lock *lk = &lock;
+		self.src = [[AVAudioSourceNode alloc] initWithFormat:f renderBlock:^OSStatus(BOOL *silent, const AudioTimeStamp *ts, AVAudioFrameCount n, AudioBufferList *out) {
+			for (UInt32 k = 0; k < out->mNumberBuffers; k++) memset(out->mBuffers[k].mData, 0, out->mBuffers[k].mDataByteSize);
+			if (out->mNumberBuffers == 0) return noErr;
+			if (os_unfair_lock_trylock(lk)) { // never wait in here
+				float *w = (float *)out->mBuffers[0].mData;
+				double now = CACurrentMediaTime();
+				for (int k = 0; k < grim::SEATS; k++) if (st[k].used) st[k].mix(w, (int)n, now);
+				os_unfair_lock_unlock(lk);
+			}
+			return noErr;
+		}];
+		[g attachNode:self.src];
+		[g connect:self.src to:g.mainMixerNode format:f];
+		AVAudioFormat *hw = [in outputFormatForBus:0];
+		if (hw.sampleRate < 8000 || hw.channelCount == 0) {
+			self.why = @"No microphone was found.";
+			[self stop];
+			return;
+		}
+		down = grim::Down();
+		press = grim::Adpcm();
+		ear = grim::Ear();
+		got = 0;
+		__weak GrimVox *me = self;
+		[in installTapOnBus:0 bufferSize:1024 format:nil block:^(AVAudioPCMBuffer *b, AVAudioTime *when) { [me took:b]; }];
+		tapped = YES;
+		[g prepare];
+		if (![g startAndReturnError:&e]) [self fail:e];
+	} @catch (NSException *x) { // the audio engine throws where it could have answered
+		self.why = [NSString stringWithFormat:@"Voice chat could not start (%@).", x.name];
+		[self stop];
+	}
+}
+
+- (void)fail:(NSError *)e {
+	self.why = [NSString stringWithFormat:@"Voice chat could not start (%@ %ld).", e.domain ?: @"audio", (long)e.code];
+	[self stop];
+}
+
+- (void)quiet {
+	AVAudioEngine *g = self.eng;
+	if (g == nil) return;
+	if (tapped) [g.inputNode removeTapOnBus:0];
+	tapped = NO;
+	[g stop];
+	self.eng = nil;
+	self.src = nil;
+}
+
+- (void)stop {
+	self.turn += 1;
+	self.on = NO;
+	[self quiet];
+	os_unfair_lock_lock(&lock);
+	for (int k = 0; k < grim::SEATS; k++) seats[k] = grim::Seat();
+	os_unfair_lock_unlock(&lock);
+	if (borrowed) { // give the phone back the way it was, so the game goes on sounding as it did
+		borrowed = NO;
+		AVAudioSession *s = AVAudioSession.sharedInstance;
+		[s setCategory:catWas mode:modeWas options:optWas error:nil];
+		[s setActive:YES error:nil];
+	}
+}
+
+- (void)moved:(NSNotification *)n { // headphones in, headphones out
+	if (n.object != self.eng) return;
+	dispatch_async(dispatch_get_main_queue(), ^{ if (self.on) [self start]; });
+}
+
+- (void)cut:(NSNotification *)n { // a phone call
+	if ([n.userInfo[AVAudioSessionInterruptionTypeKey] unsignedIntegerValue] != AVAudioSessionInterruptionTypeEnded) return;
+	dispatch_async(dispatch_get_main_queue(), ^{ if (self.on) [self start]; });
+}
+
+- (void)back:(NSNotification *)n {
+	if (self.on && !self.eng.isRunning) [self start];
+}
+
+- (void)took:(AVAudioPCMBuffer *)b { // on the audio thread's own time
+	if (!self.on || !self.mic || b.frameLength == 0 || b.floatChannelData == NULL) return;
+	int stride = b.format.isInterleaved ? (int)b.format.channelCount : 1;
+	down.feed(b.floatChannelData[0], (int)b.frameLength, stride, b.format.sampleRate, [&](float f) {
+		line[got++] = f;
+		if (got < grim::FRAME) return;
+		got = 0;
+		seq++;
+		if (!ear.open(line)) return;
+		uint8_t o[grim::NOTE];
+		grim::squeeze(line, self.mine, seq, press, o);
+		NSData *d = [NSData dataWithBytes:o length:sizeof(o)];
+		dispatch_async(dispatch_get_main_queue(), ^{
+			self->spoke = CACurrentMediaTime();
+			if (self.on && self.mic && self.send) self.send(d);
+		});
+	});
+}
+
+- (void)hear:(NSData *)d {
+	if (!self.on) return;
+	uint32_t who = 0;
+	uint16_t q = 0;
+	float f[grim::FRAME];
+	if (!grim::unsqueeze((const uint8_t *)d.bytes, d.length, &who, &q, f)) return;
+	if ([self.hush containsObject:@(who)] || who == self.mine) return;
+	double now = CACurrentMediaTime();
+	os_unfair_lock_lock(&lock);
+	int at = -1;
+	for (int k = 0; k < grim::SEATS; k++) if (seats[k].used && seats[k].who == who) at = k;
+	if (at < 0) {
+		double old = 1e18;
+		for (int k = 0; k < grim::SEATS; k++) {
+			double h = seats[k].used ? seats[k].heard : -1.0;
+			if (h < old) { old = h; at = k; }
+		}
+		seats[at].used = false;
+		seats[at].have = 0;
+		seats[at].rd = 0;
+		seats[at].going = false;
+	}
+	seats[at].who = who;
+	seats[at].put(f, q, now);
+	seats[at].used = true;
+	os_unfair_lock_unlock(&lock);
+}
+
+- (void)tell { // what the game should draw
+	double now = CACurrentMediaTime();
+	NSMutableArray *a = [NSMutableArray array];
+	os_unfair_lock_lock(&lock);
+	for (int k = 0; k < grim::SEATS; k++) if (seats[k].used && now - seats[k].heard < 0.35) [a addObject:@(seats[k].who)];
+	os_unfair_lock_unlock(&lock);
+	NSData *j = [NSJSONSerialization dataWithJSONObject:@{@"on" : @(self.on), @"talk" : a, @"me" : @(self.on && now - spoke < 0.35), @"why" : self.why ?: @""} options:NSJSONWritingSortedKeys error:nil];
+	NSString *s = j ? [[NSString alloc] initWithData:j encoding:NSUTF8StringEncoding] : @"";
+	if ([s isEqualToString:self.was]) return;
+	self.was = s;
+	setenv("GH_GC_VOX", s.UTF8String, 1);
+}
+
+@end
 
 @interface GrimGC : NSObject <GKGameCenterControllerDelegate, GKMatchmakerViewControllerDelegate, GKMatchDelegate, GKLocalPlayerListener>
 @property(nonatomic, strong) NSTimer *timer;
@@ -37,6 +292,7 @@
 @property(nonatomic) NSInteger beat;
 @property(nonatomic) int srv;
 @property(nonatomic) int sock;
+@property(nonatomic, strong) GrimVox *vox;
 @end
 
 @implementation GrimGC
@@ -361,6 +617,7 @@
 
 - (void)hangUp {
 	[self closeDoor];
+	[self.vox want:NO mic:NO who:0 hush:@[]];
 	GKMatch *m = self.match;
 	self.match = nil;
 	m.delegate = nil;
@@ -371,6 +628,10 @@
 	NSData *d = [data copy];
 	dispatch_async(dispatch_get_main_queue(), ^{
 		if (match != self.match) return;
+		if (grim::is_voice((const uint8_t *)d.bytes, d.length)) { // not for the game
+			[self.vox hear:d];
+			return;
+		}
 		if (self.reader) {
 			[self.toGame appendData:d];
 			[self flush];
@@ -402,6 +663,7 @@
 }
 
 - (void)look {
+	[self.vox tell];
 	const char *raw = getenv("GH_GC_CMD");
 	if (raw == NULL || raw[0] == 0) return;
 	NSData *data = [NSData dataWithBytes:raw length:strlen(raw)];
@@ -432,6 +694,15 @@
 	} else if ([op isEqualToString:@"meet"]) {
 		[self meet:[q[@"code"] integerValue]];
 		[self answer:n with:@{@"shown" : @YES}];
+	} else if ([op isEqualToString:@"voice"]) {
+		BOOL on = [q[@"on"] boolValue] && self.match != nil;
+		__weak GrimGC *me = self;
+		self.vox.send = ^(NSData *d) {
+			GKMatch *m = me.match;
+			if (m && m.players.count) [m sendDataToAllPlayers:d withDataMode:GKMatchSendDataUnreliable error:nil];
+		};
+		[self.vox want:on mic:[q[@"mic"] boolValue] who:(uint32_t)[q[@"id"] longLongValue] hush:q[@"hush"]];
+		[self answer:n with:@{@"shown" : @YES}];
 	} else if ([op isEqualToString:@"unmeet"]) {
 		[self stopMeeting];
 		[self answer:n with:@{@"shown" : @YES}];
@@ -450,6 +721,7 @@ static GrimGC *the_gc = nil;
 
 void grim_gc_init() {
 	the_gc = [GrimGC new];
+	the_gc.vox = [GrimVox new];
 	setenv("GH_GC_HERE", "1", 1);
 	GrimGC *g = the_gc;
 	g.timer = [NSTimer timerWithTimeInterval:0.15 repeats:YES block:^(NSTimer *t) {

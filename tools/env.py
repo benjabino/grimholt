@@ -305,10 +305,69 @@ def idol(s): # iron, and hungry
         for q,r in(((x*21,90,2),4.8),((x*30,102,5),3.4),((x*29,118,7),.8)):s.limb(p,q,r+1,r,g);p=q
     s.ell((13,15,13),ir,(0,77,2),k=2);[s.ell((3.4,2,2),hot,(x*5.4,79,13),rz=x*18) for x in(-1,1)];s.box((6.4,2.4,3),s.mat('#ff7a24',emis=.9),(0,69.6,12.6),rd=1);[s.cone(1.1,.2,4,ir,(x*2.6,72,15),rx=180) for x in(-2,-1,0,1,2)]
     [s.ell((2.6,2.6,2.6),s.mat(BONE,'fur',2,.8),(18*sin(a),23,15*cos(a))) for a in np.arange(-1.3,1.4,.4)]
-PROPS=dict(dead1=dead(3,'#3b3027'),dead2=dead(8,'#352b25'),dead3=dead(14,'#40332a'),dead4=dead(23,'#2e2621'),dead5=dead(31,'#443529'),trunk1=trunk(2),trunk2=trunk(7,'#2a211b'),strunk=trunk(5,'#3a322c',sn=1),ctrunk=trunk(9,'#1c1817','#2a2220'),stump1=stump(3),stump2=stump(8,'#2a211b'),bram1=bramble(1),bram2=bramble(4,leaf=('#5a3016','#6e4a1c','#3c3018'),berry='#8a1c14'),bram3=bramble(6,'#1a1615',()),bram4=bramble(8,'#2a2624',('#8a98a4','#a8b4c0')),fern1=fern(2),fern2=fern(5,('#6a4a20','#7a5a28','#5a3818')),fern3=fern(7,('#6e6a4a','#8a8462','#a09a78'),11,17),aut1=leafy(4,('#7a3c18','#94581e','#5c2816','#3e2414'),H=24),aut2=leafy(9,('#8a6420','#7a4a1c','#54301a'),dens=6,H=22),aut3=leafy(12,('#6a2016','#7a3018','#4a1c14','#8a4a1c'),H=26),moor1=leafy(6,('#35401f','#434c26','#2a3418'),dens=7,H=21),fir1=fir(1),fir2=fir(2,'#26382c',0,112),sfir1=fir(3,'#2a3c36',1),sfir2=fir(4,'#2c3a34',1,112),char1=dead(5,'#262020'),char2=dead(11,'#2a2222'),
+def weeper(s): # a king's head, tall as a hall. nobody remembers which king. it has not stopped
+    st=s.mat('#625e56','rock',11,.7);dk=s.mat('#14120f');ms=s.mat('#46502a','leaf',3,1.2);wt=s.mat('#4c7284','ice',5,.6,0,.9);tr=s.mat('#8ab4c4','ice',3,.6,0,1);sh=s.mat('#524e47','crack',9,1.1)
+    with s.push((0,-4,0),rz=-12,rx=-9):
+        s.ell((33,44,32),st,(0,66,0),k=4);s.ell((25,24,24),st,(0,34,10),k=9);s.box((24,5,5),st,(0,76,28),rd=3.4,k=5,rx=14)
+        s.limb((0,76,31),(0,52,40),4.4,7,st,k=4);s.ell((9,4.6,6),st,(0,51,38),k=3);[s.ell((2,1.6,2),dk,(x*4,48.4,42)) for x in(-1,1)]
+        for x in(-1,1):
+            s.ell((9.4,6.6,8),dk,(x*14.6,67,28));s.ell((9.6,3,5),st,(x*14.6,61,31),k=2);s.ell((11,9,8),st,(x*19,50,24),k=6);s.limb((x*5,74,33),(x*26,77,24),3.4,2.4,st,k=3)
+            s.limb((x*15,64,34),(x*17,44,35),2.4,2.2,tr,k=1);s.limb((x*17,44,35),(x*16,14,35),2.2,3,tr,k=1);s.limb((x*20,62,31),(x*23,38,30),1.2,1,tr)
+            s.ell((5,14,9),st,(x*34,62,-2),k=2)
+        s.ell((12,3.4,5),dk,(0,37.6,32));s.box((13,2.4,5),st,(0,42,33),rd=2.2,k=2,rx=8);s.box((11,2.6,5),st,(0,33,33.4),rd=2.2,k=2)
+        for i in range(9):x=(i-4)*6.6;s.limb((x*.8,30,29-abs(i-4)*2.2),(x*1.1,-4,33-abs(i-4)*3),4.6,3.4,sh,k=2) # the beard goes into the ground
+        s.tor(32,5,sh,(0,92,0));[s.cone(5.4,1.2,20 if i%2 else 13,sh,(31*sin(a),93,31*cos(a)),n=0) if 0 else s.cone(5.4,1.4,19 if i%2 else 12,sh,(31*sin(a),93,31*cos(a))) for i,a in enumerate((-1.9,-1.35,-.8,-.2,.95,1.5,2.1))]
+        [s.ell((r,3.6,r*.8),ms,(x,y,z),k=2) for x,y,z,r in((-10,107,8,13),(12,106,-2,14),(-22,79,24,7),(18,81,27,7),(-31,66,8,6))]
+    s.ell((42,2,20),wt,(-4,.4,36));[s.ell((r,r*.7,r),st,(x,r*.2,z)) for x,z,r in((42,26,10),(-46,20,9),(30,46,6),(-36,42,5))]
+def larder(s): # two trees that grew together to get away from it
+    b=s.mat('#3a2c24','thatch',4.4,1.5);wb=s.mat('#b8b4b0','thatch',2.2,.8);w2=s.mat('#8c8890','thatch',2.6,1);cl=s.mat('#c4beb4','thatch',2.4,1.1);bn=s.mat(BONE,'fur',2,.8);R=random.Random(5);LF=[s.mat(q,'leaf',1.4,1.2) for q in('#7a2c14','#94481a','#8a5a1c','#5c2414')]
+    for x in(-1,1):
+        s.cone(15,9,44,b,(x*44,0,0),rz=x*5,k=4);s.limb((x*40,42,0),(x*30,84,-2),9.4,7,b,k=4);s.limb((x*30,84,-2),(x*4,112,0),7.4,5,b,k=4);s.limb((x*33,78,0),(x*52,116,6),5,1.4,b,k=2);s.limb((x*18,100,0),(x*30,132,-8),4,1,b,k=2);s.limb((x*47,100,4),(x*62,112,14),2.4,.5,b)
+        [s.limb((x*44,3,0),(x*44+26*sin(a),-1,26*cos(a)),6.4,1.4,b,k=4) for a in(.3,1.4,2.7,3.9,5.2)]
+        for tx,ty,tz in((52,116,6),(30,132,-8),(62,112,14),(40,122,0),(20,120,-4),(46,130,-4)):
+            for _ in range(15):s.ell((R.uniform(2,4),R.uniform(.6,1.3),R.uniform(1.6,3)),R.choice(LF),(x*tx+R.gauss(0,8),ty+R.gauss(1,5),tz+R.gauss(0,7)),rx=R.uniform(-50,50),rz=R.uniform(-50,50),ry=R.uniform(0,180))
+    c=(0,62,4);sp=[(39*sin(a),62+46*cos(a),2) for a in np.arange(0,6.28,.698)]
+    for q in sp:s.limb(c,q,.7,.7,wb)
+    for f in(.26,.46,.66,.86):
+        for i in range(len(sp)):a=sp[i];d=sp[(i+1)%len(sp)];s.limb([c[j]+(a[j]-c[j])*f for j in range(3)],[c[j]+(d[j]-c[j])*f-(1.6 if j==1 else 0) for j in range(3)],.5,.5,wb)
+    for x,y,z,l,h in((-24,52,12,34,1),(21,40,14,44,0),(3,70,9,20,1),(-52,82,14,24,0),(54,78,16,26,1)): # it keeps what it does not finish
+        s.limb((x,y+13,z),(x*.9,y+13+l,z-6),.6,.6,wb);s.ell((6,14,6),cl,(x,y,z),k=1);s.ell((4.6,5.4,4.8),w2,(x,y+12,z+.6),k=1);[s.tor(5.8-abs(q)*.12,.6,wb,(x,y+q,z),rz=10*(1 if q%2 else -1)) for q in(-7,-1,5)]
+        if h:s.ell((3.2,3.6,3),bn,(x,y+12,z+3.4));[s.ell((.9,1.1,.8),s.mat('#120c0a'),(x+e*1.2,y+12.4,z+6)) for e in(-1,1)];s.limb((x+4,y+2,z+3),(x+9,y-9,z+7),1.2,.8,bn)
+    [s.ell((5,4,5),s.mat('#c8b48a','none',2,1),(x,3,z)) for x,z in((-20,18),(-13,23),(-8,16),(17,20))];[s.ell((R.uniform(1.6,3),.4,R.uniform(1.2,2.2)),R.choice(LF),(R.uniform(-66,66),.4,R.uniform(-14,40)),ry=R.uniform(0,180)) for i in range(70)]
+def fallen(s): # he sat down to rest
+    ic=s.mat('#7eb0cc','ice',6,1,0,.9);bn=s.mat('#a89e8a','fur',4,1.1);b2=s.mat('#7e7666','fur',4,1.1);sn=s.mat('#c4ced8','rock',6,.7);dk=s.mat('#12100f');ir=s.mat('#4a4e58','crack',8,1,0,.6);w=s.mat('#3c2e22','planks',5,1.2)
+    for i in range(6): # ribs you could stable a horse in
+        y=30+i*9;r=27-abs(i-2)*2.6
+        for x in(-1,1):s.limb((x*4,y+3,-16),(x*r,y+1,-6),3,3,bn,k=1);s.limb((x*r,y+1,-6),(x*(r-3),y-5,13),3,2.6,bn,k=1);s.limb((x*(r-3),y-5,13),(x*7,y-9,23),2.6,1.6,bn,k=1)
+        s.ell((5.6,4.6,6),b2,(0,y+3,-17))
+    s.ell((25,13,15),b2,(0,18,-8),k=3)
+    with s.push((4,94,2),rz=-14,rx=16):
+        s.ell((17,16,18),bn,(0,6,0),k=2);s.box((11,7,9),bn,(0,-6,9),rd=4,k=3);[s.ell((4.8,4.6,4),dk,(x*6.6,4,14.6)) for x in(-1,1)];s.ell((2.4,3.6,3),dk,(0,-3,17.4));[s.box((1.5,3,1.4),b2,(x*2.8,-11.4,17-abs(x)*.8),rd=.7) for x in range(-3,4)];s.box((15,2.6,5),bn,(0,10.4,13),rd=2,k=2)
+        s.ell((14,4.4,12),sn,(0,21,-2),k=2)
+        for x in(-1,1):p=(x*15,12,0);[s.limb(a,d,r+.8,r,b2) for a,d,r in((p,(x*30,12,4),4.6),((x*30,12,4),(x*39,25,8),3.2),((x*39,25,8),(x*36,40,10),.8))]
+    for x in(-1,1): # arms on his knees
+        s.limb((x*24,78,-8),(x*42,50,2),5.4,4.6,bn);s.limb((x*42,50,2),(x*34,26,28),4.8,3.8,bn);[s.limb((x*34+f*2.6,25,29),(x*33+f*3.4,14,38),1.9,1.3,bn) for f in(-1.6,-.5,.6,1.7)];s.ell((7,6,7),b2,(x*24,78,-8));s.limb((x*16,14,-2),(x*40,28,22),6,5,b2);s.limb((x*40,28,22),(x*43,-2,36),5.4,4.6,bn);s.ell((9,4,8),sn,(x*25,83,-9),k=1)
+    s.limb((-62,-4,30),(-48,100,-8),2.8,2.4,w) # and his axe
+    with s.push((-49,92,-6),rz=-8,ry=24):s.box((17,13,2.6),ir,(-12,0,0),rd=1.6);s.box((4,20,2),ir,(-28,0,0),rd=1.4);s.ell((12,3,4),sn,(-14,13.6,0))
+    for x,z,r,h in((-26,34,8,24),(24,38,9,30),(48,18,8,36),(-46,8,9,42),(4,44,7,15),(-10,30,6,26),(36,-6,8,46)):s.cry(r,h,4,ic,(x,0,z),n=5,rz=(x%7-3)*4)
+    [s.ell((r,5,r*.7),sn,(x,-.6,z),k=5) for x,z,r in((-30,30,24),(30,30,26),(0,42,24),(56,14,16),(-56,16,18),(0,-16,34))]
+def kiln(s): # the bones go in at the bottom
+    ir=s.mat('#38302c','crack',8,1.3,0,.4);bk=s.mat('#4a342c','brick',5,1.4);hot=s.mat('#d84a10','ember',4,1,.7);h2=s.mat('#f0781c','ember',3,1,.75);bn=s.mat('#8a7c68','fur',3,1);b2=s.mat('#5e5246','fur',3,1);dk=s.mat('#0e0807')
+    s.fru(40,31,40,bk,(0,0,0),n=0);s.fru(31,20,40,bk,(0,40,0));s.fru(19,15,34,ir,(0,80,0));s.tor(16,3.4,ir,(0,114,0));s.cyl(13,3,h2,(0,114,0));[s.tor(r,2.4,ir,(0,y,0)) for y,r in((4,40),(40,31.6),(80,20.4))]
+    s.ell((21,25,14),b2,(0,28,29),k=3);s.ell((15,19,12),dk,(0,22,36));s.ell((12.6,15,10),hot,(0,18,37));s.ell((8,8,6),h2,(0,12,42)) # a mouth
+    [s.cone(3,.4,13,bn,(x*4.6,40-abs(x)*2.2,42),rx=176,rz=x*3) for x in(-2,-1,0,1,2)];[s.cone(2.8,.4,10,bn,(x*4.4,3,46)) for x in(-2,-1,1,2)];[s.ell((6,4.4,4),hot,(x*13,57,27),rz=x*22) for x in(-1,1)];[s.box((9,2.6,4),ir,(x*13,62.6,28.6),rd=1,rz=x*-22) for x in(-1,1)]
+    R=random.Random(4)
+    for i in range(26): # and wait their turn
+        a=R.uniform(-2,2);r=43+R.uniform(0,16);x,z=r*sin(a),r*cos(a)
+        if abs(x)<15 and z>0:x+=22*(1 if x>0 else -1)
+        if i%3==0:s.ell((4.4,4.8,4.6),bn,(x,3.6,z),ry=R.uniform(-60,60));[s.ell((1.1,1.4,.9),dk,(x+e*1.7,4.4,z+4)) for e in(-1,1)]
+        else:t=R.uniform(0,3);s.limb((x,2,z),(x+13*sin(t),R.uniform(2,9),z+13*cos(t)),1.7,1.3,bn if i%2 else b2)
+    for x in(-1,1):
+        s.limb((x*24,70,4),(x*46,92,8),3.4,2.6,ir);s.limb((x*46,92,8),(x*46,66,8),.8,.8,ir);[s.tor(7,.9,ir,(x*46,h,8)) for h in(46,54,62)];[s.limb((x*46+7*sin(a),46,8+7*cos(a)),(x*46+4*sin(a),66,8+4*cos(a)),.7,.7,ir) for a in np.arange(0,6.2,1.05)];s.ell((4,4.4,4),bn,(x*46,50,9));s.ell((5,2,5),hot,(x*46,46,8))
+PROPS=dict(weeper=weeper,larder=larder,fallen=fallen,kiln=kiln,dead1=dead(3,'#3b3027'),dead2=dead(8,'#352b25'),dead3=dead(14,'#40332a'),dead4=dead(23,'#2e2621'),dead5=dead(31,'#443529'),trunk1=trunk(2),trunk2=trunk(7,'#2a211b'),strunk=trunk(5,'#3a322c',sn=1),ctrunk=trunk(9,'#1c1817','#2a2220'),stump1=stump(3),stump2=stump(8,'#2a211b'),bram1=bramble(1),bram2=bramble(4,leaf=('#5a3016','#6e4a1c','#3c3018'),berry='#8a1c14'),bram3=bramble(6,'#1a1615',()),bram4=bramble(8,'#2a2624',('#8a98a4','#a8b4c0')),fern1=fern(2),fern2=fern(5,('#6a4a20','#7a5a28','#5a3818')),fern3=fern(7,('#6e6a4a','#8a8462','#a09a78'),11,17),aut1=leafy(4,('#7a3c18','#94581e','#5c2816','#3e2414'),H=24),aut2=leafy(9,('#8a6420','#7a4a1c','#54301a'),dens=6,H=22),aut3=leafy(12,('#6a2016','#7a3018','#4a1c14','#8a4a1c'),H=26),moor1=leafy(6,('#35401f','#434c26','#2a3418'),dens=7,H=21),fir1=fir(1),fir2=fir(2,'#26382c',0,112),sfir1=fir(3,'#2a3c36',1),sfir2=fir(4,'#2c3a34',1,112),char1=dead(5,'#262020'),char2=dead(11,'#2a2222'),
  rock1=boulder(1,'#4a463f','#3c4422'),rock2=boulder(2,'#4a463f'),rock3=boulder(3,'#46423b',None,9,1.5),srock1=boulder(4,'#4a525e','#b8c4d0'),srock2=boulder(5,'#4a525e','#b8c4d0',9,1.5),arock1=boulder(6,'#38302e'),arock2=boulder(7,'#38302e',None,9,1.6),
  gallows=gallows,roost=roost,prow=prow,idol=idol,**{n+'_%d'%v:(lambda s,c=c,g=g,v=v:rune(s,c,g,v)) for n,c,g in(('rune','#5a564e','#58c8ff'),('runef','#5a6270','#a0e8ff'),('runea','#38302e','#ff7a20')) for v in range(4)},grave1=grave(1),grave2=grave(2),grave3=grave(3),skulls=skulls(0),skulls1=skulls(1),skulls2=skulls(2),pal1=palis(1),pal2=palis(2),rack=rack,hides=hides,logs=logs,cauldron=cauldron,table=table,hay=hay,totem=totem,boxes=boxes,spike=spike,fence=fence,brazier=brazier,campfire=campfire,stash=stash,chest=lambda s:chest(s),chesto=lambda s:chest(s,1),flag=flag,tent=ltent,longhouse=longhouse,forge=forge,wagon=wagon,barrow=barrow,cavern=cavern,gate=gate,urn=urn,barrel=brl,sarc=sarc,pillar=pill)
-YA=dict({n+'_%d'%v:(20 if n!='runef' else -20)+v*9 for n in('rune','runef','runea') for v in range(4)},gallows=-38,roost=15,prow=42,idol=20,stash=45,chest=45,chesto=45,tent=-45,longhouse=45,forge=20,wagon=-45,barrow=0,cavern=0,rune=20,runef=-20,runea=20,grave1=30,grave2=30,grave3=40,fence=45,sarc=45,spike=20,flag=10,pal1=0,pal2=0,rack=45,hides=-45,logs=45,table=-45,hay=30,totem=0,boxes=20)
+YA=dict({n+'_%d'%v:(20 if n!='runef' else -20)+v*9 for n in('rune','runef','runea') for v in range(4)},weeper=24,larder=-16,fallen=22,kiln=16,gallows=-38,roost=15,prow=42,idol=20,stash=45,chest=45,chesto=45,tent=-45,longhouse=45,forge=20,wagon=-45,barrow=0,cavern=0,rune=20,runef=-20,runea=20,grave1=30,grave2=30,grave3=40,fence=45,sarc=45,spike=20,flag=10,pal1=0,pal2=0,rack=45,hides=-45,logs=45,table=-45,hay=30,totem=0,boxes=20)
 def bk(f,yaw=0,W=200,Hh=230,ay=180,sc=1,grad=0):
     s=Sc()
     with s.push(ry=yaw):f(s)

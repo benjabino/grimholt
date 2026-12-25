@@ -63,7 +63,7 @@ func levels() -> void: pass
 func _process(dt: float) -> void:
 	var mv := linear_to_db(maxf(0.0005, float(P.d.opt.mus))); var sv := linear_to_db(maxf(0.0005, float(P.d.opt.snd)))
 	for i in 2:
-		var o: bool = i == on and cur != ""; mus[i].volume_db = move_toward(mus[i].volume_db, mv - (6.0 if cur == "boss" else 2.5 + 2.0 * heat) if o else -60.0, dt * (40.0 if o else 16.0)); if not o and mus[i].playing and mus[i].volume_db <= -59.0: mus[i].stop()
+		var o: bool = i == on and cur != ""; mus[i].volume_db = move_toward(mus[i].volume_db, mv - (6.0 if cur.begins_with("boss") else 2.5 + 2.0 * heat) if o else -60.0, dt * (40.0 if o else 16.0)); if not o and mus[i].playing and mus[i].volume_db <= -59.0: mus[i].stop()
 		var g: float = mv - 7.5 - 28.0 * (1.0 - heat) if o and heat > 0.02 else -60.0; drm[i].volume_db = move_toward(drm[i].volume_db, g, dt * (60.0 if o else 24.0)); if not o and drm[i].playing and drm[i].volume_db <= -59.0: drm[i].stop()
 		var q: bool = i == aon and acur != ""; air[i].volume_db = move_toward(air[i].volume_db, sv - 6.0 if q else -60.0, dt * (34.0 if q else 18.0)); if not q and air[i].playing and air[i].volume_db <= -59.0: air[i].stop()
 	fire.volume_db = move_toward(fire.volume_db, sv - 8.0 - 34.0 * (1.0 - hearth) if hearth > 0.01 else -60.0, dt * 45.0)
