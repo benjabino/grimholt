@@ -864,7 +864,9 @@ func god_time(dt: float) -> void:
 	if not S.has("gods"): return
 	if S.heir >= 0 and R.randf() < dt * 26.0: part(me.p + Vector2.from_angle(R.randf() * TAU) * R.randf_range(0.2, 0.7), Vector2.ZERO, R.randf_range(2, 20), R.randf_range(34, 80), R.randf_range(0.6, 1.1), D.GODS[S.heir][1], 2 if R.randf() < 0.7 else 3)
 	fren_t -= dt; baldr_t = maxf(0.0, baldr_t - dt); njord_t -= dt; if fren_t <= 0.0: fren = 0
-	blood_t -= dt; if blood_t <= 0.0 and blood_.size(): for g_ in blood_: feed.emit("+%d  %s's blood" % [blood_[g_], D.GODS[g_][0]], (D.GODS[g_][1] as Color).lightened(0.15)); blood_ = {}
+	blood_t -= dt; if blood_t <= 0.0 and blood_.size():
+		var bl_ := blood_; blood_ = {}
+		for g_ in bl_: feed.emit("+%d  %s's blood" % [bl_[g_], D.GODS[g_][0]], (D.GODS[g_][1] as Color).lightened(0.15))
 	if S.gods[10] > 0 and njord_t <= 0.0 and me.hp > 0.0 and thick3 > 0:
 		njord_t = maxf(3.5, 9.0 - 1.4 * S.gods[10]); fx(2, 3, me.p, 420, 210, 0.7, 0, 1.3, 0); fx(15, 3, me.p, 300, 150, 0.7, 0, 1.2, 0); ring(me.p, 260, 6.0); sfx("ice", -6); add_shake(3); var hitm: Array = mobs.values().filter(func(q): return q.p.distance_to(me.p) < 4.2)
 		for q in hitm: strike(q, 0.5 + 0.2 * S.gods[10], 3, me.p, {"proc": 1, "nocrit": 1, "kb": 3.0, "slow": 2.0, "freeze": 1.1 if S.bond.has(7) else 0.0})
