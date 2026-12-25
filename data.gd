@@ -7,7 +7,7 @@ const RCOL := [Color("b8b0a4"), Color("6f86ff"), Color("f0dc50"), Color("d08a3c"
 const CLS := {
 	"warrior": {"n": "Warrior", "w": ["s", "a"], "hp": 138, "hpl": 19, "arm": 18, "spd": 4.15, "d": "Plate, horn and fury. Wades into the pack and leaves it in pieces."},
 	"sorcerer": {"n": "Sorcerer", "w": ["t", "n"], "hp": 78, "hpl": 10, "arm": 4, "spd": 4.1, "d": "Burns, freezes and unmakes whole fields of the dead."},
-	"rogue": {"n": "Rogue", "w": ["d", "c"], "hp": 124, "hpl": 17, "arm": 14, "spd": 4.7, "d": "A shadow with too many knives. Fast, venomous, gone."},
+	"rogue": {"n": "Rogue", "w": ["d", "c"], "hp": 124, "hpl": 17, "arm": 14, "spd": 4.7, "d": "A shadow with too many knives. Slips one blow in four."},
 	"archer": {"n": "Archer", "w": ["b", "x"], "hp": 104, "hpl": 13, "arm": 10, "spd": 4.45, "d": "Fills the sky with arrows and the moor with wolves."}}
 ## weapon kinds: rate = swings a second, m = damage per swing
 const WPN := {

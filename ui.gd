@@ -614,7 +614,7 @@ func s_stash() -> void:
 func s_shop() -> void:
 	var r := frame_("The merchant"); if close_btn(r): open(""); return
 	var o := r.position + Vector2(26, 62); tx(o + Vector2(0, -8), "For sale", 13, GOLD, 0, fs); grid(Rect2(o.x, o.y, 0, 0), stock, 4, 3, 50, "shop"); if btn(Rect2(o.x, o.y + 160, 198, 36), "New stock,  %s gold" % D.num(30 + 18 * int(w.H.l)), P.d.gold >= 30 + 18 * int(w.H.l)): P.d.gold -= 30 + 18 * int(w.H.l); restock(); sel = null
-	purse(Vector2(o.x + 8, o.y + 226)); para(Vector2(o.x, o.y + 252), "He carves too: any item with runes on it can have them cut again.", 11.5, DIM, 200)
+	purse(Vector2(o.x + 8, o.y + 226)); para(Vector2(o.x, o.y + 252), "He carves too: any item with runes on it can have them cut again.", 11.5, DIM, 186)
 	var gx := o.x + 218; tx(Vector2(gx, o.y - 8), "Bag", 13, GOLD, 0, fs); var gz := bagcell(gx, r.end.x - 24); var gw := gz * P.GW; var by := o.y + gz * P.GH + 8; inv("bag", w.H.bag, Vector2(gx, o.y), gz); var junk := 0; var worth := 0; for it in w.H.bag: if it.r <= 1: junk += 1; worth += P.price(it)
 	if btn(Rect2(gx, by, gw, minf(42.0, r.end.y - by - 14)), "Sell %d worn and magic,  +%s gold" % [junk, D.num(worth)], junk > 0): for it in w.H.bag.duplicate(): if it.r <= 1: w.H.bag.erase(it)
 	if junk > 0 and w.H.bag.filter(func(i): return i.r <= 1).is_empty(): P.d.gold += worth; sel = null; w.sfx("sell")
@@ -737,7 +737,7 @@ func s_tree() -> void:
 		var k: Dictionary = D.SK[e2[1]]; y = para(Vector2(x2, y), k.d, 12.5, INK, mw) + 6; var f := func(q: int) -> String: return "%d%% %s damage" % [int(k.m * P.rkm(q) * 100), D.EL[k.el]]
 		tx(Vector2(x2, y), f.call(maxi(rk2, 1)) + ("  now" if rk2 else ""), 12, D.ECOL[k.el].lightened(0.25)); y += 15; if rk2 > 0 and rk2 < 5: tx(Vector2(x2, y), f.call(rk2 + 1) + "  next", 12, DIM); y += 15
 		tx(Vector2(x2, y), "Ready again in %.1f seconds" % (k.cd * w.S.cd), 12, INK); y += 18; tx(Vector2(x2, y), "Rank 3: larger, one more strike", 11.5, Color("90c060") if rk2 >= 3 else DIM, 0, null, mw); y += 14; tx(Vector2(x2, y), "Rank 5: larger still, two more", 11.5, Color("90c060") if rk2 >= 5 else DIM, 0, null, mw); y += 18
-		if not (tr2.w as String).contains(w.S.w): y = para(Vector2(x2, y), "Weak with a %s in hand. This branch wants %s %s." % [(D.WPN[w.S.w].n as String).to_lower(), "an" if (tr2.w as String).left(1) == "a" else "a", (D.WPN[(tr2.w as String).left(1)].n as String).to_lower()], 11.5, RED, mw)
+		if not (tr2.w as String).contains(w.S.w): y = para(Vector2(x2, y), "Weak with a %s in hand. This branch wants %s %s." % [(D.WPN[w.S.w].n as String).to_lower(), "an" if (tr2.w as String).left(1) == "a" else "a", (D.WPN[(tr2.w as String).left(1)].n as String).to_lower()], 11.5, RED, mw - 10)
 	elif e2[0] == "p":
 		tx(Vector2(x2, y), (D.AFF[e2[2]][0] as String) % D.num(e2[3] * maxi(rk2, 1)) if e2[3] >= 1 else (D.AFF[e2[2]][0] as String) % str(e2[3] * maxi(rk2, 1)), 13, INK, 0, null, mw)
 		y += 16

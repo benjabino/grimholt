@@ -50,8 +50,24 @@ def wp(w,t,v=0):
                 if v0==2:s.tor(1.5,.55,s.mat('#7a1f1a','thatch',1.6,.8),(0,y,0));[s.cloth(.95,.55,6+2.5*q,.6,s.mat('#7a1f1a','thatch',1.6,.8),(1.2-1.6*q,y,.9),ph=q*2,tear=1.3,rz=8-16*q) for q in(0,1)]
                 else:s.tor(1.4,.35,s.mat('#c8b890','fur',1.6,.8),(0,y,0));s.limb((1.2,y,.9),(2.2,y-4.2,1.1),.28,.22,s.mat('#c8b890'));s.cone(.85,.1,3.2,s.mat('#d8ccac','fur',2,.8),(2.2,y-4.2,1.1),rz=184);s.box((.65,1.9,.2),s.mat('#7a3a24'),(1.0,y-3.6,1.0),rz=-14,rd=.1)
         v=v0%2
-        f0(s);v=v0
-    def f0(s):
+        f0(s,v0);v=v0
+    def f0(s,v0):
+        if w=='axe' and v0>1:
+            C,S=math.cos,math.sin;st=s.mat(STEEL,'fur',2,.6,0,.9);ed_=s.mat('#a9b0b6','fur',2,.5,0,.95);h=s.mat('#4a3624','logs',2,1);g=s.mat(BRZ,spec=.6);e=s.mat(GE[t],emis=.55,spec=1)
+            sc=1.5
+            with s.push(rz=-32 if MODE!='inv' else 0,sc=sc),s.push((0,-12,0)):
+                s.cyl(.95,15,h,(0,8,0));s.ell(1.4,g,(0,-7.4,0));[s.tor(1.15,.35,g,(0,y,0)) for y in(-3,2,7)]
+                if v0==2: # a hewing beard: short on top, long and hooked below
+                    s.box((1.8,2.6,1.6),st,(0,20.6,0),rd=.5);P_=[(4.6,23.6),(7.0,22.2),(8.0,19.2),(7.8,15.6),(6.2,12.2),(4.0,10.2)]
+                    for i in range(14):y=11+i*.92;x1=np.interp(y,[10.2,12.2,15.6,19.2,22.2,23.6],[4.0,6.2,7.8,8.0,7.0,4.6]);x0=np.interp(y,[10,14,17,19,24],[3.8,4.6,3.6,.4,.4]);s.box(((x1-x0)/2,.62,.6),st,((x0+x1)/2,y,0),rd=.15)
+                    [s.limb((*p,0),(*q,0),.7,.7,ed_) for p,q in zip(P_,P_[1:])];s.box((1.9,1.2,1.3),st,(-2.6,20.6,0),rd=.3)
+                    if t>2:s.ell(1.1,e,(2.2,20.6,1.0))
+                else: # a war pick: narrow blade before, a long beak behind
+                    s.box((1.8,2.6,1.7),st,(0,20.4,0),rd=.5);P_=[(7.2,24.6),(8.6,22.4),(9.0,20.2),(8.6,18.0),(7.2,16.0)]
+                    for i in range(9):y=16.6+i*.92;d_=abs(y-20.4)/4.2;s.box(((8.2-1.2*d_-3.2*d_*0)/2-.4*d_,.62,.6 if d_>.35 else .9),st,(4.4+.9*d_*d_,y,0),rd=.15)
+                    [s.limb((*p,0),(*q,0),.7,.7,ed_) for p,q in zip(P_,P_[1:])];[s.limb((-1.2-i*2.1,20.9-i*i*.28,0),(-3.3-i*2.1,20.9-(i+1)**2*.28,0),1.5-i*.36,1.14-i*.36,st) for i in range(4)];s.cone(1.1,.1,4.5,st,(0,22.8,0))
+                    if t>2:s.ell(1.1,e,(0,20.4,1.6))
+            return
         a,sc,L=dict(sword=(-40,1.35,14),axe=(-32,1.5,12),staff=(-38,1.12,10),wand=(-40,2.5,6),dagger=(-40,2.5,6),claw=(-24,2.7,5),bow=(-30,1.28,0),xbow=(-40,1.9,5))[w]
         if MODE=='inv':a=dict(bow=-6,wand=-12,dagger=-10,claw=0).get(w,0)
         with s.push(rz=a,sc=sc):

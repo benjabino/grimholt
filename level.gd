@@ -179,7 +179,11 @@ func overworld(i: int, t := 0) -> Level:
 	for k in 13: var q := spot(); objs.append({"k": "chest", "x": q.x, "y": q.y, "n": "chest"})
 	for s in spots: packs.append(mkpack(s + Vector2(2, 1), R.randf() < 0.5))
 	for k in 62:
-		var q := spot(); if q.distance_to(hub) > 17: packs.append(mkpack(q, R.randf() < 0.16))
+		var q := spot()
+		for tr_ in 10: # a pack to itself, and ground between them to breathe on
+			if q.distance_to(hub) > 17 and not packs.any(func(o): return Vector2(o.x, o.y).distance_squared_to(q) < 81.0): break
+			q = spot()
+		if q.distance_to(hub) > 17: packs.append(mkpack(q, R.randf() < 0.16))
 	return done()
 func site(c: Vector2, kd: int, k: int) -> void:
 	var put_ := func(x: float, y: float, n: String, s := 1, li := 0.0) -> void: prop(c.x + x, c.y + y, n, s, li)
@@ -217,7 +221,7 @@ func mkpack(p: Vector2, el: bool) -> Dictionary:
 	if m in [0, 3, 4] or R.randf() < 0.3: for i in R.randi_range(1, 3): l.append(ms[R.randi() % ms.size()])
 	var lv: int = lv_at(p); var g := lerpf(0.34, 1.5, clampf((lv - 1) / 33.0, 0.0, 1.0)); if m == 4: g = maxf(g, 0.8)
 	if lv < 6: l = l.slice(0, n) # one kind of trouble at a time
-	var full := l.size(); var goal := maxi(1 if m in [3, 4] else 2, roundi(full * g)); while l.size() > goal: l.pop_back()
+	var full := l.size(); var goal := clampi(roundi(full * g), 1 if m in [3, 4] else 2, 15); while l.size() > goal: l.pop_back()
 	while l.size() < goal: l.append(l[R.randi() % full])
 	if mods.has("crowd"): for i in int(l.size() * 0.5): l.append(l[i])
 	if mods.has("banner") and R.randf() < 0.6: el = true

@@ -20,7 +20,7 @@ var L: Level; var H := {}; var S := {}; var Z := 3
 var vp: SubViewport; var ground: ColorRect; var lay := {}; var light: ColorRect; var gm: ShaderMaterial; var lm: ShaderMaterial; var fm: ShaderMaterial; var mm: ShaderMaterial; var lvp: SubViewport
 var cam := Vector2.ZERO; var camf := Vector2.ZERO; var vs := Vector2(480, 220); var T := 0.0; var stop := 0.0; var slowmo := 0.0; var shake := 0.0; var kick := Vector2.ZERO; var kickv := Vector2.ZERO; var punch_t := 0.0; var dim := 0.0; var dimh := 0.0; var ripples: Array = []; var flares: Array = []; var chn := 0; var cht := 0.0; var vm: ShaderMaterial; var skya := Color(0, 0, 0, 0); var skys := Color.BLACK
 var me := {}; var others := {}          # peer id -> remote hero
-var press := 0.0; var mobs := {}; var nid := 1; var corpses: Array = []; var shots: Array = []; var teles: Array = []; var fxs: Array = []; var pets: Array = []; var zones: Array = []; var loot: Array = []; var texts: Array = []; var orbit: Array = []; var gibs: Array = []; var decals: Array = []; var later: Array = []; var wisps: Array = []; var rocks: Array = []
+var volley := -9.0; var vol_dm := 0.0; var burst_t := -9.0; var burst_v := 0.0; var thick := 0; var turn := {}; var turn0 := {}; var press := 0.0; var mobs := {}; var nid := 1; var corpses: Array = []; var shots: Array = []; var teles: Array = []; var fxs: Array = []; var pets: Array = []; var zones: Array = []; var loot: Array = []; var texts: Array = []; var orbit: Array = []; var gibs: Array = []; var decals: Array = []; var later: Array = []; var wisps: Array = []; var rocks: Array = []
 var pp := PackedVector2Array(); var pv := PackedVector2Array(); var pz := PackedFloat32Array(); var pvz := PackedFloat32Array(); var pt := PackedFloat32Array(); var pl := PackedFloat32Array(); var pc := PackedColorArray(); var pk := PackedByteArray()
 var flow := PackedInt32Array(); var flow_t := 0.0; var flow_c := Vector2i(-1, -1)
 var stick := Vector2.ZERO; var auto_on := true; var fury := 0.0; var streak := 0; var streak_t := 0.0; var flask := 3.0; var near = null; var paused := true; var shotn := 0; var kill_as := 0; var kill_t := 0.0; var wound := 0; var walked := 0.0; var ultt := 0.0; var combat := 0.0; var bosses_alive := {}; var dead_t := 0.0
@@ -148,6 +148,8 @@ func sim(dt: float) -> void:
 		var m: Mob = mobs[id]; var k := Vector2i(m.p)
 		if grid.has(k): grid[k].append(m)
 		else: grid[k] = [m]
+	turn0 = turn; turn = {}; thick = 0 # one fight at a time: the next pack watches until this one thins
+	for id in mobs: if mobs[id].awake and mobs[id].p.distance_squared_to(me.p) < 100.0: thick += 1
 	for id in mobs.keys(): if mobs.has(id): think(mobs[id], dt, grid)
 	projectiles(dt); telegraphs(dt); aoe(dt); companions(dt); pickups(dt)
 	for id in others: var o: Dictionary = others[id]; o.p = (o.p as Vector2).lerp(o.net, 1.0 - exp(-dt * 12.0)); o.ft += dt; o.atk = maxf(0.0, o.atk - dt)
@@ -322,7 +324,13 @@ func hurt(dmg: float, el: int, from: Vector2, who = null) -> void:
 	if me.inv > 0.0:
 		if me.roll > 0.0 and T - evade_t > 0.5: evade_t = T; say(me.p, "Dodged", Color("e8e0c8"), 0); sfx("evade", -6.0); slowmo = maxf(slowmo, 0.16); fury = minf(1.0, fury + 0.03)
 		return
-	var v = dmg * (1.0 - S.mit) * (1.0 if el <= 0 else 1.0 - clampf(S.res / 100.0, 0.0, 0.7)); v = maxf(v, 1.0); me.hp -= v; me.hit = 0.16; combat = 5.0; add_shake(2.0 + 8.0 * v / S.maxhp); blood(me.p, (me.p - from).normalized(), 5, 0); sfx("hurt", -4); say(me.p, D.num(v), Color("ff5040"), 1, -20.0); last_hit = T
+	if H.get("cls", "") == "rogue" and el == 0 and R.randf() < 0.24: # quick feet: about one blow in four finds only the cloak
+		if T - evade_t > 0.6: evade_t = T; say(me.p, "Slipped", Color("b9a8d8"), 0); sfx("evade", -11.0)
+		return
+	var v = dmg * (1.0 - S.mit) * (1.0 if el <= 0 else 1.0 - clampf(S.res / 100.0, 0.0, 0.7)); v = maxf(v, 1.0)
+	if T - burst_t > 0.5: burst_t = T; burst_v = 0.0
+	if burst_v > 0.0: v = clampf(S.maxhp * 0.42 - burst_v, v * 0.2, v) # never dead from one crowded instant you could not have read
+	burst_v += v; me.hp -= v; me.hit = 0.16; combat = 5.0; add_shake(2.0 + 8.0 * v / S.maxhp); blood(me.p, (me.p - from).normalized(), 5, 0); sfx("hurt", -4); say(me.p, D.num(v), Color("ff5040"), 1, -20.0); last_hit = T
 	if S.thorn > 0 and who is Mob and mobs.has(who.id): strike(who, S.thorn / maxf(S.wd, 1.0), 0, me.p, {"nocrit": 1})
 	if S.keys.has("unbroken"): wound += 1; if wound % 5 == 0: cast_at("nova", 3, me.p, me.p, 1.6, 7)
 	if me.hp <= 0.0:
@@ -726,12 +734,12 @@ func think(m: Mob, dt: float, grid: Dictionary) -> void:
 	if bd > 1e8: m.awake = false; m.mv = false; return
 	if m.boss >= 0: boss_think(m, dt, tp, bd, tid); return
 	if not m.awake:
-		if bd < 7.6 and sees(m.p, tp): m.awake = true; wake(m); vox(m, "a", -11.0 if m.el == "" else -5.0); if m.el != "" and bd < 9: sfx("growl", -6.0, m.p)
+		if bd < 7.6 and (thick < 24 or bd < 4.2) and sees(m.p, tp): m.awake = true; wake(m); vox(m, "a", -11.0 if m.el == "" else -5.0); if m.el != "" and bd < 9: sfx("growl", -6.0, m.p)
 		m.wt2 -= dt
 		if bd < 11.5 and m.p.distance_to(m.home) < 3.0:
 			if m.wt2 <= 0.0 or not m.has_meta("eye"):
 				m.set_meta("eye", 1); m.wt2 = R.randf_range(0.5, 1.5); var tw: Vector2 = (tp - m.p).normalized(); var ro := R.randf()
-				m.wan = tw.orthogonal() * (0.85 if m.id % 2 else -0.85) if ro < 0.42 else tw * 0.8 if ro < 0.62 else -tw * 0.6 if ro < 0.74 else Vector2.ZERO
+				m.wan = tw.orthogonal() * (0.85 if m.id % 2 else -0.85) if ro < 0.5 else -tw * 0.5 if ro < 0.66 else Vector2.ZERO
 				if ro > 0.93: vox(m, "a", -20.0)
 			m.mv = m.wan != Vector2.ZERO; if m.mv: m.p = L.slide(m.p, m.wan * dt, m.rad * 0.6)
 			m.dir = dirof(tp - m.p); if m.an != "w": m.an = "w"
@@ -751,6 +759,7 @@ func think(m: Mob, dt: float, grid: Dictionary) -> void:
 				m.wt = T + 3.2
 				for k in 6: fire(m.p, Vector2.from_angle(k * TAU / 6 + T) * 4.0, m.dm * 0.6, 3, "orb")
 	if m.an == "a":
+		if d.st == "m": turn[tid] = int(turn.get(tid, 0)) + 1
 		var dur: float = 0.62 if d.st != "h" else 0.95; m.mv = false
 		if m.ft > dur * 0.5 and not m.fired:
 			m.fired = true
@@ -771,13 +780,16 @@ func think(m: Mob, dt: float, grid: Dictionary) -> void:
 		m.fl -= dt; var av := (m.p - tp).normalized().rotated(sin(T * 3.0 + m.id) * 0.5); m.p = L.slide(m.p, av * m.sp * 1.15 * dt, 0.3); m.dir = dirof(av); m.mv = true; return
 	if m.sk <= 0.0 and m.l >= 4 and m.slow <= 0.0 and trick(m, tp, bd): return
 	var gap := bd - 0.3; var los: bool = d.st in ["m", "h"] or sees(m.p, tp)
+	if d.st == "m" and m.el == "" and m.cd <= 0.0 and gap <= d.r: # they take turns: two at first, and more of them the deeper you go
+		if maxi(int(turn.get(tid, 0)), int(turn0.get(tid, 0))) >= (2 if m.l < 9 else 3 if m.l < 18 else 4 if m.l < 34 else 6): m.cd = R.randf_range(0.24, 0.42)
+		else: turn[tid] = int(turn.get(tid, 0)) + 1
 	if gap <= d.r and los and m.cd <= 0.0: if R.randf() < 0.45: vox(m, "a", -13.0)
 	if gap <= d.r and los and m.cd <= 0.0: m.an = "a"; m.ft = 0.0; m.fired = false; m.dir = dirof(tp - m.p); m.mv = false; return
 	var v := Vector2.ZERO; var circ := false
 	if gap > d.r * 0.85 or not los: v = steer(m, tp)
 	elif d.st in ["a", "c"] and gap < 3.2: v = -(tp - m.p).normalized() * 0.7
 	elif m.cd > 0.22 and m.slow <= 0.0: # round you, in a little, out a little, looking for the opening
-		var tw := (tp - m.p).normalized(); var side := 1.0 if (int(T * 0.55 + m.id * 0.37) + m.id) % 2 else -1.0; v = tw.orthogonal() * side * 0.52 + tw * 0.34 * sin(T * 3.1 + m.id * 1.7); circ = true
+		var tw := (tp - m.p).normalized(); var side := 1.0 if (int(T * 0.55 + m.id * 0.37) + m.id) % 2 else -1.0; v = tw.orthogonal() * side * 0.32 + tw * (0.28 * sin(T * 3.1 + m.id * 1.7) - (0.42 if gap < d.r * 0.8 else 0.0)); circ = true
 	var push := Vector2.ZERO; var c := Vector2i(m.p)
 	for y in range(-1, 2): for x in range(-1, 2):
 		for o in grid.get(Vector2i(c.x + x, c.y + y), []):
@@ -969,7 +981,8 @@ func projectiles(dt: float) -> void:
 		if s.foe:
 			if s.p.distance_to(me.p) < 0.42 and me.hp > 0:
 				if me.inv <= 0.0 or me.roll <= 0.0: end = true
-				hurt(s.dm, s.el, s.p - s.v * 0.1); me.slow = maxf(me.slow, 1.8 if s.k == "web" else 1.2 if s.el == 3 else 0.0)
+				if T - volley > 0.30 or absf(float(s.dm) - vol_dm) > 0.5: volley = T; vol_dm = float(s.dm); hurt(s.dm, s.el, s.p - s.v * 0.1) # one burst bites once, however close you stood
+				me.slow = maxf(me.slow, 1.8 if s.k == "web" else 1.2 if s.el == 3 else 0.0)
 		else:
 			for id in mobs.keys():
 				if not mobs.has(id) or s.hits.has(id): continue
@@ -1481,7 +1494,7 @@ func draw_main() -> void:
 					if q.y > hs.y + 2 and absf(q.x - hs.x) < 17.0 and q.y - hs.y < 34.0: over_ += 1; veil = veil or over_ > 1
 				if c.a > 1.04: c.g = minf(1.0, (T - m.born) * 3.0)
 				else: c.a = minf(1.0, (T - m.born) * 3.0)
-				if m.boss >= 0 and c.a <= 1.04 and q.y > hs.y + 3 and absf(q.x - hs.x) < 34.0 and q.y - hs.y < 60.0: c.a *= 0.72; veil = true # you never lose sight of yourself behind him
+				if m.boss >= 0 and c.a <= 1.04 and q.y > hs.y + 3 and absf(q.x - hs.x) < (66.0 if m.boss == 1 else 40.0) and q.y - hs.y < 60.0: c.a *= 0.72; veil = true # you never lose sight of yourself behind him
 				var u := q + m.rx.limit_length(16.0).round() - Vector2(0, roundf(m.z))
 				if m.an == "a" and m.t != 1 and m.t != 3: var lk: float = m.ft / (0.95 if m.boss >= 0 or m.t == 4 else 0.62); u += (Vector2(sin(m.dir * PI / 4), cos(m.dir * PI / 4) * 0.5) * (smoothstep(0.38, 0.52, lk) * (1.0 - smoothstep(0.62, 0.95, lk)) * 11.0 - smoothstep(0.0, 0.34, lk) * (1.0 - smoothstep(0.38, 0.46, lk)) * 5.0)).round()
 				var sq := 1.0 if m.lag <= 0.0 or m.boss >= 0 else 0.92
