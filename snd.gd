@@ -16,7 +16,8 @@ func _ready() -> void:
 	process_mode = PROCESS_MODE_ALWAYS
 	var lim := AudioEffectHardLimiter.new(); lim.ceiling_db = -0.8; if AudioServer.get_bus_effect_count(0) == 0: AudioServer.add_bus_effect(0, lim)
 	verb = AudioEffectReverb.new(); verb.room_size = 0.46; verb.damping = 0.62; verb.wet = 0.0; verb.dry = 1.0; verb.predelay_msec = 28.0; verb.hipass = 0.12
-	bus("Sfx", "Master", [verb, comp(-13.0, 2.6, 2500.0, 120.0)]); bus("Ui", "Master", []); var eq := AudioEffectEQ6.new(); eq.set_band_gain_db(0, -4.0); eq.set_band_gain_db(1, -9.0); eq.set_band_gain_db(2, -6.5); eq.set_band_gain_db(3, 3.0); eq.set_band_gain_db(4, 5.0); eq.set_band_gain_db(5, 3.0); var eq2 := AudioEffectEQ6.new(); eq2.set_band_gain_db(0, -14.0); eq2.set_band_gain_db(1, -5.0); eq2.set_band_gain_db(3, 3.0); eq2.set_band_gain_db(4, 3.0); bus("Music", "Master", [eq, comp(-31.0, 3.4, 3000.0, 170.0, "Sfx")]); bus("Air", "Master", [eq2, comp(-34.0, 2.0, 9000.0, 500.0, "Sfx")])
+	var seq := AudioEffectEQ6.new(); seq.set_band_gain_db(0, 2.0); seq.set_band_gain_db(1, 3.0); seq.set_band_gain_db(2, -1.5); seq.set_band_gain_db(4, 2.5); seq.set_band_gain_db(5, 7.0) # weight below, an edge on top
+	bus("Sfx", "Master", [verb, seq, comp(-13.0, 2.6, 2500.0, 120.0)]); bus("Ui", "Master", []); var eq := AudioEffectEQ6.new(); eq.set_band_gain_db(0, -4.0); eq.set_band_gain_db(1, -9.0); eq.set_band_gain_db(2, -6.5); eq.set_band_gain_db(3, 3.0); eq.set_band_gain_db(4, 5.0); eq.set_band_gain_db(5, 3.0); var eq2 := AudioEffectEQ6.new(); eq2.set_band_gain_db(0, -14.0); eq2.set_band_gain_db(1, -5.0); eq2.set_band_gain_db(3, 3.0); eq2.set_band_gain_db(4, 3.0); bus("Music", "Master", [eq, comp(-26.0, 2.4, 3000.0, 140.0, "Sfx")]); bus("Air", "Master", [eq2, comp(-34.0, 2.0, 9000.0, 500.0, "Sfx")])
 	for n in DirAccess.get_files_at("res://snd"):
 		var f := n.trim_suffix(".import").trim_suffix(".remap"); if not (f.ends_with(".wav") or f.ends_with(".ogg")): continue
 		var k := f.get_basename(); var b := k.get_slice("__", 0); var st = load("res://snd/" + f); if st is AudioStreamOggVorbis: st.loop = true
@@ -36,7 +37,7 @@ func play(n: String, db := 0.0, pitch := 0.0, off = null) -> void: # off: how fa
 		if recent.size() >= 4: return
 		if recent.size() >= 2: db -= 3.5
 		var busy := 0; for a in near: if a.playing: busy += 1
-		if busy > 12 and n in SMALL: return # there is only so much a small speaker can say at once
+		if busy > (7 if cur.begins_with("boss") else 11) and n in SMALL: return # there is only so much a small speaker can say at once
 		if busy > 7: db -= 2.0
 		recent.append(t)
 	if ago < 110: db -= 3.0 # a crowd is a texture, not a machine gun
@@ -63,7 +64,7 @@ func levels() -> void: pass
 func _process(dt: float) -> void:
 	var mv := linear_to_db(maxf(0.0005, float(P.d.opt.mus))); var sv := linear_to_db(maxf(0.0005, float(P.d.opt.snd)))
 	for i in 2:
-		var o: bool = i == on and cur != ""; mus[i].volume_db = move_toward(mus[i].volume_db, mv - (6.0 if cur.begins_with("boss") else 2.5 + 2.0 * heat) if o else -60.0, dt * (40.0 if o else 16.0)); if not o and mus[i].playing and mus[i].volume_db <= -59.0: mus[i].stop()
+		var o: bool = i == on and cur != ""; mus[i].volume_db = move_toward(mus[i].volume_db, mv - (0.5 if cur.begins_with("boss") else 2.0 - 1.0 * heat) if o else -60.0, dt * (40.0 if o else 16.0)); if not o and mus[i].playing and mus[i].volume_db <= -59.0: mus[i].stop()
 		var g: float = mv - 7.5 - 28.0 * (1.0 - heat) if o and heat > 0.02 else -60.0; drm[i].volume_db = move_toward(drm[i].volume_db, g, dt * (60.0 if o else 24.0)); if not o and drm[i].playing and drm[i].volume_db <= -59.0: drm[i].stop()
 		var q: bool = i == aon and acur != ""; air[i].volume_db = move_toward(air[i].volume_db, sv - 6.0 if q else -60.0, dt * (34.0 if q else 18.0)); if not q and air[i].playing and air[i].volume_db <= -59.0: air[i].stop()
 	fire.volume_db = move_toward(fire.volume_db, sv - 8.0 - 34.0 * (1.0 - hearth) if hearth > 0.01 else -60.0, dt * 45.0)

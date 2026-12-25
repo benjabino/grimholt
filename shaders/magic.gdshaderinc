@@ -51,6 +51,13 @@ vec4 magic(vec4 v, vec2 uv, vec2 sz, vec2 fc){
 	else if (k == 7) { // danger circle filling up
 		float n = ns(g * 0.55 + vec2(t * 0.06, sd)) * 0.6 + ns(g * 1.5 - vec2(t * 0.09, sd)) * 0.4; float rr = r + (n - 0.5) * 0.13; float e = smoothstep(0.13, 0.0, abs(rr - 0.90)); float vein = smoothstep(0.060, 0.0, abs(n - 0.5)); float fill = rr < age * 0.92 ? 0.24 : 0.05;
 		if (rr < 1.0) I = e * (0.35 + 0.95 * smoothstep(0.30, 0.66, n)) + fill * (0.35 + 1.1 * n) + vein * (rr < age * 0.92 ? 0.42 : 0.10) * smoothstep(1.0, 0.8, rr); I += smoothstep(0.09, 0.0, abs(rr - age * 0.92)) * 0.42 * (0.4 + n); }
+	else if (k == 23 || k == 24) { // the same warning cut to another shape: 23 a wedge, 24 a lane
+		float n = ns(g * 0.55 + vec2(t * 0.06, sd)) * 0.6 + ns(g * 1.5 - vec2(t * 0.09, sd)) * 0.4; vec2 dir = vec2(cos(ang), sin(ang)); float al = dot(g, dir); float ac = dot(g, vec2(-dir.y, dir.x)); float along; float dd;
+		if (k == 23) { along = r; float aw = abs(atan(ac, al)); dd = min(0.985 - r, (pw - aw) * max(r, 0.12)); if (r < 0.10) dd = min(dd, r * 0.4); }
+		else { along = al; dd = min(min(al - 0.01, 0.985 - al), pw - abs(ac)); }
+		dd *= R / 69.0; dd += (n - 0.5) * 0.07; float on_ = step(along, age * 0.98);
+		if (dd > 0.0) { float e = smoothstep(0.050, 0.0, abs(dd - 0.055)); float vein = smoothstep(0.060, 0.0, abs(n - 0.5)); I = e * (0.55 + 0.80 * smoothstep(0.30, 0.66, n)) + mix(0.07, 0.26, on_) * (0.35 + 1.1 * n) + vein * mix(0.10, 0.42, on_); I += smoothstep(0.045, 0.0, abs(along - age * 0.98)) * 0.55; }
+		pw = 1.0; }
 	else if (k == 8) { // a ring of runes burned into the ground
 		float a = atan(g.y, g.x) + t * 0.35; float f = min(age * 6.0, 1.0) * min((1.0 - age) * 4.0, 1.0); I = pow(max(0.0, 1.0 - abs(r - 0.94) / 0.045), 1.5) + pow(max(0.0, 1.0 - abs(r - 0.72) / 0.030), 1.5) * 0.8;
 		float c = a / 6.28318 * 14.0; float s = floor(c); vec2 x = vec2((fract(c) - 0.5) * 2.1, (r - 0.83) / 0.085); float h1 = fract(sin(s * 12.99) * 437.5); float h2 = fract(sin(s * 78.23) * 143.7); float d = seg(x, vec2(0.0, -0.9), vec2(0.0, 0.9)); float m = h1 > 0.5 ? 1.0 : -1.0; float y0 = h2 * 0.9 - 0.7;

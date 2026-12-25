@@ -16,8 +16,8 @@ from gore import *
 from bake0 import crop
 import px as px_
 def knob(n,v):px_.F.in_dll(px_.lib,n).value=v
-if P[:3]=='mob' or P[:4]=='boss':knob('RIMK',1.6)
-if P[0]=='h' or P[:3]=='mob' or P[:4]=='boss' or P[:4]=='doll':knob('CAV',.8);knob('CTR',.5)
+if P[:3]=='mob' or 'boss' in P:knob('RIMK',1.6)
+if P[0]=='h' or P[:3]=='mob' or 'boss' in P or P[:4]=='doll':knob('CAV',.8);knob('CTR',.5)
 if P in('env','ui','inv','leg'):knob('CAV',.55);knob('CTR',.22)
 import numpy as np
 J={}
@@ -131,6 +131,13 @@ elif P[:4]=='boss':
                 for k in range(c):A.add(f'B{i}_{an[0]}{d}_{k}',fr(f,AN8[d],an,k/c,384 if i==4 else 320 if i==0 else 250,1.0),192 if i==4 else 160 if i==0 else 125,292 if i==4 else 243 if i==0 else 190)
             if d in(1,7):
                 for k in range(8):A.add(f'B{i}_d{d}_{k}',fr(f,AN8[d],'die',k/8,400 if i in(0,4) else 320,1.0),200 if i in(0,4) else 160,304 if i in(0,4) else 243)
+elif P=='gboss': # Grimulda again, as big as a mother of broods should be
+    A=At(4096,P);n,f=BOSS[1];knob('CRK',.17);G=1.36
+    for d in range(8):
+        for an,c in(('idle',6),('walk',10),('atk',12)):
+            for k in range(c):A.add(f'B1_{an[0]}{d}_{k}',fr(f,AN8[d],an,k/c,340,G),170,258)
+        if d in(1,7):
+            for k in range(8):A.add(f'B1_d{d}_{k}',fr(f,AN8[d],'die',k/8,430,G),215,326)
 elif P=='env':
     import env
     A=At(2048,P)

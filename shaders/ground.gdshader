@@ -33,7 +33,10 @@ void fragment(){
 	if (water) { // black water with the sky lying on it
 		float d = k - 0.5; float dp = smoothstep(0.0, 0.16, d); float w1 = texture(noise, w / vec2(150.0, 46.0) + vec2(t * 0.012, t * 0.021)).r; float w2 = texture(noise, w / vec2(64.0, 22.0) - vec2(t * 0.017, t * 0.010)).r; float rip = w1 * 0.6 + w2 * 0.4;
 		col = mix(col * 0.8, vec3(0.030, 0.042, 0.046) + sky * 0.055 * day, dp * 0.85); vec3 sk = mix(vec3(dot(sky, vec3(0.33))), sky, 0.45); col += sk * 0.10 * smoothstep(0.30, 0.75, texture(noise, w / vec2(420.0, 150.0) + vec2(t * 0.004, 0.0)).r) * dp; float g1 = texture(noise, w / vec2(230.0, 19.0) + vec2(t * 0.010, t * 0.016)).r; float g2 = texture(noise, w / vec2(330.0, 120.0) - vec2(t * 0.006, 0.0)).r; col += sk * 0.30 * smoothstep(0.66, 0.74, g1) * smoothstep(0.46, 0.62, g2) * dp; // long slow glints
-		col = mix(col, vec3(0.085, 0.070, 0.052), smoothstep(0.036, 0.0, d) * 0.9); col += sk * 0.10 * smoothstep(0.008, 0.0, abs(d - 0.040 - (w2 - 0.5) * 0.03)); }
+		if (drift) { // up here it is frozen: pale ice, cracked, with the dark showing through the cracks
+			float ck = texture(noise, w / vec2(210.0, 105.0) + 0.21).r; float ck2 = texture(noise, w / vec2(90.0, 45.0) + 0.63).r; float cr = smoothstep(0.022, 0.0, abs(ck - 0.5)) + 0.5 * smoothstep(0.020, 0.0, abs(ck2 - 0.5)); float cl = texture(noise, w / vec2(520.0, 260.0)).r;
+			vec3 ice = mix(vec3(0.30, 0.42, 0.52), vec3(0.52, 0.64, 0.72), cl) * 0.80; ice = mix(ice, vec3(0.10, 0.17, 0.24), clamp(cr, 0.0, 1.0) * 0.55); col = mix(col, ice + sk * 0.10 * smoothstep(0.55, 0.75, g1), dp * 0.92); }
+		col = mix(col, vec3(0.085, 0.070, 0.052), smoothstep(0.036, 0.0, d) * (drift ? 0.35 : 0.9)); col += sk * 0.10 * smoothstep(0.008, 0.0, abs(d - 0.040 - (w2 - 0.5) * 0.03)); }
 	col *= 0.86 + 0.40 * texture(noise, w / vec2(1500.0, 750.0)).r;
 	if (walled) { float k0 = texture(walk, c / lsize).r; float k1 = max(k0, 0.8 * max(texture(walk, (c + vec2(-0.55, 0.0)) / lsize).r, texture(walk, (c + vec2(0.0, -0.55)) / lsize).r)); col *= 1.0 - 0.72 * smoothstep(0.05, 0.95, k1); }
 	if (c.x < 0.0 || c.y < 0.0 || c.x > lsize.x || c.y > lsize.y) col = vec3(0.0);

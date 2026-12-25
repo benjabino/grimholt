@@ -6,6 +6,7 @@ func _ready() -> void:
 	m = get_parent(); w = m.w; ui = m.ui; mode = m.arg.test; P.persist = false; m.bot = true; out = str(m.arg.get("out", out)); DirAccess.make_dir_recursive_absolute(out.get_base_dir())
 	P.d = P.fresh(); seed(7); w.R.seed = 7; P.rng.seed = 7
 	w.died.connect(func(): deaths += 1)
+	if mode == "play": w.quest_step.connect(func(): var qn: Array = w.step_of(w.own_q()); print("%5.1f min  next: %s  (level %d, %d deaths)" % [sim / 60.0, qn[2] if qn.size() else "-", w.H.l, deaths]))
 	if mode == "play": m.w.vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
 func shot(n: String) -> void:
 	if DisplayServer.get_name() == "headless": return
@@ -70,6 +71,7 @@ func shots() -> void:
 	var pk: Array = w.L.packs.filter(func(p): return Vector2(p.x, p.y).distance_to(w.L.hub) > 25); pk.sort_custom(func(a, b): return a.mobs.size() > b.mobs.size()); w.me.p = Vector2(pk[0].x, pk[0].y) + Vector2(-2, 2)
 	for i in 14: await get_tree().create_timer(0.22).timeout; await shot("fight%d_%02d" % [ar, i])
 	w.fury = 1.0; w.unleash(); await get_tree().create_timer(0.8).timeout; await shot("ult%d" % ar)
+	for st in D.QUEST[ar].size(): if D.QUEST[ar][st][0] == "boss": w.H["q"] = st
 	w.H["bd"] = 1; w.H.tasks[str(ar)] = {"0": 9999, "1": 9999, "2": 9999, "3": 9999, "4": 9999, "5": 9999}; m.go_dungeon(1); await get_tree().create_timer(1.2).timeout; await shot("dun%d_a" % ar)
 	var q: Dictionary = w.L.packs[1]; w.me.p = Vector2(q.x - 2, q.y + 1); for i in 5: await get_tree().create_timer(0.25).timeout; await shot("dun%d_b%d" % [ar, i])
 	w.me.dash = []; w.zones.clear(); w.me.erase("leap"); w.me.p = w.L.boss_at + Vector2(-3, 3); w.me.hp = w.S.maxhp; w.me.cds.clear(); for i in 9: w.me.hp = w.S.maxhp; await get_tree().create_timer(0.35).timeout; await shot("boss%d_%d" % [ar, i])
@@ -232,7 +234,7 @@ func brain() -> void:
 	if w.me.hp < w.S.maxhp * 0.45: w.drink()
 	if w.fury >= 1.0 and w.mobs.size() > 3: w.unleash()
 	for z in w.zones: if z.has("foe") and z.p.distance_to(w.me.p) < z.r + 0.15: w.stick = World.iso((w.me.p - z.p).normalized() + Vector2(0.01, 0)).normalized(); break # nobody stands in a fire
-	for e in w.teles: if e.p.distance_to(w.me.p) < e.r + 0.3 and e.dur - e.t < 0.35 and e.v > 0: w.stick = World.iso((w.me.p - e.p).normalized() + Vector2(0.01, 0)).normalized(); w.roll(); break
+	for e in w.teles: if w.in_tele(e, w.me.p, 0.3) and e.dur - e.t < 0.35 and e.v > 0: var out_: Vector2 = (w.me.p - e.p).normalized() if e.sh == 0 else Vector2.from_angle(e.a).orthogonal() * (-1.0 if (w.me.p - e.p).cross(Vector2.from_angle(e.a)) < 0.0 else 1.0); w.stick = World.iso(out_ + Vector2(0.01, 0)).normalized(); w.roll(); break
 	if not H.tasks.has(str(a)): H.tasks[str(a)] = {}
 	var tk: Dictionary = H.tasks[str(a)]; var act := 0; for k in tk: if tk[k] < D.TASKS[a][int(k)][2]: act += 1
 	for i in (8 if not m.arg.has("notasks") else 0): if act < 3 and not tk.has(str(i)): tk[str(i)] = 0; act += 1
@@ -595,6 +597,7 @@ func clip() -> void: # a real minute of play, at real speed, for the eye and the
 		if q.begins_with("--secs="): secs = float(q.get_slice("=", 1))
 		if q == "--dun": dn = true
 	P.create(c, "Torvald"); m.start_game(); w.H.open = 4; w.H.area = a; gear(lv); m.go_area(a)
+	if dn: w.H["q"] = 0; for st in D.QUEST[a].size(): if D.QUEST[a][st][0] == "boss": w.H["q"] = st
 	if dn: w.H.tasks[str(a)] = {"0": 9999, "1": 9999, "2": 9999, "3": 9999, "4": 9999}; m.go_dungeon(1)
 	w.robot = true; w.auto_on = true; ui.open(""); var t0: float = w.T; var g: Vector2 = w.L.start; var bd := 1e9
 	for k in w.L.packs: var d: float = Vector2(k.x, k.y).distance_to(w.L.hub); if d > 17.0 and d < bd: bd = d; g = Vector2(k.x, k.y)
@@ -723,7 +726,7 @@ func party_test() -> void: # one road for all of you, and whoever leads chooses 
 	var tell := func(x: String) -> void: print("PQ ", who, " ", x, "   mine ", w.own_q(), " party ", w.party_q(), " leads ", not w.led(), " cap ", w.capl, " lvl ", w.H.l, " in ", w.L.def.n, "  says ", m.party_say)
 	w.chat.connect(func(_f, n, s_): print("PQ ", who, " hears ", n, ": ", s_))
 	await wait.call(2.5); tell.call("together"); var hp0: float = P.stats(w.H).maxhp; print("PQ ", who, " life ", int(w.S.maxhp), " of ", int(hp0), " weapon ", int(w.S.wd), " of ", int(P.stats(w.H).wd))
-	if not ho: ui.speak("hi there\n\u202e<b>"); w.qdone("talk")
+	if not ho: ui.speak("hi there"); w.qdone("talk")
 	else: ui.speak("hello")
 	await wait.call(2.0); tell.call("after spencer spoke to the elder")
 	if ho: w.jump_to(m.near_open(w.L, w.L.qgiant + Vector2(3, 3)))

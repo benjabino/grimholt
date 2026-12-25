@@ -8,7 +8,7 @@ var col_y := 60.0; var eqr := Rect2(); var bans: Array = []; var feeds: Array = 
 const EMO := ["", "Well met!", "Help me!", "Thank you", "Follow me", "Loot here", "Ha ha ha!"]
 const INK := Color("d8ccb4"); const DIM := Color("b9af96"); const GOLD := Color("e0b860"); const RED := Color("e04a30")
 func _ready() -> void:
-	set_anchors_preset(PRESET_FULL_RECT); mouse_filter = MOUSE_FILTER_IGNORE; A = w.A; texture_filter = TEXTURE_FILTER_NEAREST
+	set_anchors_preset(PRESET_FULL_RECT); mouse_filter = MOUSE_FILTER_IGNORE; var dm_ := ShaderMaterial.new(); dm_.shader = load("res://shaders/doll.gdshader"); material = dm_; A = w.A; texture_filter = TEXTURE_FILTER_NEAREST
 	ft = load("res://fonts/title.woff2"); fs = load("res://fonts/sc.woff2"); var fv := FontVariation.new(); fv.base_font = load("res://fonts/body.woff2"); fv.opentype_features = {TextServerManager.get_primary_interface().name_to_tag("lnum"): 1}; fb = fv; fs.fallbacks = [fb]
 	for i in 2:
 		var o := ColorRect.new(); var sm := ShaderMaterial.new(); sm.shader = load("res://shaders/orb.gdshader"); sm.set_shader_parameter("noise", load("res://art/noise.png")); sm.set_shader_parameter("c1", [Vector3(0.22, 0.01, 0.01), Vector3(0.24, 0.10, 0.02)][i]); sm.set_shader_parameter("c2", [Vector3(0.86, 0.09, 0.06), Vector3(1.0, 0.62, 0.16)][i]); o.material = sm; o.show_behind_parent = true; o.mouse_filter = MOUSE_FILTER_IGNORE; add_child(o); orbs.append(o)
@@ -128,10 +128,11 @@ func bust(n: String, q: Rect2, col := Color.WHITE) -> void: # head and shoulders
 func foot(n: String, c: Vector2, s := 1.0, col := Color.WHITE) -> void:
 	var e = A.get(n); if e == null: return
 	draw_texture_rect_region(e[0], R4(Rect2(c - Vector2(e[2], e[3]) * s, e[1].size * s)), e[1], col)
+func dyed(c: Color, k: Array, i: int) -> Color: return Color(100.0 + int(k[i * 2 + 1]) + 12 * (int(k[6 + i]) + 1), c.g, 0.0, c.a) # the portrait shader reads it as a number
 func doll(wp: String, k: Array, fr: int, c: Vector2, s := 1.0, col := Color.WHITE) -> void: # you, as you are dressed
 	var n := ["DH%s%d_%d" % [D.BC[wp], int(k[0]), fr], "DY%s%d_%d" % [D.BC[wp], int(k[2]), fr], "DZ%s%d_%d" % [wp, int(k[4]), fr]]
 	if int(k[9]) >= 0: var hc: Color = D.GODS[int(k[9])][1]; for i in 5: draw_circle((c - Vector2(0, 66)) * u, (76.0 - i * 13.0 + 3.0 * sin(t * 2.0 + i)) * s * u, Color(hc, 0.07))
-	for i in 3: foot(n[i], c, s, w.hue(col, k, i))
+	for i in 3: foot(n[i], c, s, dyed(col, k, i))
 	if int(k[8]) >= 0: var gc: Color = (D.GODS[int(k[8])][1] as Color) * 1.7; gc.a = 0.30 + 0.14 * sin(t * 5.0); foot(n[2], c, s, gc)
 func bust3(wp: String, k: Array, q: Rect2) -> void:
 	nine("slot", q, 6); for i in 5: draw_circle((q.get_center() + Vector2(0, 8)) * u, minf(q.size.x, q.size.y) * (0.46 - i * 0.07) * u, Color(0.6, 0.4, 0.2, 0.05))
@@ -139,7 +140,7 @@ func bust3(wp: String, k: Array, q: Rect2) -> void:
 	for i in 3:
 		var e = A.get(n[i]); if e == null: continue
 		var lr := Rect2(-e[2], -e[3], e[1].size.x, e[1].size.y); var h := lr.intersection(win); if h.size.x <= 0.0 or h.size.y <= 0.0: continue
-		draw_texture_rect_region(e[0], R4(Rect2(q.position + Vector2(4, 4) + h.position - win.position, h.size)), Rect2(e[1].position + h.position - lr.position, h.size), w.hue(Color(1.1, 1.06, 1.0), k, i))
+		draw_texture_rect_region(e[0], R4(Rect2(q.position + Vector2(4, 4) + h.position - win.position, h.size)), Rect2(e[1].position + h.position - lr.position, h.size), dyed(Color(1.1, 1.06, 1.0), k, i))
 func nine(n: String, r: Rect2, b: float, col := Color.WHITE) -> void:
 	var e: Array = A.get(n, A.slot); var s: Rect2 = e[1]; var xs := [r.position.x, r.position.x + b, r.end.x - b, r.end.x]; var ys := [r.position.y, r.position.y + b, r.end.y - b, r.end.y]; var sx := [s.position.x, s.position.x + b, s.end.x - b, s.end.x]; var sy := [s.position.y, s.position.y + b, s.end.y - b, s.end.y]
 	var big := r.size.x > 70 or r.size.y > 70 or n.begins_with("btn")
@@ -351,7 +352,7 @@ func hud() -> void:
 			continue
 		if tap(r): open(e[1]); return
 	if H.sp > 0 and H.bar.is_empty(): tx(Vector2(V.x - 242 - safe, 32), "Learn your first ability", 15, Color("ffe8b0").lerp(GOLD, 0.5 + 0.5 * sin(t * 5.0)), 2, fs)
-	way(); people(); minimap(Rect2(V.x - 156 - safe, 56, 146, 84)); tracker(Vector2(10 + safe, 18)); boss_bar(); happ_bar(); banners()
+	way(); people(); fightv = move_toward(fightv, 1.0 if w.combat > 0.6 else 0.0, dt * 3.0); var mm_ := Vector2(146, 84).lerp(Vector2(112, 64), fightv).round(); minimap(Rect2(V.x - 10 - safe - mm_.x, 56, mm_.x, mm_.y)); tracker(Vector2(10 + safe, 18)); boss_bar(); happ_bar(); banners()
 	var y := 0.0; var my := col_y + 16.0
 	if w.net and w.net.mates.size():
 		var ldr: int = w.net.leader()
@@ -366,7 +367,7 @@ func hud() -> void:
 			var c: Array = said[k]; if c[2] > 10.0: continue
 			var a := clampf((10.0 - c[2]) * 2.0, 0.0, 1.0); var nx := tx(Vector2(12 + safe, ly), c[0] + ":", 12, Color(c[3], a), 0, fs); tx(Vector2(12 + safe + nx + 5, ly), c[1], 12, Color(INK, a), 0, null, 230); ly += 15; n += 1
 	offer()
-	streak_f = maxf(0.0, streak_f - dt); if streak_f > 0.0: tx(Vector2(V.x - 206 - safe, 116), streak_s, 14.5 + 6 * maxf(0.0, streak_f - 1.7), Color(0.95, 0.42, 0.24, minf(streak_f, 1.0)), 1, ft, 92)
+	streak_f = maxf(0.0, streak_f - dt); if streak_f > 0.0: soft(Rect2(V.x - 300 - safe, 96, 180, 34), 0.55 * minf(streak_f, 1.0)); tx(Vector2(V.x - 206 - safe, 117), streak_s, 14.5 + 6 * maxf(0.0, streak_f - 1.7), Color(1.0, 0.50, 0.30, minf(streak_f, 1.0)), 1, ft, 84)
 	if w.streak >= 5: var z := 22.0 + minf(w.streak, 100) * 0.10 + 5.0 * maxf(0, w.streak_t - 3.0) * 5.0; tx(Vector2(V.x - 206 - safe, 78), str(w.streak), z, Color("ffd890").lerp(RED, minf(w.streak / 60.0, 1.0)), 1, fb); tx(Vector2(V.x - 206 - safe, 92), "kills", 15, DIM, 1, fs); box(Rect2(V.x - 236 - safe, 97, 60 * clampf(w.streak_t / 3.2, 0, 1), 2), RED)
 	if stick_id >= 0: draw_arc(stick_o * u, 40 * u, 0, TAU, 40, Color(0.85, 0.75, 0.55, 0.22), 2 * u); draw_circle((stick_o + (stick_p - stick_o).limit_length(40)) * u, 17 * u, Color(0.85, 0.75, 0.55, 0.28))
 	if w.me.hp < w.S.maxhp * 0.3 or w.me.hit > 0: var a: float = 0.30 * (0.6 + 0.4 * sin(t * 7)) if w.me.hp < w.S.maxhp * 0.3 else 0.22; for i in 5: draw_rect(R4(Rect2(i * 3, i * 3, V.x - i * 6, V.y - i * 6)), Color(0.6, 0.02, 0.0, a * (1.0 - i / 5.0)), false, 3 * u)
@@ -428,10 +429,11 @@ func feedlist() -> void: # the last few things worth telling you, in the same pl
 	for i in range(feeds.size() - 1, maxi(-1, feeds.size() - 4), -1):
 		var f: Array = feeds[i]; if f[2] > 2.8 or eqr.size.x > 0.0 and toast.size() and f[0] == toast.it.n: continue # the card already says it
 		var ww := fb.get_string_size(f[0], HORIZONTAL_ALIGNMENT_LEFT, -1, int(13.0 * u)).x / u + 16.0; var b := Rect2(10 + safe, col_y + 5, minf(ww, V.x * 0.5), 20); col_y = b.end.y; slate(b, f[1]); tx(Vector2(b.position.x + 8, b.end.y - 5.5), f[0], 13.0 / 1.10, f[1], 0, null, b.size.x - 12)
+var trk_h := 60.0
 func tracker(p: Vector2) -> void:
 	col_y = p.y + 17.0
-	soft(Rect2(-230, -70, 470 + p.x, 170), 0.86 if w.L.area == 2 and w.L.kind == "over" else 0.50) # a little dusk behind the words, for the bright countries
-	var H: Dictionary = w.H; var L: Level = w.L; tx(p, L.def.n if L.kind == "dun" else L.def.zones[L.zone_at(w.me.p)], 14, GOLD, 0, fs); tx(p + Vector2(0, 13), "Level %d" % L.lv_at(w.me.p) + ("" if L.kind == "dun" else ",  " + L.def.n), 10.5, DIM); var y := p.y + 30; var tk: Dictionary = H.tasks.get(str(L.area), {}); var n := 0
+	soft(Rect2(-260, -80, 560 + p.x, 150 + trk_h), 0.95 if w.L.area == 2 and w.L.kind == "over" else 0.62) # a little dusk behind the words, for the bright countries
+	var H: Dictionary = w.H; var L: Level = w.L; tx(p, L.def.n if L.kind == "dun" else L.def.zones[L.zone_at(w.me.p)], 14, GOLD, 0, fs); tx(p + Vector2(0, 13), "Level %d" % L.lv_at(w.me.p) + ("" if L.kind == "dun" else ",  " + L.def.n), 11.5, INK); var y := p.y + 30; var tk: Dictionary = H.tasks.get(str(L.area), {}); var n := 0
 	if L.deep > 0: for q in L.mods: tx(Vector2(p.x, y), D.DEEP[q][0], 12, Color("ff9a70")); col_y = y + 4.0; y += 14
 	if L.deep > 0: return
 	var q: Array = w.quest(); var gold := Color("ffd860")
@@ -443,15 +445,16 @@ func tracker(p: Vector2) -> void:
 		if qnew > 0.0: qnew -= get_process_delta_time()
 		tx(Vector2(p.x, y + 2), s, 13.2, gold.lerp(Color.WHITE, 0.6 * clampf(qnew, 0, 1) * (0.5 + 0.5 * sin(t * 9.0))), 0, null, 240); y += 16
 		var at_: Vector2 = w.qat(); var sub := ""
-		if lv > int(H.l) + 1: sub = "Level %d advised. Tasks and hidden dungeons will get you there" % lv
+		if lv > int(H.l) + 1 and w.bosses_alive.values().all(func(b): return not b.awake): sub = "Recommended level: %d" % (lv - 1)
 		elif at_ != Vector2.INF: sub = "%d steps away" % int(at_.distance_to(w.me.p) * 1.4) if at_.distance_to(w.me.p) > 7.0 else "Right here"
-		elif L.kind == "dun" and q[0] == "boss": sub = "Somewhere at the far end"
-		if sub != "": tx(Vector2(p.x, y), sub, 11, DIM if lv <= int(H.l) + 1 else Color("ff9a70"), 0, null, 240); y += 14
+		elif L.kind == "dun" and q[0] == "boss" and w.bosses_alive.values().all(func(b): return not b.awake): sub = "Somewhere at the far end"
+		if sub != "": tx(Vector2(p.x, y), sub, 12.5, INK if lv <= int(H.l) + 1 else Color("ff9a70"), 0, null, 240); y += 14
 		col_y = y - 8.0; y += 3
+	trk_h = lerpf(trk_h, y, 0.2); if fightv > 0.5 and w.bosses_alive.size(): return # one thing at a time
 	for k in tk: # what you took on for the money
 		var i := int(k); var d: Array = D.TASKS[L.area][i]; if tk[k] < 0 or tk[k] >= d[2]: continue
 		var c := Color(INK, 0.86).lerp(Color("ffd040"), pulse.get(i, 0.0)); tx(Vector2(p.x, y), "%s  %d/%d" % [P.task_text(d), int(tk[k]), d[2]] if int(d[2]) > 1 else P.task_text(d), 11, c, 0, null, 214); col_y = y + 4.0; y += 14; n += 1
-var qnew := 0.0
+var qnew := 0.0; var fightv := 0.0
 func way() -> void: # a small gold arrow at your shoulder, when the road is not in sight
 	var at_: Vector2 = w.qat(); if at_ == Vector2.INF or w.me.hp <= 0.0 or w.happ.size(): return
 	var d: float = at_.distance_to(w.me.p); var c: Vector2 = World.iso(w.me.p) - w.camf - Vector2(0, 22); var dv: Vector2 = World.iso(at_ - w.me.p).normalized(); var a := clampf((d - 6.0) / 3.0, 0.0, 1.0) * (0.35 if w.combat > 1.0 else 0.95)
@@ -586,6 +589,7 @@ func card(r: Rect2, it: Dictionary, cmp := true) -> float:
 			if e[1] != "": tx(Vector2(r.position.x + 23, y), e[0], T1, INK); tx(Vector2(r.end.x - 8, y), ("%s to %s  (%s%d%%)" % [e[1], e[2], "+" if e[3] > 0 else "", roundi(e[3])]) if e[1] != e[2] else "%s%.1f%%" % ["+" if e[3] > 0 else "", e[3]], T1, gc, 2, null, r.size.x - 84)
 			else: var q: String = e[0]; q = (q.replace("+", "-") if q.contains("+") else q if q.begins_with("Loses") or q.begins_with("Weakens") else "Loses: " + q.left(1).to_lower() + q.substr(1)) if e[3] < 0 else q; tx(Vector2(r.position.x + 23, y), q, T1, gc, 0, null, r.size.x - 32)
 			y += lh
+		if (v.rows as Array).size() > rows.size(): tx(Vector2(x, y), "and %d smaller changes" % ((v.rows as Array).size() - rows.size()), 11 * B, DIM, 1); y += lh
 	return y
 func bigim(it: Dictionary, c: Vector2, s: float, turned := false, col := Color.WHITE) -> void:
 	var e = A.get(P.big(it)); if e == null: im(P.icon(it), c, s * 1.6, col); return
@@ -756,7 +760,7 @@ func s_carve() -> void: # what is left of the gods, a thing you own, and your th
 	for i in mini(per, all.size() - cpage * per):
 		var it: Dictionary = all[cpage * per + i]; var c := Rect2(bx + (i % 4) * 47, o.y - 4 + (i / 4) * 47, 44, 44)
 		if cell(c, it, citem is Dictionary and citem.id == it.id): citem = it; confirm = ""; if it.has("gb") and P.held_in(it) > 0: rsel = int(it.gb.g)
-		if cpage * per + i < worn: tx(c.position + Vector2(4, 11), "worn", 9, Color("e8d8b0"))
+		if cpage * per + i < worn: (func() -> void: box(Rect2(c.position + Vector2(3, 3), Vector2(29, 12)), Color(0.03, 0.02, 0.02, 0.82)); tx(c.position + Vector2(5, 13), "worn", 9, Color("e8d8b0"), 0, null, 25)).call()
 	if all.size() > per and btn(Rect2(bx, mr.end.y + 8, 185, 44), "More items", true, "btn", 14.0): cpage = (cpage + 1) % ((all.size() - 1) / per + 1)
 func flow(it: Dictionary, dt: float) -> void: # the longer you hold, the faster it runs
 	pouring = 1.0; pour_t -= dt; var guard := 0
@@ -835,7 +839,7 @@ func s_work() -> void: # an anvil, and a man who counts
 	for i in mini(per, all.size() - cpage * per):
 		var it: Dictionary = all[cpage * per + i]; var c := Rect2(o.x + (i % 4) * 47, o.y - 4 + (i / 4) * 47, 44, 44)
 		if cell(c, it, citem is Dictionary and citem.id == it.id): citem = it; cline = -1; ct = 9.0
-		if cpage * per + i < worn: tx(c.position + Vector2(4, 11), "worn", 9, Color("e8d8b0"))
+		if cpage * per + i < worn: (func() -> void: box(Rect2(c.position + Vector2(3, 3), Vector2(29, 12)), Color(0.03, 0.02, 0.02, 0.82)); tx(c.position + Vector2(5, 13), "worn", 9, Color("e8d8b0"), 0, null, 25)).call()
 	if all.size() > per and btn(Rect2(o.x, r.end.y - 58, 185, 42), "More items", true, "btn", 14.0): cpage = (cpage + 1) % ((all.size() - 1) / per + 1)
 	purse(Vector2(r.end.x - 170, r.position.y + 34))
 	var bw := 214.0; var mx := o.x + 4 * 47 + 14; var mw := r.end.x - 24 - bw - 14 - mx; var mr := Rect2(mx, o.y - 4, mw, r.end.y - o.y - 14)

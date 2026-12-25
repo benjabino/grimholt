@@ -343,6 +343,14 @@ func dungeon(i: int, which: int, seed_: int, t := 0, dp := 0, ds := 0) -> Level:
 			objs.append({"k": "pot", "x": c.x - 4.0, "y": c.y - 6.6, "n": "urn"}); objs.append({"k": "pot", "x": c.x - 6.6, "y": c.y - 4.0, "n": "urn"})
 			for v in [Vector2(-7.4, -3.4), Vector2(-3.4, -7.4), Vector2(-4.6, 6.6), Vector2(6.0, -6.4)]: if at(int(c.x + v.x), int(c.y + v.y)) == 0: prop(c.x + v.x, c.y + v.y, "brazier", 1, 1.0)
 			for v in [Vector2(-5.2, -3.2), Vector2(-3.0, -5.0), Vector2(5.0, -4.0)]: prop(c.x + v.x, c.y + v.y, ["skulls", "skulls1", "skulls2"][R.randi() % 3])
+		if boss: # and what he kept around him. the way in stays open
+			var bits: Array = [["totem", "grave1", "flag", "spike", "grave3", "boxes", "table"], ["roost", "bram1", "root", "bram3", "strunk", "roost", "bram2"], ["srock1", "hides", "spike", "srock2", "totem", "rack", "srock1"], ["grave2", "sarc", "totem", "grave1", "spike", "grave3", "cauldron"], ["forge", "char1", "spike", "rack", "arock1", "char2", "arock2"]][int(def.boss)]
+			var no_ := 0
+			for bi in 22:
+				var ba := bi * TAU / 22.0 + 0.14; var v := Vector2.from_angle(ba) * (6.9 + 1.5 * float((bi * 5) % 4) / 3.0); if absf(v.x) < 2.3 or absf(v.y) < 2.3: continue
+				var pp := c + v; if at(int(pp.x), int(pp.y)) != 0 or at(int(pp.x + 1), int(pp.y)) != 0 or at(int(pp.x), int(pp.y + 1)) != 0 or props.any(func(z): return Vector2(z[0], z[1]).distance_to(pp) < 1.25): continue
+				if bi % 4 == 3: objs.append({"k": "pot", "x": pp.x, "y": pp.y, "n": ["urn", "barrel"][bi % 2]})
+				else: prop(pp.x, pp.y, bits[no_ % bits.size()], 1, 0.0); no_ += 1
 		if boss and int(def.boss) != 2: for v in [Vector2(6, -6), Vector2(-6, 1), Vector2(1, -6), Vector2(6, 5)]: if at(int(c.x + v.x), int(c.y + v.y)) == 0 and int(def.boss) != 0: prop(c.x + v.x, c.y + v.y, "pillar" if not cave else "rock2", 1)
 		for j in R.randi_range(3, 7):
 			var q := Vector2(R.randf_range(r.position.x + 0.8, r.end.x - 0.8), R.randf_range(r.position.y + 0.8, r.end.y - 0.8))
