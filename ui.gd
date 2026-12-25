@@ -1262,7 +1262,7 @@ func backdrop() -> void:
 	for i in 10: box(Rect2(0, i * 11, V.x, 11), Color(0.01, 0.008, 0.006, 0.80 * (1.0 - i / 10.0))); box(Rect2(0, V.y - 110 + i * 11, V.x, 11), Color(0.01, 0.008, 0.006, 0.85 * (i / 10.0)))
 func title() -> void:
 	backdrop(); var cx := V.x / 2; im("logo", Vector2(cx, 62), minf(1.0, V.x * 0.55 / 420.0)); soft(Rect2(cx - 170, 94, 340, 42), 0.85); tx(Vector2(cx, 118), "The dead do not keep their oaths", 14, Color("b8a888"), 1); var hs: Array = P.d.heroes; var n := hs.size(); var y := V.y - 60
-	for i in w.guests.size():
+	for i in mini(w.guests.size(), hs.size()):
 		var g: Dictionary = w.guests[i]; var c: Vector2 = World.iso(g.p) - w.camf; g.on = int(P.d.cur) == i; g.an = "a" if g.on and fmod(t, 3.2) < 0.5 else "i"; var h: Dictionary = hs[i]; var nr := Rect2(c.x - 34, c.y + 4, 68, 18); var free: bool = g.on or not w.guests.any(func(o): var oc: Vector2 = World.iso(o.p) - w.camf; return o != g and Rect2(oc.x - 17, oc.y - 58, 34, 62).intersects(nr)); if free: tx(c + Vector2(0, 17), h.n, 13.5, GOLD if g.on else Color("a89c84"), 1, fs)
 		if g.on: tx(c + Vector2(0, 30), "Level %d %s" % [int(h.l), D.CLS[h.cls].n], 11.5, INK, 1)
 		if tap(Rect2(c - Vector2(46, 74), Vector2(92, 108))): P.d.cur = i; confirm = ""; w.sfx("tick")
