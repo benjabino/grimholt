@@ -63,6 +63,15 @@ func fenced(a: Vector2, b: Vector2) -> bool: # stakes between here and there
 	return false
 const BRUSH := [["trunk1", "stump1", "bram1", "fern1", "fern1", "fern3", "fern2", "fern1", "stump1"], ["trunk2", "stump2", "bram2", "fern2", "fern2", "fern1", "bram2", "fern3"], ["strunk", "stump2", "bram4", "fern3", "bram4", "fern3"], ["ctrunk", "bram3", "bram3", "stump2"]]
 func brush(x: float, y: float) -> void: var l: Array = BRUSH[area]; var n: String = l[R.randi() % l.size()]; prop(x, y, n, 1 if n.contains("trunk") or n.contains("stump") else 0) # what grows and rots between the trees
+const ROOM := {"rock1": 5.0, "rock2": 3.5, "rock3": 17.0, "srock1": 5.0, "srock2": 13.0, "arock1": 4.5, "arock2": 10.0, "grave1": 6.0, "grave2": 6.0, "grave3": 6.0} # how far off the next one just like it must be
+var last_of := {}
+func odd(l: Array, x: float, y: float) -> void: # a stone you have not just seen
+	var i0 := R.randi() % l.size(); var p := Vector2(x, y)
+	for k in l.size():
+		var n: String = l[(i0 + k) % l.size()]; var g: float = ROOM.get(n, 5.0); var seen: PackedVector2Array = last_of.get(n, PackedVector2Array()); var ok := true
+		for i in range(seen.size() - 1, -1, -1): if seen[i].distance_squared_to(p) < g * g: ok = false; break
+		if ok: seen.append(p); last_of[n] = seen; prop(x, y, n, 1); return
+	if kind == "over": brush(x, y)
 func prop(x: float, y: float, n: String, s := 0, light := 0.0, fl := "") -> void:
 	props.append([x, y, n, s, light, fl])
 	if s:
@@ -129,19 +138,19 @@ func overworld(i: int, t := 0) -> Level:
 				if edge < 9: solid[y * W + x] = 1 # only the end of the world is a wall; a wood is just trees
 				if edge < 11: # and it looks like one: nothing but trunks and stone
 					if u < 0.66: prop(jx, jy, tr[R.randi() % tr.size()], 1)
-					elif u < 0.95: prop(jx, jy, rk[R.randi() % rk.size()], 1)
+					elif u < 0.95: odd(rk, jx, jy)
 				elif (x + y * 2) % 3 != 0:
 					if u < 0.34 * thick: prop(jx, jy, tr[R.randi() % tr.size()], 1)
-					elif u < 0.41 * thick: prop(jx, jy, rk[R.randi() % rk.size()], 1)
+					elif u < 0.41 * thick: odd(rk, jx, jy)
 					elif u < 0.62 * thick: brush(jx, jy)
 			elif not bog and dh > 13 and near_ > 4.4:
 				var v_ := R.randf()
 				if dp > 1.6 and v_ > 1.0 - 0.040 * tuft: brush(jx, jy)
 				if dp > 1.9 and v_ < 0.012 * tuft: prop(jx, jy, tr[R.randi() % tr.size()], 1)
-				elif dp > 1.6 and v_ < 0.024 * tuft: prop(jx, jy, rk[R.randi() % rk.size()], 1)
+				elif dp > 1.6 and v_ < 0.024 * tuft: odd(rk, jx, jy)
 				elif u < 0.0008: prop(jx, jy, ["skulls", "skulls1", "skulls2"][R.randi() % 3])
 				elif dp > 1.2 and u < 0.0022: prop(jx, jy, "spike", 1)
-				elif dp > 1.5 and u < 0.0040 and x > 40: prop(jx, jy, ["grave1", "grave2", "grave3"][R.randi() % 3], 1)
+				elif dp > 1.5 and u < 0.0040 and x > 40: odd(["grave1", "grave2", "grave3"], jx, jy)
 				elif u < 0.0095: objs.append({"k": "pot", "x": jx, "y": jy, "n": ["urn", "barrel"][R.randi() % 2]})
 	for k in sites.size(): site(sites[k], (k * 5 + area) % 6, k)
 	# the hub: a walled yard around one fire. Everything you need is on one screen, and no two camps are laid out alike
@@ -246,9 +255,11 @@ func mkpack(p: Vector2, el: bool) -> Dictionary:
 	if m in [0, 3, 4] or R.randf() < 0.3: for i in R.randi_range(1, 3): l.append(ms[R.randi() % ms.size()])
 	var lv: int = lv_at(p); var g := lerpf(0.34, 1.5, clampf((lv - 1) / 33.0, 0.0, 1.0)); if m == 4: g = maxf(g, 0.8)
 	if lv < 6: l = l.slice(0, n) # one kind of trouble at a time
-	var full := l.size(); var goal := clampi(roundi(full * g * 0.82), 1 if m in [3, 4] else 2, 11); while l.size() > goal: l.pop_back()
+	var full := l.size(); var goal := clampi(roundi(full * g * 0.82 * pow(D.mass(lv), -0.9)), 1 if m in [3, 4] else 2, 18)
+	if deep > 0: goal = clampi(roundi(goal * (1.45 + 0.05 * mini(deep, 20))), 9, 32) # under the world nobody comes alone
+	while l.size() > goal: l.pop_back()
 	while l.size() < goal: l.append(l[R.randi() % full])
-	if mods.has("crowd"): for i in int(l.size() * 0.5): l.append(l[i])
+	if mods.has("crowd"): for i in int(l.size() * 0.4): l.append(l[i])
 	if mods.has("banner") and R.randf() < 0.6: el = true
 	el = el and lv >= 4
 	return {"x": p.x, "y": p.y, "l": lv, "mobs": l, "elite": el, "zone": zone_at(p), "seed": R.randi(), "t": 0.0}
@@ -290,10 +301,10 @@ func hollows(sd: int, done_: Dictionary) -> void: # small dark places nobody tol
 			var kp := mkpack(q + Vector2(1.8, 1.8), true); while kp.mobs.size() < 11: kp.mobs.append(kp.mobs[g.randi() % kp.mobs.size()])
 			kp["siege"] = 1; packs.append(kp)
 	chunk.clear(); done()
-static func HALLS() -> Array: return [D.AREAS[0].dun, D.AREAS[1].dun2, D.AREAS[1].dun, D.AREAS[2].dun, D.AREAS[3].dun]
+static func HALLS() -> Array: return [D.AREAS[0].dun, D.AREAS[3].dun2, D.AREAS[1].dun, D.AREAS[2].dun, D.AREAS[3].dun]
 static func under(dp: int) -> String: return "%s, depth %d" % [HALLS()[(dp - 1) % 5].n, dp]
 func dungeon(i: int, which: int, seed_: int, t := 0, dp := 0, ds := 0) -> Level:
-	kind = "dun"; area = i; tier = t; W = 112; H = 112
+	kind = "dun"; area = i; tier = t; W = 112 if dp == 0 else 144; H = W # it goes on for longer, under the world
 	if theme >= 0:
 		var h: Array = D.HOLLOW[theme]; W = 66; H = 66; def = {"n": h[0], "lv": hlv, "st": h[1], "fl": h[2], "amb": h[3], "tint": h[4], "mobs": h[5], "ent": h[6], "boss": 1 if h[1] == 1 else 3, "seed": seed_}
 	else: def = D.AREAS[i]["dun" if which == 1 else "dun2"]
@@ -374,7 +385,7 @@ func dungeon(i: int, which: int, seed_: int, t := 0, dp := 0, ds := 0) -> Level:
 			elif u < 0.8 and not cave: prop(q.x, q.y, "sarc", 1)
 			elif cave: prop(q.x, q.y, "rock2", 1)
 		if k >= main: objs.append({"k": "chest", "x": c.x, "y": c.y, "n": "chest", "good": 1}); packs.append(mkpack(c + Vector2(1, 1), true))
-		elif k > 0 and not boss: packs.append(mkpack(c, k % 3 == 2)); if r.size.x * r.size.y > 125: packs.append(mkpack(c + Vector2(2, -2), false))
+		elif k > 0 and not boss: packs.append(mkpack(c, k % 3 == 2)); if r.size.x * r.size.y > (125 if deep == 0 else 60): packs.append(mkpack(c + Vector2(2, -2), false))
 	objs.append({"k": "exit", "x": start.x - 3.0, "y": start.y + 1.0, "n": "gate"})
 	if theme >= 0: # no lord here, only whoever got in first, and what he is sitting on
 		var kp := mkpack(boss_at, true); while kp.mobs.size() < 6: kp.mobs.append(kp.mobs[0])

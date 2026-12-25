@@ -1,6 +1,6 @@
 class_name Net extends Node
 ## A party of two to four. Everyone hears everything; the lowest dice roll keeps the monsters.
-const VER := 3
+const VER := 4
 signal changed
 signal zone(z: Dictionary)
 signal lost(why: String)

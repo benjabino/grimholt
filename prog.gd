@@ -32,13 +32,20 @@ static func soft(s: String) -> String: # what other people say, with the worst w
 	var at := s
 	for g in rude.search_all(s): at = at.replace(g.get_string(), "*".repeat(g.get_string().length()))
 	return at
-static func fresh() -> Dictionary: return {"v": 1, "cur_": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "gold": 0, "stash": [], "heroes": [], "cur": -1, "opt": {"snd": 1.0, "mus": 0.7, "shake": 1.0}}
+const GEN := 2 ## raise it by one and everybody begins again. what they had goes to one side, never in the bin
+static func fresh() -> Dictionary: return {"v": 1, "gen": GEN, "cur_": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "gold": 0, "stash": [], "heroes": [], "cur": -1, "opt": {"snd": 1.0, "mus": 0.7, "shake": 1.0}}
 static func boot() -> void:
 	rng.randomize(); d = fresh()
 	for f in [FILE, FILE + ".bak"]:
 		if not FileAccess.file_exists(f): continue
 		var j = JSON.parse_string(FileAccess.get_file_as_string(f))
-		if j is Dictionary and j.has("heroes"): d.merge(j, true); break
+		if j is Dictionary and j.has("heroes"):
+			if int(j.get("gen", 1)) >= GEN: d.merge(j, true); break
+			var old_ := "user://grimholt_before_%d.json" % GEN # still on the phone, in case anybody ever wants it back
+			if not FileAccess.file_exists(old_): DirAccess.open("user://").copy(f, old_)
+			if not FileAccess.file_exists(old_): d.merge(j, true); break # no copy, no wipe
+			for k in ["opt", "uid", "block"]: if j.has(k): d[k] = j[k] # how you like it, who you are, and who you never want to see again
+			d["again"] = 1; save(); break
 	if not d.has("gbv_"): # what the first testers had dug up turns to gold
 		var old := 0; for x in d.cur_: old += int(x)
 		d.gold += old * 150; d.cur_ = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]; d["gbv_"] = 1
@@ -302,7 +309,7 @@ static func held_in(it: Dictionary) -> int:
 static func wash(it: Dictionary) -> int: # half of it comes back out
 	if not it.has("gb"): return 0
 	var n := int(held_in(it) / 2.0); d.cur_[int(it.gb.g)] = int(d.cur_[int(it.gb.g)]) + n; it.erase("gb"); return n
-static func horn_need() -> int: return 60 + 30 * mini(int(d.get("horns", 0)), 14)
+static func horn_need() -> int: return 100 + 50 * mini(int(d.get("horns", 0)), 14)
 static func horn(n: int) -> bool: # every drop you take fills it. true when it runs over
 	d["horn"] = int(d.get("horn", 0)) + n
 	if int(d.horn) < horn_need(): return false
@@ -348,9 +355,11 @@ static func clean(x) -> Dictionary: # never trust an item that came down a wire
 	if x.get("gb") is Dictionary: it["gb"] = {"g": clampi(int(x.gb.get("g", 0)), 0, 11), "v": clampi(int(x.gb.get("v", 0)), 0, 10), "p": clampi(int(x.gb.get("p", 0)), 0, 99)}
 	return it
 # ------------------------------------------------------------ levels
+static func need_of(h: Dictionary) -> int: return D.need(int(h.l)) if int(h.l) < 60 else int(D.need(60) * (0.5 + 0.05 * int(h.get("par", 0))))
 static func gain_xp(h: Dictionary, v: float) -> int:
 	h.xp += v; var up := 0
 	while h.xp >= D.need(int(h.l)) and h.l < 60: h.xp -= D.need(int(h.l)); h.l += 1; h.sp += 1; up += 1
+	while h.l >= 60 and h.xp >= need_of(h): h.xp -= need_of(h); h["par"] = int(h.get("par", 0)) + 1; up += 1 # past sixty there is no more to learn, only to become
 	return up
 static func gain_w(h: Dictionary, w: String, v: float) -> int:
 	if not h.wl.has(w): h.wl[w] = [1, 0.0]
@@ -408,7 +417,7 @@ static func stats(h: Dictionary) -> Dictionary:
 		if k != "weapon": arm += it.b
 		for a in it.a: s[a[0]] += a[1]
 		if it.has("g"): gr.append([it.g, 1 + int(it.l / 10.0), it.k])
-	s["keys"] = {}; blood(s, h)
+	s["keys"] = {}; blood(s, h); s.dmg += 2.0 * int(h.get("par", 0)); s.life += 1.0 * int(h.get("par", 0))
 	for b in 3:
 		for i in 9:
 			var r := rank(h, b, i); if r == 0: continue

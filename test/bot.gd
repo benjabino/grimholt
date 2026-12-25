@@ -47,6 +47,10 @@ func _process(dt: float) -> void:
 		"rune": rune_test()
 		"hole": hole_test()
 		"happ": happ_test()
+		"hall": hall_test()
+		"war": war()
+		"reset": reset_test()
+		"pages": pages()
 		"deep": deep()
 		"reach": reach_()
 		"duns": duns()
@@ -255,6 +259,7 @@ func brain() -> void:
 		if qs[0] == "go": m.go_area(int(qs[1])); return
 		if w.L.area != a: m.go_area(a); return
 		if qs[0] == "boss" and H.l >= D.AREAS[a].dun.lv - 2: m.go_dungeon(1); return
+		if qs[0] == "boss2": m.go_dungeon(2); return
 		var qa: Vector2 = w.qat()
 		if qs[0] != "boss" and qa != Vector2.INF:
 			if qa.distance_to(w.me.p) < 2.2 and w.happ.is_empty():
@@ -438,16 +443,18 @@ func happ_test() -> void: # every kind of trouble can be found, started, won, an
 			for d in es: n += 1; if not walkable(l, l.start, Vector2(d.x, d.y)): far += 1; print("HAPP BAD cannot walk to ", D.HAPPEN[int(d.e)][0], " in land ", a, " seed ", sd)
 	print("HAPP ", n, " places, out of reach ", far); bad += far
 	for a in 4:
+		if m.arg.has("la") and int(m.arg.la) != a: continue
 		w.H.l = [6, 14, 24, 34][a]; gear(int(w.H.l)); w.H.area = a; m.go_area(a); await get_tree().create_timer(0.4).timeout; ui.open(""); w.H.tasks[str(a)] = {}; for i in 8: if D.TASKS[a][i][0] == "event": w.H.tasks[str(a)][str(i)] = 0
 		for kd in 4:
 			if m.arg.has("kd") and int(m.arg.kd) != kd: continue
 			var os: Array = w.L.objs.filter(func(o): return o.k == "ev" and int(o.e) == kd and not o.has("gone")); if os.is_empty(): bad += 1; print("HAPP BAD none of kind ", kd); continue
-			var o: Dictionary = os[0]; var p := Vector2(o.x, o.y); w.jump_to(m.near_open(w.L, p + Vector2(0.9, 0.9))); w.robot = true; w.auto_on = true; var s0 := 0; for q in P.d.cur_: s0 += int(q)
+			var o: Dictionary = os[0]; var p := Vector2(o.x, o.y); w.jump_to(m.near_open(w.L, p + Vector2(0.9, 0.9))); w.robot = false; w.stick = Vector2.ZERO; var s0 := 0; for q in P.d.cur_: s0 += int(q)
 			var paid := [false]; var why_ := [""]; var hear_ := func(x, y_, _z) -> void: if x in ["You held", "It is done"]: paid[0] = true; why_[0] = y_
 			w.banner.connect(hear_); await get_tree().create_timer(0.35).timeout
 			if kd != 3 and (w.near == null or w.near.k != "ev"): bad += 1; print("HAPP BAD no button for ", D.HAPPEN[kd][0], " near ", w.near, " me ", w.me.p, " it ", p, " paused ", w.paused, " hp ", w.me.hp, " scr ", ui.scr, " happ ", w.happ, " quest ", w.quest())
 			if kd != 3: ui.use()
-			else: for c in w.L.packs: if c.has("siege"): print("HAPP siege at ", Vector2(c.x, c.y).round(), " me ", w.me.p.round(), " n ", c.get("n", -1), " up ", c.get("up", false), " paid ", c.has("paid"))
+			w.robot = true; w.auto_on = true
+			if kd == 3: for c in w.L.packs: if c.has("siege"): print("HAPP siege at ", Vector2(c.x, c.y).round(), " me ", w.me.p.round(), " n ", c.get("n", -1), " up ", c.get("up", false), " paid ", c.has("paid"))
 			var t0: float = w.T; var snap_ := false; var kk_ := 0
 			paid[0] = false
 			while w.T - t0 < 46.0 and not paid[0]:
@@ -459,6 +466,7 @@ func happ_test() -> void: # every kind of trouble can be found, started, won, an
 				if not snap_ and w.T - t0 > (9.0 if kd == 0 else 1.6): snap_ = true; Engine.time_scale = 1.0; await get_tree().create_timer(0.1).timeout; if a == [0, 1, 2, 3][kd]: await shot("happ%d" % kd)
 				await get_tree().process_frame
 			Engine.time_scale = 1.0; w.banner.disconnect(hear_); var took: float = w.T - t0; await get_tree().create_timer(1.6).timeout; w.robot = false; var s1 := 0; for q in P.d.cur_: s1 += int(q)
+			if not paid[0]: print("HAPP stuck: happ ", w.happ, " me ", w.me.p, " it ", p, " near ", w.mobs.values().filter(func(q): return q.p.distance_to(w.me.p) < 14.0).map(func(q): return [q.nm, q.t, q.p.round(), int(q.hp), int(q.mhp), q.awake, q.el, w.L.clear(q.p, 0.3)]).slice(0, 6), " hold ", w.hold, " auto ", w.auto_on, " robot ", w.robot, " me hp ", int(w.me.hp))
 			print("HAPP land ", a, " ", D.HAPPEN[kd][0], "  paid ", paid[0], " in ", int(took), "s  runes ", s1 - s0, "  task ", w.H.tasks[str(a)].values(), "  \"", why_[0], "\"  kills ", kk_); if not paid[0]: bad += 1
 	print("HAPP ", "OK" if bad == 0 else "BAD %d" % bad); get_tree().quit()
 func best() -> void:
@@ -604,9 +612,13 @@ func clip() -> void: # a real minute of play, at real speed, for the eye and the
 	P.create(c, "Torvald"); m.start_game(); w.H.open = 4; w.H.area = a; gear(lv); m.go_area(a)
 	if dn: w.H["q"] = 0; for st in D.QUEST[a].size(): if D.QUEST[a][st][0] == "boss": w.H["q"] = st
 	if dn: w.H.tasks[str(a)] = {"0": 9999, "1": 9999, "2": 9999, "3": 9999, "4": 9999}; m.go_dungeon(1)
+	if m.arg.has("deep"): # the endgame: an old hand, fed on godblood, a long way down
+		var dp_ := int(m.arg.deep); w.H.wl = {D.CLS[c].w[int(m.arg.get("wi", "0"))]: [int(m.arg.get("ml", "20")), 0.0]}; w.H.ab = dp_ - 1; w.H.q = 9; var gi := 0
+		for k in ["weapon", "helm", "armor"]: w.H.eq[k]["gb"] = {"g": [4, 7, 5][gi], "v": 8, "p": 0}; gi += 1
+		w.refresh(); m.go_deep(dp_); dn = false; w.streak = int(m.arg.get("streak", "0")); w.streak_t = 6.0
 	w.robot = true; w.auto_on = true; ui.open(""); var t0: float = w.T; var g: Vector2 = w.L.start; var bd := 1e9
 	for k in w.L.packs: var d: float = Vector2(k.x, k.y).distance_to(w.L.hub); if d > 17.0 and d < bd: bd = d; g = Vector2(k.x, k.y)
-	if not dn: w.me.p = w.L.hub.lerp(g, 0.72); if not w.L.clear(w.me.p, 0.3): w.me.p = w.L.start
+	if not dn and w.L.kind == "over": w.me.p = w.L.hub.lerp(g, 0.72); if not w.L.clear(w.me.p, 0.3): w.me.p = w.L.start
 	if dn: w.me.p = w.L.boss_at + Vector2(0, 5.5); if not w.L.clear(w.me.p, 0.3): w.me.p = w.L.boss_at + Vector2(-3.5, 2)
 	while w.T - t0 < secs:
 		w.me.hp = maxf(w.me.hp, w.S.maxhp * 0.45); var foe = nearest(9.0); var dv := Vector2.ZERO; var rg: float = D.WPN[w.S.w].r
@@ -829,6 +841,41 @@ func lord_test() -> void: # every lord is made to run into his own furniture, ta
 		await wait.call(0.5); b.pt = 9.0; b.cd = 9.0; b.flin = 0.30; await wait.call(0.06); await shot("lord%d_blow" % a)
 	print("LORD END"); get_tree().quit()
 
+func pages() -> void: # a few screens, still
+	set_process(false); P.create("warrior", "Brand"); m.start_game(); w.H.found = 9; w.H.cast = 9; gear(24); w.packs_off = true; w.H.area = 2; m.go_area(2); await get_tree().create_timer(1.0).timeout
+	for q in ["party", "filter", "bag", "tasks"]:
+		ui.open(q); P.d.opt["fi"] = 1 if q == "filter" else 0
+		ui.queue_redraw(); await get_tree().create_timer(0.5).timeout; await shot("page_" + q)
+	ui.open(""); w.streak = 120; w.streak_t = 3.2; w.streaked.emit("Widowmaker"); await get_tree().create_timer(0.3).timeout; await shot("page_streak")
+	P.d.heroes = []; P.d.cur = -1; P.d["again"] = 1; m.to_title(); await get_tree().create_timer(1.0).timeout; await shot("page_title"); print("PAGES END"); get_tree().quit()
+func reset_test() -> void: # everyone starts again, once, and nothing is thrown away
+	set_process(false); P.persist = true; for q in ["grimholt.json", "grimholt.json.bak", "grimholt_before_%d.json" % P.GEN]: DirAccess.open("user://").remove(q)
+	var old_ := {"v": 1, "gold": 777, "stash": [], "heroes": [P.blank("warrior", "Old"), P.blank("rogue", "Older")], "cur": 1, "opt": {"snd": 0.4, "mus": 0.2, "shake": 0.0}, "uid": "abcdefghjkmnpqrs", "block": {"zz": "Rude"}, "cur_": [9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "gbv_": 1}
+	var f := FileAccess.open(P.FILE, FileAccess.WRITE); f.store_string(JSON.stringify(old_)); f.close(); P.boot()
+	var kept = JSON.parse_string(FileAccess.get_file_as_string("user://grimholt_before_%d.json" % P.GEN)); var a: bool = P.d.heroes.is_empty() and int(P.d.gold) == 0 and P.d.cur_.all(func(v): return int(v) == 0) and P.d.has("again")
+	var b: bool = kept is Dictionary and kept.heroes.size() == 2 and int(kept.gold) == 777; var c: bool = is_equal_approx(P.d.opt.snd, 0.4) and P.d.uid == "abcdefghjkmnpqrs" and P.is_blocked("zz")
+	P.boot(); var d: bool = P.d.heroes.is_empty(); P.create("archer", "New"); P.d.gold = 55; P.save(); P.boot(); var e: bool = P.d.heroes.size() == 1 and int(P.d.gold) == 55 and P.d.heroes[0].n == "New"
+	print("RESET ", "OK" if a and b and c and d and e else "BAD", " wiped ", a, " kept aside ", b, " settings and blocks ", c, " only once ", d and e); get_tree().quit()
+func war() -> void: # how fast does a strong hero go through the endless dungeons
+	set_process(false); var cls: String = m.arg.get("cls", "warrior"); P.create(cls, "Bot"); m.start_game(); w.set_process(false); w.auto_on = true; w.robot = true; step = 1; w.H.open = 4; w.H["bd3_0"] = 1; w.H.area = 3; w.H.q = 9
+	for ds in str(m.arg.get("d", "1,5,10")).split(","):
+		var d := int(ds); var l := 38 + 2 * d; w.H.l = mini(60, 38 + d); gear(l + int(m.arg.get("gl", "0"))); w.H.l = mini(60, 38 + d); w.H.sp = 0; w.H.wl = {D.CLS[cls].w[0]: [mini(25, 12 + d), 0.0]}; var gi := 0
+		for k in ["weapon", "helm", "armor"]: w.H.eq[k]["gb"] = {"g": [4, 7, 5][gi], "v": mini(10, 3 + d), "p": 0}; gi += 1
+		w.refresh(); w.me.hp = w.S.maxhp; w.H.ab = d - 1; m.go_deep(d); goal = Vector2.ZERO; path = []; avoid.clear(); var k0: int = w.kills; var dd := deaths; var t0 := sim; lk = w.kills; ls = sim; var win: Array = []; var peak := 0; var many := 0; var nmob := 0; var lost_ := 0.0; var low := 1.0
+		for k in w.L.packs: nmob += k.mobs.size()
+		var w0: float = sim
+		while sim - t0 < 420.0 and int(w.H.get("ab", 0)) < d and w.L.kind == "dun":
+			var hp0: float = w.me.hp; tick(1.0 / 30.0); lastl = int(w.H.l); many = maxi(many, w.mobs.size()); lost_ += maxf(0.0, hp0 - w.me.hp) / w.S.maxhp; low = minf(low, w.me.hp / w.S.maxhp)
+			if sim - w0 >= 5.0: w0 = sim; win.append(w.kills); if win.size() > 2: peak = maxi(peak, w.kills - int(win[win.size() - 3]))
+		var mn := (sim - t0) / 60.0; var plain: float = D.hp_at(w.L.lvl) * D.MOB[0].hp / (w.S.wd * D.WPN[w.S.w].m * (1.0 + w.S.critc * (w.S.critm - 1.0)))
+		print("WAR %s depth %d  level %d  dps %d  mobs in it %d  killed %d in %.1f min = %d a minute, best 10 s %d, most at once %d, hits for a draugr %.1f, deaths %d, life %d, lost %.1f lives, lowest %d%%" % [cls, d, int(w.H.l), P.dps(w.H), nmob, w.kills - k0, mn, int((w.kills - k0) / maxf(mn, 0.01)), peak, many, plain, deaths - dd, int(w.S.maxhp), lost_, int(low * 100)])
+	print("WAR END"); get_tree().quit()
+func hall_test() -> void: # a look at every lord's hall
+	set_process(false); P.create("warrior", "Brand"); m.start_game(); w.H.found = 9; w.H.cast = 9; gear(24); w.packs_off = true
+	for q in [[0, 1], [1, 1], [2, 1], [3, 2], [3, 1]]:
+		w.H.area = q[0]; m.load_zone({"k": "z", "kind": "dun", "area": q[0], "which": q[1], "seed": 77 + q[0], "tier": 0}); w.me.inv = 99.0; w.jump_to(m.near_open(w.L, w.L.boss_at + Vector2(2.2, 2.6))); await get_tree().create_timer(1.6).timeout; await shot("hall%d%d" % q)
+		if not w.bosses_alive.is_empty(): print("HALL ", w.bosses_alive.values()[0].nm)
+	print("HALL END"); get_tree().quit()
 func deal_test() -> void: # two friends trade, then one blocks the other
 	set_process(false); var who: String = m.arg.role; var ho: bool = who == "host"; P.create("warrior" if ho else "archer", "Brand" if ho else "Signy"); m.start_game(); w.packs_off = true; gear(12); P.d.gold = 5000 if ho else 300; w.H.bag = []; for k in 5: w.H.bag.append(P.roll(12, [1, 2, 3, 1, 2][k], "archer" if ho else "warrior"))
 	P.settle_all(); var wait := func(t_: float) -> void: await get_tree().create_timer(t_).timeout

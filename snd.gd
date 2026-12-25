@@ -1,9 +1,9 @@
 class_name Snd extends Node
 ## Sounds: many takes of each, placed left and right of you and far or near; the air of the place; and music that knows when you fight.
 var bank := {}; var flat: Array = []; var near: Array = []; var last := {}; var took := {}; var R := RandomNumberGenerator.new(); var px := Vector2(1912, 880); var z := 2.0
-var mus: Array = []; var drm: Array = []; var air: Array = []; var fire: AudioStreamPlayer; var cur := ""; var on := 0; var acur := ""; var aon := 0; var heat := 0.0; var recent: Array = []; var hearth := 0.0; var verb: AudioEffectReverb; var calm := 0.0
+var mus: Array = []; var drm: Array = []; var air: Array = []; var fire: AudioStreamPlayer; var cur := ""; var on := 0; var acur := ""; var aon := 0; var heat := 0.0; var recent: Array = []; var busy_: Array = []; var hearth := 0.0; var verb: AudioEffectReverb; var calm := 0.0
 const DRY := ["level", "quest", "ult", "drop3", "drop4", "tick", "page", "close", "flip", "sell", "take", "equip", "dice", "learn", "wlevel", "anvil", "denied", "heart"]
-var duck := 0.0; var big_t := -999; var quiet := 0.0 # the room holds its breath before the worst of it
+var clock := 0.0; var duck := 0.0; var big_t := -999; var quiet := 0.0 # the room holds its breath before the worst of it
 const SMALL := ["hit", "hbone", "hchit", "hghost", "swing", "slash", "go_s", "go_a", "go_d", "go_c"]
 const GREAT := ["crit", "kill", "heavy", "bigkill", "thunder"]
 const BIG := ["heavy", "crit", "chop", "kill", "boom", "thunder", "blade", "hit_a", "hit_s"]
@@ -17,7 +17,7 @@ func _ready() -> void:
 	var lim := AudioEffectHardLimiter.new(); lim.ceiling_db = -0.8; if AudioServer.get_bus_effect_count(0) == 0: AudioServer.add_bus_effect(0, lim)
 	verb = AudioEffectReverb.new(); verb.room_size = 0.46; verb.damping = 0.62; verb.wet = 0.0; verb.dry = 1.0; verb.predelay_msec = 28.0; verb.hipass = 0.12
 	var seq := AudioEffectEQ6.new(); seq.set_band_gain_db(0, 2.0); seq.set_band_gain_db(1, 3.0); seq.set_band_gain_db(2, -1.5); seq.set_band_gain_db(4, 2.5); seq.set_band_gain_db(5, 7.0) # weight below, an edge on top
-	bus("Sfx", "Master", [verb, seq, comp(-13.0, 2.6, 2500.0, 120.0)]); bus("Ui", "Master", []); var eq := AudioEffectEQ6.new(); eq.set_band_gain_db(0, -4.0); eq.set_band_gain_db(1, -9.0); eq.set_band_gain_db(2, -6.5); eq.set_band_gain_db(3, 3.0); eq.set_band_gain_db(4, 5.0); eq.set_band_gain_db(5, 3.0); var eq2 := AudioEffectEQ6.new(); eq2.set_band_gain_db(0, -14.0); eq2.set_band_gain_db(1, -5.0); eq2.set_band_gain_db(3, 3.0); eq2.set_band_gain_db(4, 3.0); bus("Music", "Master", [eq, comp(-26.0, 2.4, 3000.0, 140.0, "Sfx")]); bus("Air", "Master", [eq2, comp(-34.0, 2.0, 9000.0, 500.0, "Sfx")])
+	bus("Sfx", "Master", [verb, seq, comp(-9.0, 2.2, 4000.0, 110.0)]); bus("Ui", "Master", []); var eq := AudioEffectEQ6.new(); eq.set_band_gain_db(0, -4.0); eq.set_band_gain_db(1, -9.0); eq.set_band_gain_db(2, -6.5); eq.set_band_gain_db(3, 3.0); eq.set_band_gain_db(4, 5.0); eq.set_band_gain_db(5, 3.0); var eq2 := AudioEffectEQ6.new(); eq2.set_band_gain_db(0, -14.0); eq2.set_band_gain_db(1, -5.0); eq2.set_band_gain_db(3, 3.0); eq2.set_band_gain_db(4, 3.0); bus("Music", "Master", [eq, comp(-26.0, 2.4, 3000.0, 140.0, "Sfx")]); bus("Air", "Master", [eq2, comp(-34.0, 2.0, 9000.0, 500.0, "Sfx")])
 	for n in DirAccess.get_files_at("res://snd"):
 		var f := n.trim_suffix(".import").trim_suffix(".remap"); if not (f.ends_with(".wav") or f.ends_with(".ogg")): continue
 		var k := f.get_basename(); var b := k.get_slice("__", 0); var st = load("res://snd/" + f); if st is AudioStreamOggVorbis: st.loop = true
@@ -31,7 +31,10 @@ func _ready() -> void:
 	if bank.has("a_fire"): fire.stream = bank.a_fire[0]
 func play(n: String, db := 0.0, pitch := 0.0, off = null) -> void: # off: how far from you, in pixels of the world
 	var l: Array = bank.get(n, []); var v: float = P.d.opt.snd; if l.is_empty() or v <= 0.01: return
-	var t := Time.get_ticks_msec(); var ago: int = t - int(last.get(n, -9999)); if ago < 26: return
+	var t := int(clock); var ago: int = t - int(last.get(n, -9999)); if ago < 26: return
+	while busy_.size() and t - int(busy_[0]) > 600: busy_.pop_front()
+	var thick := busy_.size() # how much has been said in the last half second
+	if thick > 7 and (n in SMALL or n in ["kill", "crit", "boom", "heavy", "thunder", "blade", "fire", "ice"] and ago < 420): db -= minf(11.0, (thick - 7) * 1.3); if thick > 13 and R.randf() < 0.5: return
 	var dry0: bool = DRY.has(n); if not dry0: # four blows at once is a fight; ten is mud
 		while recent.size() and t - int(recent[0]) > 70: recent.pop_front()
 		if recent.size() >= 4: return
@@ -39,12 +42,12 @@ func play(n: String, db := 0.0, pitch := 0.0, off = null) -> void: # off: how fa
 		var busy := 0; for a in near: if a.playing: busy += 1
 		if busy > (7 if cur.begins_with("boss") else 11) and n in SMALL: return # there is only so much a small speaker can say at once
 		if busy > 7: db -= 2.0
-		recent.append(t)
+		recent.append(t); busy_.append(t)
 	if ago < 110: db -= 3.0 # a crowd is a texture, not a machine gun
 	if n in SMALL:
 		if t - big_t < 110: return # the little ones hold their breath
-		db -= 2.5
-	elif n in GREAT: db += 2.0 # the ear should know which blow mattered
+		db -= 4.0
+	elif n in GREAT: db += 3.0 # the ear should know which blow mattered
 	last[n] = t; var i := R.randi() % l.size(); if l.size() > 1 and i == int(took.get(n, -1)): i = (i + 1) % l.size()
 	took[n] = i; var dry: bool = DRY.has(n); var pool: Array = flat if dry else near; var b = pool[0]
 	for a in pool: if not a.playing: b = a; break
@@ -63,6 +66,7 @@ func ambience(n: String, wet: float) -> void:
 	acur = n; aon = 1 - aon; air[aon].stream = bank["a_" + n][0]; air[aon].play(R.randf() * 20.0)
 func levels() -> void: pass
 func _process(dt: float) -> void:
+	clock += dt * 1000.0
 	quiet = maxf(0.0, quiet - dt); duck = maxf(0.0, duck - dt)
 	for n in ["Music", "Air"]: var bi := AudioServer.get_bus_index(n); AudioServer.set_bus_volume_db(bi, move_toward(AudioServer.get_bus_volume_db(bi), -24.0 if quiet > 0.0 else -5.0 if duck > 0.0 else 0.0, dt * (320.0 if quiet > 0.0 else 160.0 if duck > 0.0 else 60.0 if AudioServer.get_bus_volume_db(bi) < -6.0 else 14.0)))
 	var mv := linear_to_db(maxf(0.0005, float(P.d.opt.mus))); var sv := linear_to_db(maxf(0.0005, float(P.d.opt.snd)))

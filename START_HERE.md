@@ -36,6 +36,9 @@ What is holding the score down, and what was already tried, is in `WHY_NOT_99.md
 | `bash tools/qa/parse.sh` | 10 to 60 s | Every script still reads. Run after every edit |
 | `bash tools/qa/run.sh --test=ci` | 1 to 2 min | All 36 abilities work |
 | `bash tools/qa/check.sh` | 8 to 15 min | Everything: abilities, buttons, portal, loot, reach, parties |
+| `bash tools/qa/run.sh --test=war --cls=warrior --d=1,10,20` | 2 min | Kills a minute, deaths and lost life in the endless dungeons |
+| `bash tools/qa/run.sh --test=reset` | 10 s | A new save generation wipes once and keeps a copy |
+| `bash tools/qa/run.sh --test=hall` | 30 s | Pictures of every boss hall |
 | `bash tools/qa/play.sh warrior 120` | 10 to 20 min | A robot plays the whole story: levels, deaths, drops |
 | `bash tools/qa/deal.sh` | 1 min | Two friends trade, call one off, one blocks the other |
 | `bash tools/qa/run.sh --test=shelf --cloud=/tmp/shelf` | 1 min | Market, party list and reports, with a folder playing iCloud |
@@ -80,3 +83,14 @@ Scripts write to `/tmp/grimholt` unless `OUT` says otherwise (`export OUT=...`).
 - Boss life in the endless ladder is multiplied by 3 in `spawn` (`world.gd`); story bosses are not.
 - Saves from the last TestFlight build must still open. Add new fields through `P.fix`.
 - `think`, `steer` and drawing run every frame on a phone. No new arrays or dictionaries there.
+
+## Starting everyone over
+
+Raise `GEN` in `prog.gd` by one. On first open, each phone copies its old save to `grimholt_before_N.json`, then begins empty. Settings, the phone's id and the block list stay. Raise `VER` in `net.gd` too, so heroes from before the reset cannot trade with the new ones.
+
+## How strong heroes feel
+
+- `D.mass(level)`: how much life an ordinary enemy keeps. It falls from 1 at level 7 to 0.36 at level 45, while packs grow to match. Experience, gold, drops and fury per kill shrink with it.
+- `D.RUSH`: kill streaks and the speed they give.
+- `D.STEP` and `D.FEAT`: what the held attack learns at weapon mastery 5, 10, 15 and 20.
+- Past level 60, `par` counts levels that give 2% damage and 1% life each.
