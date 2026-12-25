@@ -369,6 +369,16 @@ MOBS3={0:('sworn',M(dict(DR,w='brand',style='slash',lava=1,skin='#2b2522',skull=
  3:('kindler',M(dict(w='staff',style='cast',robe=1,skull=1,skullc='#2c2522',cloth='#241c20',cloth2='#6a2010',mantle=1,fur='#4a2a20',trim=1,hat='surt',eyes='#ffd060',hunch=15,wcol='#ff9a30',orb='#ff9a30',run=2,strap=0)),112),
  4:('slag',M(dict(w=None,skin='#332a26',lava=1,bare=1,bulk=1.62,arm=1.70,hunch=26,neck=20,head=.92,cloth='#4a1c10',cloth2='#2a1814',mantle=0,spk=1,pauld=1,armor='#2a2422',eyes='#ffe070',run=2,strap=0),1.26),146),
  7:('imp',imp,84)}
+def rata(s,an,ph): # Ratatosk, who carries words up and down the tree, and other people's runes
+    q=sin(ph*2*pi)*(1 if an=='walk' else .35);dead=an=='die';F=s.mat('#b4552a','thatch',1.7,1.1);F2=s.mat('#e0b890','thatch',1.6,.9);sk=s.mat('#5a4630','fur',2.4,1)
+    with s.push(sc=.92):
+        quadr(s,an,ph,'#a84a24','#6a2a16','#ffe070',L=9.5,R=5.6,H=12)
+        if not dead or ph<.45:
+            T_=[(0,14,-12),(0,20+q,-19),(0,29+q*2,-22),(0,37+q*2,-19),(0,40+q,-12),(0,36,-8)]
+            for i,(a,b) in enumerate(zip(T_,T_[1:])):s.limb(a,b,(2.6,4.6,5.6,5.2,3.6)[i],(4.6,5.6,5.2,3.6,1.4)[i],F if i<3 else F2,k=2)
+            for x in(-1,1):s.cone(1.3,.2,6.5,F,(x*2.4,22.5+q*.4,12.5),rz=-x*14)
+            s.ell((5.6,5.2,5.8),sk,(0,21.5+abs(q)*1.2,-1));s.tor(3.0,.8,s.mat(BRZ,spec=.8),(0,26.3+abs(q)*1.2,-1))
+            for i,(c,p) in enumerate((('#58a8ff',(-2.4,27.4,0)),('#ff8a34',(2.2,27.8,-1.6)),('#ffd860',(.2,28.8,1.6)))):s.box((2.0,2.9,1.1),s.mat(c,emis=.8),(p[0],p[1]+abs(q)*1.4,p[2]),rz=-18+i*20,rx=12,rd=.5)
 def jarl(s,an,ph): # drowned in his mail, and still in it
     with s.push(sc=2.2):
         human(s,dict(DR,hem=1,w='wreck',wlen=1.38,style='slash',hat='crown',shield=None,armor='#3e4b49',skin='#66786e',cloth='#1d3833',cape='#16302d',mantle=1,fur='#2a3428',spk=0,bulk=1.18,eyes='#5affc8',tier=1,wcol='#7a5a44',beard=1,hair='#39483c',run=2,mail='#3a4644',skullc='#8f947c',barn=1),an,ph)

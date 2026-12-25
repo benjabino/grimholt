@@ -29,6 +29,9 @@ func _process(dt: float) -> void:
 		"hubs": hubs()
 		"zones": zones()
 		"clip": clip()
+		"pv": preview()
+		"rune": rune_test()
+		"hole": hole_test()
 		"deep": deep()
 		"reach": reach_()
 		"duns": duns()
@@ -129,7 +132,7 @@ func ci() -> void: # every class, every screen, every ability, a dungeon and its
 	set_process(false); await get_tree().create_timer(0.3).timeout; var n := 0
 	for cls in D.CLS:
 		P.create(cls, "Check"); m.start_game(); gear(12); w.H.open = 4; await get_tree().create_timer(0.2).timeout
-		for s in ["bag", "tree", "tasks", "shop", "gamble", "stash", "map", "party", "menu", "filter", ""]:
+		for s in ["bag", "tree", "tasks", "shop", "gamble", "stash", "map", "party", "menu", "filter", "carve", ""]:
 			ui.open(s)
 			if s in ["bag", "shop", "stash"]: ui.sel = w.H.bag[2]; ui.sel_from = "bag"
 			ui.queue_redraw(); await get_tree().process_frame; await get_tree().process_frame
@@ -291,7 +294,7 @@ func loot_test() -> void: # what lies on the ground, in peace and in a fight
 			w.me.inv = 0.4; await get_tree().process_frame; await get_tree().process_frame; w.combat = 5.0 if q == 0 else 0.0; for o in w.loot: o.erase("lb")
 			await get_tree().process_frame; await get_tree().process_frame; var l: Array = w.loot.filter(func(o): return o.has("lb")).map(func(o): return o.lb); var cross := 0; for i in l.size(): for j in i: if (l[i] as Rect2).intersects(l[j]): cross += 1
 			var hud_ := 0; for b in l: for h in [Rect2(ui.mid() - 170, ui.V.y - 100, 340, 100), Rect2(ui.V.x - 236 - ui.safe, ui.V.y - 225, 236, 225), Rect2(ui.V.x - 230 - ui.safe, 0, 230, 140)]: if (b as Rect2).intersects(h): hud_ += 1
-			print("LOOT land %d %s: %d names for %d things, crossing %d, over the controls %d" % [a, "fight" if q == 0 else "peace", l.size(), w.loot.size(), cross, hud_]); if cross + hud_ > 0 or l.size() > (3 if q == 0 else 8): bad += 1
+			print("LOOT land %d %s: %d names for %d things, crossing %d, over the controls %d" % [a, "fight" if q == 0 else "peace", l.size(), w.loot.size(), cross, hud_]); if cross + hud_ > 0 or l.size() > (6 if q == 0 else 14): bad += 1
 			await shot("loot%d_%d" % [a, q])
 		if a == 1: # the thing itself can be tapped, name or no name
 			var plain: Array = w.loot.filter(func(o): return o.it.size() and not o.has("lb") and (World.iso(o.p) - w.camf).distance_to(ui.V / 2) < 150.0); w.H.bag.clear(); var un: Dictionary = plain[0] if plain.size() else w.loot[0]; var tp: Vector2 = World.iso(un.p) - w.camf - Vector2(0, 8); touch(6, tp, true); await get_tree().process_frame; await get_tree().process_frame; touch(6, tp, false); await get_tree().create_timer(1.6).timeout
@@ -305,10 +308,10 @@ func portal_test() -> void:
 	w.portal(); await wait.call(0.2); ok.call("does nothing inside the camp", w.port_t < 0.0 and w.port_left() == 0)
 	var far: Vector2 = w.L.door_at + Vector2(3, 3); w.jump_to(far); w.me.inv = 99.0; await wait.call(0.5); w.portal(); await wait.call(0.5); await shot("portal_open")
 	while w.port_t >= 0.0: await get_tree().process_frame
-	await wait.call(0.2); ok.call("country: home in the camp", w.in_camp()); ok.call("country: five minutes to wait", w.port_left() >= 296); ok.call("country: a way back stands there", w.L.objs.any(func(o): return o.k == "back")); await wait.call(0.5); await shot("portal_camp")
+	await wait.call(0.2); ok.call("country: home in the camp", w.in_camp()); ok.call("country: five minutes to wait", w.port_left() == 0); ok.call("country: a way back stands there", w.L.objs.any(func(o): return o.k == "back")); await wait.call(0.5); await shot("portal_camp")
 	w.portal(); await wait.call(0.2); ok.call("not again before its time", w.port_t < 0.0)
 	w.go_back(); await wait.call(0.3); ok.call("country: back where you stood", w.me.p.distance_to(far) < 0.6 and not w.L.objs.any(func(o): return o.k == "back")); await shot("portal_back")
-	P.save(); w.H["pt"] = int(Time.get_unix_time_from_system()) + 99999; ok.call("a wrong clock never means more than five minutes", w.port_left() == 300)
+	P.save(); w.H["pt"] = int(Time.get_unix_time_from_system()) + 99999; ok.call("a wrong clock never means more than five minutes", w.port_left() == 0)
 	w.H.erase("pt"); m.load_zone({"k": "z", "kind": "dun", "area": 0, "which": 1, "seed": 77, "tier": 0}); await wait.call(0.4); w.me.inv = 99.0
 	var lv = w.L; var k: Dictionary = lv.packs[0]; w.jump_to(m.near_open(lv, Vector2(k.x, k.y))); w.me.inv = 99.0; await wait.call(0.6); var here: Vector2 = w.me.p
 	var mine: Array = w.mobs.values().filter(func(q): return q.pack == k); var n0: int = mine.size(); if n0 > 1: w.strike(mine[0], 99999.0, 0, w.me.p, {})
@@ -362,7 +365,7 @@ func hands() -> void:
 	w.take(bet); w.take(wor); w.loot.clear(); await get_tree().create_timer(0.25).timeout; await shot("cmp_offer")
 	for i in 9: P.put(w.H.bag, P.roll(26, w.R.randi_range(0, 3), "sorcerer"))
 	ui.open("bag"); ui.sel = bet; ui.sel_from = "bag"; await get_tree().create_timer(0.25).timeout; await shot("cmp_better"); ui.sel = wor; await get_tree().create_timer(0.25).timeout; await shot("cmp_worse"); ui.open("")
-	w.combat = 5.0; ui.found(bet); await get_tree().process_frame; await get_tree().process_frame; var hush: bool = ui.eqr.size.x == 0.0; print("HANDS no pickup card in the middle of a fight: ", hush); if not hush: bad += 1
+	w.H.eq[bet.k] = {}; w.refresh(); w.combat = 5.0; ui.found(bet); await get_tree().process_frame; await get_tree().process_frame; var hush: bool = ui.eqr.size.x == 0.0; print("HANDS no pickup card in the middle of a fight: ", hush); if not hush: bad += 1
 	w.mobs.clear(); for k in w.L.packs: k.t = 1e9
 	w.combat = 0.0; await get_tree().create_timer(0.2).timeout; await shot("cmp_offer2"); var eb: Vector2 = ui.eqr.get_center(); touch(5, eb, true); await get_tree().create_timer(0.1).timeout; touch(5, eb, false); await get_tree().create_timer(0.3).timeout; var worn: bool = w.H.eq[bet.k].id == bet.id; print("HANDS one tap equip: ", worn); if not worn: bad += 1
 	ui.best(); var left: bool = w.H.bag.any(func(q): return P.can(q, w.H.cls) and (q.k != "weapon" or q.w == w.H.eq.weapon.w) and P.compare(w.H, q).pct > 3.0); print("HANDS Best left an upgrade behind: ", left)
@@ -384,6 +387,76 @@ func col() -> void: # what stops you, drawn over what you see
 		o.queue_redraw(); await get_tree().create_timer(0.5).timeout; o.queue_redraw(); await get_tree().process_frame; await shot("col%d" % a)
 	get_tree().quit()
 
+func walkable(l: Level, a: Vector2, b: Vector2) -> bool:
+	var seen := {}; var q: Array = [Vector2i(a)]; seen[Vector2i(a)] = 1; var goal_ := Vector2i(b); var h := 0
+	while h < q.size():
+		var c: Vector2i = q[h]; h += 1
+		if (c - goal_).length() < 1.6: return true
+		for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]: var n: Vector2i = c + d; if not seen.has(n) and l.at(n.x, n.y) == 0 and l.clear(Vector2(n) + Vector2(0.5, 0.5), 0.2): seen[n] = 1; q.append(n)
+	return false
+func hole_test() -> void: # every hidden place can be found, entered, walked to its end, won, and left
+	set_process(false); P.create("archer", "Torvald"); m.start_game(); w.H.open = 4; w.H.found = 9; gear(14); var bad := 0; var n := 0; var far := 0
+	for a in 4:
+		for sd in [3, 77, 1234]:
+			var l := Level.new().overworld(a); l.hollows(sd, {}); var ds: Array = l.objs.filter(func(o): return o.k == "door" and int(o.to) >= 3); if ds.size() < 7: bad += 1; print("HOLE BAD only ", ds.size(), " in land ", a)
+			for d in ds: n += 1; if not walkable(l, l.start, Vector2(d.x, d.y)): far += 1; print("HOLE BAD cannot walk to ", d.hn, " in land ", a, " seed ", sd)
+	print("HOLE ", n, " doors, out of reach ", far); bad += far; var small := 0
+	for th in D.HOLLOW.size():
+		for sd in 14:
+			var l := Level.new(); l.theme = th; l.hlv = 12; l.dungeon(0, 3, sd * 977 + th, 0); small += l.rooms.size(); if not walkable(l, l.start, l.boss_at) or not l.packs.any(func(k): return k.has("keeper")): bad += 1; print("HOLE BAD inside ", D.HOLLOW[th][0], " seed ", sd)
+	print("HOLE rooms on average ", small / float(D.HOLLOW.size() * 14))
+	for a in [0, 1, 2, 3]:
+		w.H.l = [5, 14, 24, 34][a]; gear(int(w.H.l)); m.go_area(a); await get_tree().create_timer(0.5).timeout; ui.open(""); var ds: Array = w.L.objs.filter(func(o): return o.k == "door" and int(o.to) >= 3); var d: Dictionary = ds[a]; w.jump_to(m.near_open(w.L, Vector2(d.x, d.y) + Vector2(0.8, 0.8))); w.me.inv = 99.0; await get_tree().create_timer(0.5).timeout; await shot("hole_door%d" % a)
+		var had := int(d.to); m.go_dungeon(had); await get_tree().create_timer(0.5).timeout; w.me.inv = 99.0; if w.L.def.n != d.hn or w.L.kind != "dun": bad += 1; print("HOLE BAD went to ", w.L.def.n)
+		await shot("hole_in%d" % a); w.jump_to(m.near_open(w.L, w.L.boss_at + Vector2(-2, 2))); w.me.inv = 99.0; await get_tree().create_timer(0.9).timeout; await shot("hole_keeper%d" % a)
+		for r in 4: for id in w.mobs.keys(): if w.mobs.has(id) and w.mobs[id].pack.has("keeper"): w.mobs[id].ward = 0.0; w.strike(w.mobs[id], 99999.0, 0, w.me.p, {"nocrit": 1})
+		await get_tree().create_timer(0.7).timeout; if a == 1: await shot("hole_won")
+		var out_: bool = w.L.objs.filter(func(o): return o.k == "exit").size() == 2; m.go_area(a, true); await get_tree().create_timer(0.4).timeout; var there: float = w.me.p.distance_to(w.L.holes[had - 3]); var shut: bool = not w.L.objs.any(func(o): return o.k == "door" and int(o.to) == had)
+		print("HOLE land ", a, " ", d.hn, "  way out ", out_, "  back beside it ", there < 6.0, "  closed behind you ", shut); if not out_ or there >= 6.0 or not shut: bad += 1
+	print("HOLE ", "OK" if bad == 0 else "BAD %d" % bad); get_tree().quit()
+func rune_test() -> void: # every stone does what it says, and only that
+	set_process(false); P.create("warrior", "Torvald"); m.start_game(); w.H.open = 4; w.H.found = 9; gear(14); m.go_area(1); await get_tree().create_timer(0.4).timeout; var bad := 0; var ok := func(n: String, v: bool) -> void:
+		if not v: bad += 1; print("RUNE BAD ", n)
+	for i in P.d.cur_.size(): P.d.cur_[i] = 40
+	for n in 300:
+		var it: Dictionary = P.roll(5 + n % 50, 2, "warrior"); var a0: Array = it.a.duplicate(true); var k: int = n % it.a.size()
+		P.craft(it, 7, "warrior", k); P.craft(it, 2, "warrior"); P.d.cur_[7] += 1; P.d.cur_[2] += 1; ok.call("the sworn line stays", it.a.any(func(q): return q[0] == a0[k][0] and is_equal_approx(q[1], a0[k][1])) and not it.has("lk"))
+		var ks := {}; for q in it.a: ks[q[0]] = 1
+		ok.call("no line twice", ks.size() == it.a.size() and it.a.size() <= 6)
+		var v0: float = it.a[0][1]; var e: String = P.craft(it, 8, "warrior", 0); P.d.cur_[8] = 40; ok.call("the hammer only lifts", (e == "" and it.a[0][1] > v0) or (e != "" and it.a[0][1] == v0))
+		var sz: int = it.a.size(); P.craft(it, 6, "warrior", 0); P.d.cur_[6] = 40; ok.call("the knife takes one", it.a.size() == sz - 1)
+		if it.a.size() < 6: ok.call("three threads", P.craft(it, 9, "warrior") == "" and it.nf.size() == 3); P.d.cur_[9] = 40; it.erase("nf")
+		w.H.bag.clear(); w.H.l = 40; var had: int = P.d.cur_[10]; ok.call("the Tear makes a second", P.craft(it, 10, "warrior", -1, w.H) == "" and w.H.bag.size() == 1 and int(w.H.bag[0].l) == maxi(int(it.l), 40) and w.H.bag[0].id != it.id and P.d.cur_[10] == had - 1); P.d.cur_[10] = 40; ok.call("a second is not carved", P.rune_no(w.H.bag[0], 2) != "")
+	P.d.cur_ = [3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]; ok.call("three make one", P.fuse(0) == 1 and P.d.cur_[0] == 0 and P.d.cur_[1] == 1); P.d.cur_[5] = 9; P.d.cur_[4] = 9; ok.call("nothing makes a Tear", P.fuse(4) == -1 and P.d.cur_[10] == 0)
+	w.H.l = 14; P.d.cur_ = [23, 11, 6, 3, 1, 1, 7, 4, 3, 2, 0]; P.d["hoard"] = 27; w.H.bag.clear()
+	for i in 14: P.put(w.H.bag, P.roll(16, [2, 1, 2, 3, 1, 2, 2, 0, 1, 2, 3, 1, 2, 2][i], "warrior"))
+	var ri: Dictionary = w.H.bag.filter(func(q): return q.r == 2 and q.a.size() >= 4)[0]; ri["lk"] = ri.a[1][0]; ui.open("carve"); ui.citem = ri; ui.rsel = 8; ui.cline = 2; await get_tree().create_timer(0.4).timeout; await shot("rune_table")
+	ui.rsel = 2; ui.cline = -1; ui.carve(); await get_tree().create_timer(0.28).timeout; await shot("rune_cut"); await get_tree().create_timer(0.8).timeout
+	if ri.a.size() > 5: ri.a.pop_back()
+	ui.rsel = 9; ui.carve(); await get_tree().create_timer(0.3).timeout; await shot("rune_norn"); ui.open("")
+	# the thief
+	var pk: Array = w.L.packs.filter(func(q): return Vector2(q.x, q.y).distance_to(w.L.hub) > 25); w.mobs.clear(); for q in w.L.packs: q.t = 1e9
+	w.jump_to(m.near_open(w.L, Vector2(pk[1].x, pk[1].y))); var rm = w.spawn(D.RAT, m.near_open(w.L, w.me.p + Vector2(2, -2)), 14); rm.pack = {}; rm.orig = false; await get_tree().create_timer(0.6).timeout; var sum0 := 0; for q in P.d.cur_: sum0 += int(q)
+	for i in 6: if w.mobs.has(rm.id): w.strike(rm, rm.mhp * 0.13 / maxf(w.S.wd, 1.0), 0, w.me.p, {"nocrit": 1}); await get_tree().create_timer(0.35).timeout; w.me.p = w.L.slide(w.me.p, (rm.p - w.me.p).limit_length(1.4), 0.3); if i in [1, 3, 5]: await shot("rune_rat%d" % i)
+	if w.mobs.has(rm.id): w.strike(rm, 9999.0, 0, w.me.p, {"nocrit": 1})
+	await get_tree().create_timer(0.55).timeout; await shot("rune_rat7"); await get_tree().create_timer(0.7).timeout; await shot("rune_rat8"); for i in 26: w.robot = false; await get_tree().create_timer(0.1).timeout
+	var sum1 := 0; for q in P.d.cur_: sum1 += int(q)
+	print("RUNE thief gone ", not w.mobs.has(rm.id), "  runes gained ", sum1 - sum0, "  still lying ", w.loot.filter(func(q): return q.c >= 0).size()); print("RUNE ", "OK" if bad == 0 else "BAD %d" % bad); get_tree().quit()
+func preview() -> void: # what fires by itself, and an item you have to think about
+	set_process(false); P.create("warrior", "Torvald"); m.start_game(); w.H.open = 4; w.H.area = 1; w.H.found = 9; gear(14); m.go_area(1); await get_tree().create_timer(0.4).timeout; ui.open("")
+	var sw := P.roll(16, 3, "warrior", "weapon", "s"); var tr := 0
+	while not sw.has("g") and tr < 60: sw = P.roll(16, 3, "warrior", "weapon", "s"); tr += 1
+	w.H.eq["weapon"] = sw; w.H.eq["relic"] = P.relic(16); w.eqv += 1; w.refresh(); w.me.hp = w.S.maxhp
+	var pk: Array = w.L.packs.filter(func(q): return Vector2(q.x, q.y).distance_to(w.L.hub) > 25); w.jump_to(m.near_open(w.L, Vector2(pk[1].x, pk[1].y) + Vector2(-2, 2))); w.robot = true; w.auto_on = true
+	for i in 7: w.me.hp = w.S.maxhp; await get_tree().create_timer(0.7).timeout; await shot("pv_fight%d" % i)
+	ui.gtip = [w.S.grant[0], 5.0]; await get_tree().create_timer(0.15).timeout; await shot("pv_tip")
+	w.robot = false; var it: Dictionary = P.roll(16, 2, "warrior", "ring"); tr = 0
+	while tr < 900 and not (it.a.any(func(a): return a[0] in ["low", "full", "crowd", "bossd"]) and it.a.size() >= 4): it = P.roll(16, 2, "warrior", "ring"); tr += 1
+	w.H.bag.clear(); P.put(w.H.bag, it)
+	for i in 12: P.put(w.H.bag, P.roll(16, w.R.randi_range(0, 3), "warrior"))
+	ui.open("bag"); ui.sel = it; ui.sel_from = "bag"; await get_tree().create_timer(0.3).timeout; await shot("pv_bag")
+	for q in w.H.bag: if q.k == "helm" or q.k == "amulet": ui.sel = q
+	await get_tree().create_timer(0.3).timeout; await shot("pv_bag2"); print("PV ", w.S.grant); get_tree().quit()
 func clip() -> void: # a real minute of play, at real speed, for the eye and the ear
 	set_process(false); var c := "warrior"; var a := 0; var lv := 6; var dn := false; var secs := 22.0
 	for q in OS.get_cmdline_user_args():

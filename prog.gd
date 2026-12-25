@@ -4,13 +4,14 @@ const FILE := "user://grimholt.json"
 static var d := {}          # {gold, stash[], heroes[], cur, seen, opt}
 static var persist := true
 static var rng := RandomNumberGenerator.new()
-static func fresh() -> Dictionary: return {"v": 1, "cur_": [0, 0, 0, 0, 0, 0], "gold": 0, "stash": [], "heroes": [], "cur": -1, "opt": {"snd": 1.0, "mus": 0.7, "shake": 1.0}}
+static func fresh() -> Dictionary: return {"v": 1, "cur_": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "gold": 0, "stash": [], "heroes": [], "cur": -1, "opt": {"snd": 1.0, "mus": 0.7, "shake": 1.0}}
 static func boot() -> void:
 	rng.randomize(); d = fresh()
 	for f in [FILE, FILE + ".bak"]:
 		if not FileAccess.file_exists(f): continue
 		var j = JSON.parse_string(FileAccess.get_file_as_string(f))
 		if j is Dictionary and j.has("heroes"): d.merge(j, true); break
+	while d.cur_.size() < CNAME.size(): d.cur_.append(0) # runes that were not known yet
 	for h in d.heroes: fix(h)
 static func fix(h: Dictionary) -> void:
 	var b := blank(h.get("cls", "warrior"), h.get("n", "Nameless"))
@@ -42,7 +43,7 @@ static func base(k: String, w: String, l: int) -> float:
 	return round({"helm": 5.0, "armor": 11.0, "gloves": 3.5, "boots": 3.5}.get(k, 0.0) * pow(1.085, l) * v)
 static func affv(s: String, l: int, m: float) -> float:
 	var a: Array = D.AFF[s]
-	if s == "sk": return 1.0 if l < 24 or m < 1.0 else 2.0
+	if s in D.WHOLE: return 1.0 if l < 24 or m < 1.0 else 2.0
 	var v: float = (a[1] * 0.55 + a[2] * l * 0.42) * m
 	if s in ["flat", "hp", "arm", "thorn", "reg"]: v *= pow(1.055, l)
 	return snappedf(v, 0.1) if v < 10 else round(v)
@@ -76,7 +77,7 @@ static func pick(k: String, has: Array) -> String:
 	for s in D.POOL.get(k, []):
 		var u := false
 		for a in has: if a[0] == s: u = true
-		if not u and not (s == "sk" and rng.randf() < 0.75): o.append(s)
+		if not u and not (s == "sk" and rng.randf() < 0.75) and not (s in ["b0", "b1", "b2"] and rng.randf() < 0.5): o.append(s)
 	return o[rng.randi() % o.size()] if o.size() else ""
 static func relic(l: int) -> Dictionary:
 	var i := rng.randi() % D.RELIC.size(); var e: Array = D.RELIC[i]
@@ -161,7 +162,7 @@ static func compare(h: Dictionary, it: Dictionary) -> Dictionary:
 	for k in D.AFF:
 		if k in ["flat", "dmg", "as", "crit", "critd", "hp", "life", "arm"]: continue
 		var d: float = b[k] - a[k]; if absf(d) < 0.05: continue
-		var n: float = d / maxf(affv(k, l, 1.0), 0.01); util += n * (0.12 if k == "sk" else 0.022); rows.append([(D.AFF[k][0] as String) % (str(int(roundf(absf(d)))) if absf(absf(d) - roundf(absf(d))) < 0.05 else str(snappedf(absf(d), 0.1))), "", "", d, absf(n) * 10.0])
+		var n: float = d / maxf(affv(k, l, 1.0), 0.01); util += n * (0.12 if k == "sk" else 0.06 if k in D.WHOLE else 0.022); rows.append([aff_line(k, h.cls) % (str(int(roundf(absf(d)))) if absf(absf(d) - roundf(absf(d))) < 0.05 else str(snappedf(absf(d), 0.1))), "", "", d, absf(n) * 10.0])
 	if fb < fa - 0.1: rows.append(["Weakens abilities you use", "", "", -1.0, 500.0])
 	elif fb > fa + 0.1: rows.append(["Strengthens abilities you use", "", "", 1.0, 500.0])
 	if it.has("g") and it.get("g") != cur.get("g", ""): util += 0.08; rows.append(["Gains %s" % D.SK[it.g].n, "", "", 1.0, 400.0])
@@ -171,28 +172,81 @@ static func compare(h: Dictionary, it: Dictionary) -> Dictionary:
 	return {"pct": (pow(off, 0.6) * pow(def, 0.4) * maxf(0.2, 1.0 + util) - 1.0) * 100.0, "rows": rows, "cur": cur, "dmg": (db / maxf(da, 0.1) - 1.0) * 100.0, "life": (b.maxhp / maxf(a.maxhp, 0.1) - 1.0) * 100.0, "arm": (b.armor / maxf(a.armor, 0.1) - 1.0) * 100.0}
 static func can(it: Dictionary, cls: String) -> bool: return it.k != "weapon" or D.WPN[it.w].c == cls
 # ------------------------------------------------------------ carving runes: the currency
-const CNAME := ["Iron Rune", "Ember Rune", "Raven Rune", "Blood Rune", "Star Rune", "Hel Rune"]
-const CEL := [0, 2, 3, 1, 7, 5]
-const CDROP := [0.060, 0.026, 0.013, 0.0060, 0.0026, 0.0010]
-const CTEXT := ["Cuts a magic item's lines anew.", "Raises a worn item to magic, or a magic one to rare.", "Cuts a rare item's lines anew.", "Carves one more line into a rare or legendary, up to six.", "Lifts every number on an item, up to five times.", "Give it to Hel. It comes back changed for good, or not at all."]
-static func craft(it: Dictionary, c: int, cls: String) -> String: # "" when it worked, "gone" when Hel kept it
+const CNAME := ["Iron Rune", "Ember Rune", "Raven Rune", "Blood Rune", "Star Rune", "Hel Rune", "Knife Rune", "Oath Rune", "Hammer Rune", "Norn Rune", "Draupnir's Tear"]
+const CEL := [0, 2, 3, 1, 7, 5, 0, 2, 4, 6, 3]
+const CDROP := [0.060, 0.026, 0.013, 0.0060, 0.0012, 0.0024, 0.011, 0.0070, 0.0075, 0.0036, 0.000016]
+const CRANK := [0, 1, 2, 3, 5, 4, 2, 3, 3, 4, 6] # how much of the sky it earns when it lands
+const CORDER := [0, 1, 2, 6, 8, 7, 3, 9, 5, 4, 10] # common to priceless
+const CTEXT := ["Cuts every line of a magic item anew.", "Raises a worn item to magic, or a magic one to rare.", "Cuts every line of a rare item anew.", "Carves one more line, at random, into a rare or legendary. Six at most.", "Lifts every number on an item. Five times at most.", "Give it to Hel. It comes back changed for good, or not at all.",
+	"Scrapes off one line. You choose which.", "Swears one line to stay. The next time the item is cut anew, it keeps that line.", "Strikes one line harder. The number can only go up.", "The Norns show you three lines. You choose which one is carved.", "Odin's ring wept copies of itself. So does this: it makes a second of any item, grown to your own level. The second can never be carved."]
+static func room(it: Dictionary) -> int: return 3 if int(it.r) == 1 else 6 if int(it.r) in [2, 3] else 0
+static func rune_no(it: Dictionary, c: int, pk := -1) -> String: # "" when the rune will take
+	if it.is_empty(): return "Choose an item"
 	if int(d.cur_[c]) <= 0: return "You have none of those"
+	if it.has("nf"): return "Choose one of the three lines first"
+	if c == 10: return "A copy cannot be copied" if it.has("cp") else ""
+	if it.has("cp"): return "A copy cannot be carved"
 	if it.has("hel"): return "Hel has already touched it"
-	if it.k == "relic" and c != 4: return "Relics will not take a rune"
+	if it.k == "relic" and c != 4: return "Relics take only the Star Rune"
 	match c:
 		0: if it.r != 1: return "Only for magic items"
 		1: if it.r > 1: return "Only for worn or magic items"
 		2: if it.r != 2: return "Only for rare items"
-		3: if it.r < 2 or it.a.size() >= 6: return "Only for rare or legendary items with fewer than six lines"
+		3: if it.r < 2 or it.a.size() >= 6: return "Only for a rare or legendary with fewer than six lines"
 		4: if it.a.is_empty() or int(it.get("st", 0)) >= 5: return "It cannot shine any brighter"
+		9: if it.a.size() >= room(it): return "No room for another line. Scrape one off first" if room(it) else "Not for worn items"
+	if c in [6, 7, 8]:
+		if it.a.is_empty(): return "It has no lines"
+		if pk < 0 or pk >= it.a.size(): return "Tap a line"
+		if c == 6 and str(it.get("lk", "")) == it.a[pk][0]: return "That line is sworn to stay"
+		if c == 8 and (it.a[pk][0] in D.WHOLE or float(it.a[pk][1]) >= top(it, it.a[pk][0]) * 0.985): return "That line is as strong as it gets"
+	return ""
+static func top(it: Dictionary, k: String) -> float: return affv(k, int(it.l), 1.45)
+static func grade(it: Dictionary, a: Array) -> float: # how good a roll it is, nought to one
+	if a[0] in D.WHOLE: return 1.0
+	return clampf((float(a[1]) / maxf(affv(a[0], int(it.l), 1.0), 0.01) - 0.68) / 0.77, 0.04, 1.0)
+static func recut(it: Dictionary, fresh_: Array) -> void: # new lines, but an oath is an oath
+	var k: String = it.get("lk", ""); it.erase("lk"); var keep: Array = it.a.filter(func(a): return a[0] == k)
+	it.a = keep + fresh_.filter(func(a): return a[0] != k); if keep.size() and it.a.size() > maxi(fresh_.size(), 1): it.a.pop_back()
+static func fuse(c: int) -> int: # three of one make one of the next. nothing makes a Tear
+	var i := CORDER.find(c); if i < 0 or i >= 9 or int(d.cur_[c]) < 3: return -1
+	d.cur_[c] = int(d.cur_[c]) - 3; d.cur_[CORDER[i + 1]] = int(d.cur_[CORDER[i + 1]]) + 1; return CORDER[i + 1]
+static func hoard_need() -> int: return 40 + 12 * mini(int(d.get("hoards", 0)), 20)
+static func hoard(c: int) -> bool: # every rune counts toward the next great one. true when it is due
+	d["hoard"] = int(d.get("hoard", 0)) + CRANK[c] + 1
+	if int(d.hoard) < hoard_need(): return false
+	d["hoard"] = int(d.hoard) - hoard_need(); d["hoards"] = int(d.get("hoards", 0)) + 1; return true
+static func pick_rune(r: float) -> int: # one for certain, weighted the way they fall
+	var sum := 0.0
+	for x in CDROP: sum += pow(x, 0.62)
+	for i in CDROP.size():
+		if i == 10: continue
+		r -= pow(CDROP[i], 0.62) / sum; if r <= 0.0: return i
+	return 0
+static func craft(it: Dictionary, c: int, cls: String, pk := -1, h := {}) -> String: # "" when it worked, "gone" when Hel kept it
+	var no := rune_no(it, c, pk); if no != "": return no
+	if c == 10:
+		var two: Dictionary = it.duplicate(true); two.id = rng.randi(); two["cp"] = 1; two.erase("lk"); two.erase("x"); two.erase("y")
+		var l0 := int(it.l); var l1 := maxi(l0, int(h.get("l", 1))) # an old love comes back at your height
+		if l1 > l0:
+			two.l = l1; two.t = tier(l1); two.b = snappedf(two.b * (D.wd_at(l1) / D.wd_at(l0) if two.k == "weapon" else pow(1.085, l1 - l0)), 0.1)
+			for a in two.a: if not a[0] in D.WHOLE: var g_ := affv(a[0], l1, 1.0) / maxf(affv(a[0], l0, 1.0), 0.01); a[1] = snappedf(a[1] * g_, 0.1) if a[1] * g_ < 10 else roundf(a[1] * g_)
+		if h.is_empty() or not put(h.bag, two): return "Make room in the bag for it first"
 	d.cur_[c] = int(d.cur_[c]) - 1
 	match c:
-		0, 2: it.a = roll(int(it.l), int(it.r), cls, it.k, it.w).a
-		1: var n := roll(int(it.l), int(it.r) + 1, cls, it.k, it.w); it.r = int(it.r) + 1; it.a = n.a; it.n = n.n
+		0, 2: recut(it, roll(int(it.l), int(it.r), cls, it.k, it.w).a)
+		1: var n := roll(int(it.l), int(it.r) + 1, cls, it.k, it.w); it.r = int(it.r) + 1; recut(it, n.a); it.n = n.n
+		6: it.a.remove_at(pk)
+		7: it["lk"] = it.a[pk][0]
+		8: var hi := top(it, it.a[pk][0]); var v0: float = it.a[pk][1]; var v1: float = minf(hi, v0 + (hi - v0) * rng.randf_range(0.25, 0.7)); it.a[pk][1] = snappedf(maxf(v1, v0 + 0.1), 0.1) if v1 < 10.0 else minf(maxf(ceilf(v1), v0 + 1.0), ceilf(hi))
+		9:
+			var of: Array = []
+			for q in 3: var s := pick(it.k, it.a + of); if s != "": of.append([s, affv(s, int(it.l), rng.randf_range(0.95, 1.35))])
+			it["nf"] = of
 		3: var s := pick(it.k, it.a); if s != "": it.a.append([s, affv(s, int(it.l), rng.randf_range(0.9, 1.3))])
 		4:
 			it["st"] = int(it.get("st", 0)) + 1; it.b = snappedf(it.b * 1.04, 0.1)
-			for a in it.a: if a[0] != "sk": a[1] = snappedf(a[1] * rng.randf_range(1.04, 1.12), 0.1) if a[1] < 10 else ceilf(a[1] * rng.randf_range(1.04, 1.12))
+			for a in it.a: if not a[0] in D.WHOLE: a[1] = snappedf(a[1] * rng.randf_range(1.04, 1.12), 0.1) if a[1] < 10 else ceilf(a[1] * rng.randf_range(1.04, 1.12))
 		5:
 			if rng.randf() < 0.25: return "gone"
 			it["hel"] = 1; it.b = snappedf(it.b * 1.18, 0.1); for a in it.a: if a[0] != "sk": a[1] = snappedf(a[1] * 1.22, 0.1)
@@ -207,7 +261,7 @@ static func clean(x) -> Dictionary: # never trust an item that came down a wire
 	else: it["rel"] = clampi(int(x.get("rel", 0)), 0, 19); it["say"] = D.RELIC[it.rel][1]; it.n = D.RELIC[it.rel][0]; it.r = 4
 	for a in (x.get("a", []) as Array).slice(0, 6): if a is Array and a.size() == 2 and D.AFF.has(a[0]): it.a.append([a[0], clampf(float(a[1]), 0, maxf(affv(a[0], l, 1.0) * 6.0, 3.0))])
 	if D.SK.has(x.get("g", "")): it["g"] = x.g
-	for k in ["st", "hel", "rr"]: if x.has(k): it[k] = clampi(int(x[k]), 0, 20)
+	for k in ["st", "hel", "rr", "cp"]: if x.has(k): it[k] = clampi(int(x[k]), 0, 20)
 	return it
 # ------------------------------------------------------------ levels
 static func gain_xp(h: Dictionary, v: float) -> int:
@@ -239,6 +293,12 @@ static func learn(h: Dictionary, b: int, i: int) -> bool:
 	return true
 static func rkm(r: int) -> float: return 0.58 + 0.23 * (r - 1) # a first rank is a promise, a fifth is a storm
 static func rkn(k: Dictionary, r: int) -> int: var n: int = k.get("n_", 1); return n if n < 3 or r >= 3 else maxi(2, ceili(n * (0.5 if r < 2 else 0.75)))
+static func aff_line(k: String, cls: String) -> String: # the words for a stat, with your own paths by name
+	return "+%s to " + str(D.TREE[cls][int(k[1])].n) + " abilities" if k in ["b0", "b1", "b2"] and D.TREE.has(cls) else D.AFF[k][0]
+static func path_bonus(h: Dictionary, s: Dictionary, sk: String) -> int: # gear that favours one path
+	for b in 3: for x in D.TREE[h.cls][b].x: if x[0] == "s" and x[1] == sk: return int(s["b%d" % b])
+	return 0
+static func grant_wait(s: Dictionary, sk: String) -> float: return maxf(6.0, D.SK[sk].cd * 1.15) * s.cd
 static func skill_rank(h: Dictionary, s: String) -> int:
 	for b in 3:
 		for i in 9:

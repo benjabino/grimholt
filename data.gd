@@ -99,11 +99,14 @@ const AFF := {
 	"dmg": ["+%s%% damage", 8, 1.1], "flat": ["+%s weapon damage", 2, 1.0], "as": ["+%s%% attack speed", 4, 0.28], "crit": ["+%s%% critical chance", 2, 0.12], "critd": ["+%s%% critical damage", 12, 0.9],
 	"hp": ["+%s life", 9, 3.4], "life": ["+%s%% life", 3, 0.3], "arm": ["+%s armor", 6, 2.2], "res": ["+%s%% resistances", 4, 0.5], "ls": ["+%s%% life per kill", 0.4, 0.03], "reg": ["+%s life each second", 0.6, 0.35],
 	"ms": ["+%s%% movement speed", 3, 0.16], "mf": ["+%s%% magic find", 7, 0.85], "gf": ["+%s%% gold found", 12, 1.4], "cdr": ["+%s%% faster abilities", 3, 0.22], "area": ["+%s%% ability area", 4, 0.3], "sk": ["+%s to all abilities", 1, 0.0],
-	"e1": ["+%s%% blood damage", 9, 1.2], "e2": ["+%s%% fire damage", 9, 1.2], "e3": ["+%s%% ice damage", 9, 1.2], "e4": ["+%s%% storm damage", 9, 1.2], "e5": ["+%s%% void damage", 9, 1.2], "e6": ["+%s%% venom damage", 9, 1.2], "e7": ["+%s%% radiant damage", 9, 1.2], "thorn": ["Attackers take %s damage", 5, 2.6], "xp": ["+%s%% experience", 3, 0.2]}
+	"e1": ["+%s%% blood damage", 9, 1.2], "e2": ["+%s%% fire damage", 9, 1.2], "e3": ["+%s%% ice damage", 9, 1.2], "e4": ["+%s%% storm damage", 9, 1.2], "e5": ["+%s%% void damage", 9, 1.2], "e6": ["+%s%% venom damage", 9, 1.2], "e7": ["+%s%% radiant damage", 9, 1.2], "thorn": ["Attackers take %s damage", 5, 2.6], "xp": ["+%s%% experience", 3, 0.2],
+	"atk": ["+%s%% damage with held attacks", 10, 1.35], "abl": ["+%s%% ability damage", 10, 1.35], "bossd": ["+%s%% damage to champions and bosses", 12, 1.6], "full": ["+%s%% damage while above 80%% life", 12, 1.5], "low": ["+%s%% damage while below half life", 18, 2.2],
+	"crowd": ["+%s%% damage for each enemy close to you", 2, 0.22], "ail": ["+%s%% damage to burning, chilled or poisoned", 12, 1.5], "b0": ["+%s to first path abilities", 1, 0.0], "b1": ["+%s to second path abilities", 1, 0.0], "b2": ["+%s to third path abilities", 1, 0.0]}
+const WHOLE := ["sk", "b0", "b1", "b2"] # counted in ranks, not in parts
 const POOL := {
-	"weapon": ["dmg", "flat", "as", "crit", "critd", "ls", "cdr", "area", "sk", "e1", "e2", "e3", "e4", "e5", "e6", "e7"],
-	"helm": ["hp", "life", "arm", "res", "cdr", "sk", "mf", "xp", "crit"], "armor": ["hp", "life", "arm", "res", "thorn", "reg", "dmg", "area"], "gloves": ["as", "crit", "critd", "dmg", "hp", "arm", "gf", "ls"],
-	"boots": ["ms", "hp", "arm", "res", "mf", "gf", "reg"], "ring": ["dmg", "crit", "critd", "hp", "mf", "gf", "ls", "res", "e1", "e2", "e3", "e4", "e5", "e6", "e7", "as"], "amulet": ["sk", "dmg", "cdr", "area", "life", "mf", "crit", "xp", "e1", "e2", "e3", "e4", "e5", "e6", "e7"]}
+	"weapon": ["atk", "abl", "bossd", "ail", "dmg", "flat", "as", "crit", "critd", "ls", "cdr", "area", "sk", "e1", "e2", "e3", "e4", "e5", "e6", "e7"],
+	"helm": ["b0", "b1", "b2", "abl", "hp", "life", "arm", "res", "cdr", "sk", "mf", "xp", "crit"], "armor": ["full", "low", "hp", "life", "arm", "res", "thorn", "reg", "dmg", "area"], "gloves": ["atk", "crowd", "ail", "as", "crit", "critd", "dmg", "hp", "arm", "gf", "ls"],
+	"boots": ["ms", "hp", "arm", "res", "mf", "gf", "reg"], "ring": ["full", "low", "bossd", "crowd", "dmg", "crit", "critd", "hp", "mf", "gf", "ls", "res", "e1", "e2", "e3", "e4", "e5", "e6", "e7", "as"], "amulet": ["b0", "b1", "b2", "abl", "sk", "dmg", "cdr", "area", "life", "mf", "crit", "xp", "e1", "e2", "e3", "e4", "e5", "e6", "e7"]}
 const SLOTS := ["weapon", "helm", "armor", "gloves", "boots", "ring", "amulet", "relic"]
 const BASE := {
 	"s": ["Rusted Longsword", "Bearded Blade", "Rune Longsword", "Jarl's Longsword", "Godsteel Sword"], "a": ["Notched Axe", "Bearded Axe", "Skull Axe", "Jotun Axe", "Godsteel Axe"], "t": ["Gnarled Staff", "Seer's Staff", "Ember Staff", "Hel Staff", "World-Root Staff"], "n": ["Bone Wand", "Carved Wand", "Raven Wand", "Grave Wand", "Star Wand"],
@@ -130,13 +133,17 @@ const MOB := [
 	{"n": "Troll", "hp": 3.6, "dm": 2.0, "sp": 1.7, "r": 1.8, "st": "h", "rate": 2.3, "fr": [6, 6, 4], "gore": "b", "rad": 0.7, "h": 74},
 	{"n": "Crypt Spider", "hp": 0.7, "dm": 0.75, "sp": 2.9, "r": 1.35, "st": "m", "rate": 1.2, "fr": [6, 6, 4], "gore": "v", "rad": 0.5, "h": 26},
 	{"n": "Barrow Wight", "hp": 1.0, "dm": 1.1, "sp": 2.2, "r": 1.5, "st": "m", "rate": 1.6, "fr": [6, 6, 4], "gore": "o", "rad": 0.4, "h": 56},
-	{"n": "Nisse", "hp": 0.42, "dm": 0.6, "sp": 2.9, "r": 1.2, "st": "m", "rate": 1.1, "fr": [6, 6, 4], "gore": "b", "rad": 0.3, "h": 38}]
+	{"n": "Nisse", "hp": 0.42, "dm": 0.6, "sp": 2.9, "r": 1.2, "st": "m", "rate": 1.1, "fr": [6, 6, 4], "gore": "b", "rad": 0.3, "h": 38},
+	{"n": "Ratatosk", "hp": 6.5, "dm": 0.0, "sp": 4.3, "r": 0.0, "st": "f", "rate": 9.0, "fr": [6, 6, 4], "gore": "b", "rad": 0.42, "h": 40}]
 const BOSSES := [
 	{"n": "Halvard, the Drowned Jarl", "hp": 37.5, "dm": 1.30, "sp": 1.85, "r": 2.4, "rad": 1.0, "h": 126, "gore": "b", "el": 6, "say": "The tide took my hall. It will take you too."},
 	{"n": "Grimulda, Mother of Broods", "hp": 50.0, "dm": 1.77, "sp": 2.3, "r": 2.6, "rad": 1.3, "h": 60, "gore": "v", "el": 6, "say": "The eggs above you stir."},
 	{"n": "Thrymgar, Who Holds the Winter", "hp": 60.0, "dm": 2.14, "sp": 1.7, "r": 2.8, "rad": 1.1, "h": 118, "gore": "b", "el": 3, "say": "Small. Warm. Not for long."},
 	{"n": "Hel's Regent", "hp": 75.0, "dm": 2.14, "sp": 1.7, "r": 7.0, "rad": 0.9, "h": 104, "gore": "o", "el": 5, "say": "You are early. The dead do not mind."},
 	{"n": "Surtr's Last Son", "hp": 77.5, "dm": 2.05, "sp": 2.0, "r": 3.1, "rad": 1.35, "h": 154, "gore": "b", "el": 2, "say": "Everything you love is kindling."}]
+const RAT := 8
+## hidden places. name, stone, floor, light, tint, who lives there, the mouth of it
+const HOLLOW := [["Wolf Den", 1, 7, [0.20, 0.19, 0.15], "e0d8c0", [2, 2, 2], "cavern"], ["Spider Hole", 1, 7, [0.15, 0.21, 0.10], "d8e8b8", [5, 5], "cavern"], ["Forgotten Barrow", 0, 6, [0.15, 0.20, 0.22], "c8d8e0", [0, 1, 0], "barrow"], ["Bone Cellar", 0, 6, [0.24, 0.18, 0.12], "ecd8b8", [1, 0, 3], "barrow"], ["Nisse Warren", 1, 7, [0.26, 0.17, 0.09], "f0d0a0", [7, 7, 7], "cavern"], ["Shaman's Pit", 1, 7, [0.26, 0.10, 0.09], "f0c0b0", [3, 0, 7], "cavern"], ["Troll Cellar", 1, 7, [0.16, 0.20, 0.13], "d0e0c0", [4, 7, 4], "cavern"], ["Wight Crypt", 0, 6, [0.13, 0.17, 0.27], "c0d0f0", [6, 6, 1], "barrow"], ["Drowned Chapel", 0, 6, [0.10, 0.23, 0.21], "b8e8dc", [6, 0, 5], "barrow"], ["Ratatosk's Larder", 1, 7, [0.28, 0.22, 0.11], "ffe0b0", [7, 2], "cavern"]]
 const FIRE := {0: "Burnt Oathman", 3: "Kindler", 4: "Slag Brute", 7: "Cinder Imp"} # what the old names have become in the south
 const BSET := [["The tide rises", "One gap in every wave"], ["The brood closes in", "One lane stays open"], ["Winter breathes", "Run with it"], ["Every stone a grave", "Then the other stones"], ["The floor burns", "Stand in the gold"]]
 const ELITE := {"swift": ["Fleetfoot", 4], "ember": ["Emberblood", 2], "ward": ["Runewarded", 7], "leech": ["Bloodfed", 1], "storm": ["Stormtouched", 4], "frost": ["Rimebound", 3], "plague": ["Pestilent", 6], "brute": ["Oxen-strong", 0]}

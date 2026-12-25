@@ -228,14 +228,38 @@ func mkpack(p: Vector2, el: bool) -> Dictionary:
 	el = el and lv >= 4
 	return {"x": p.x, "y": p.y, "l": lv, "mobs": l, "elite": el, "zone": zone_at(p), "seed": R.randi(), "t": 0.0}
 var deep := 0; var mods: Array = []
+var holes: Array = []; var theme := -1; var hlv := 1
+func hollows(sd: int, done_: Dictionary) -> void: # small dark places nobody told you about. somewhere else every time you come
+	var g := RandomNumberGenerator.new(); g.seed = sd; var keep: Array = []; for i in D.HOLLOW.size(): keep.append(i)
+	for i in range(keep.size() - 1, 0, -1): var j := g.randi() % (i + 1); var x = keep[i]; keep[i] = keep[j]; keep[j] = x
+	if g.randf() < 0.65: keep.erase(9) # he is not always at home
+	for n in mini(9, keep.size()):
+		var q := Vector2.ZERO; var ok := false
+		for k in 260:
+			q = Vector2(floorf(g.randf_range(12, W - 12)), floorf(g.randf_range(12, H - 12))) + Vector2(0.5, 0.5)
+			if q.distance_to(hub) < 19.0 or q.distance_to(door_at) < 9.0 or door2_at != Vector2.ZERO and q.distance_to(door2_at) < 9.0 or dpath(q) < 2.4 or holes.any(func(h): return (h as Vector2).distance_to(q) < 13.0): continue
+			var free := true
+			for y in range(-2, 4): for x in range(-2, 4): if at(int(q.x) + x, int(q.y) + y): free = false
+			if free: ok = true; break
+		if not ok: holes.append(Vector2(-90, -90)); continue
+		for i in props.size(): if absf(props[i][0] - q.x) < 3.6 and absf(props[i][1] - q.y) < 3.6: props[i][0] = -90.0; props[i][1] = -90.0
+		for y in range(-4, 5): for x in range(-4, 5): # and what stood there no longer stops you
+			var ck := (int(q.y) + y) * W + int(q.x) + x
+			if cir.has(ck): cir[ck] = cir[ck].filter(func(c): return absf(c.x - q.x) >= 3.6 or absf(c.y - q.y) >= 3.6)
+		var h: Array = D.HOLLOW[keep[n]]; holes.append(q); prop(q.x, q.y, h[6], 0); block(q.x - 1, q.y - 1, 1, 1)
+		if not done_.has(n + 3): objs.append({"k": "door", "x": q.x + 1.4, "y": q.y + 1.4, "n": "", "to": n + 3, "hn": h[0], "th": keep[n], "lv": lv_at(q) + 1})
+	chunk.clear(); done()
 func dungeon(i: int, which: int, seed_: int, t := 0, dp := 0, ds := 0) -> Level:
-	kind = "dun"; area = i; def = D.AREAS[i]["dun" if which == 1 else "dun2"]; tier = t; W = 112; H = 112
+	kind = "dun"; area = i; tier = t; W = 112; H = 112
+	if theme >= 0:
+		var h: Array = D.HOLLOW[theme]; W = 66; H = 66; def = {"n": h[0], "lv": hlv, "st": h[1], "fl": h[2], "amb": h[3], "tint": h[4], "mobs": h[5], "ent": h[6], "boss": 1 if h[1] == 1 else 3, "seed": seed_}
+	else: def = D.AREAS[i]["dun" if which == 1 else "dun2"]
 	if dp > 0: # Helgrind borrows a hall, a guest list and a host
 		var rg := RandomNumberGenerator.new(); rg.seed = seed_ + 11; var all: Array = [D.AREAS[0].dun, D.AREAS[1].dun, D.AREAS[1].dun2, D.AREAS[2].dun, D.AREAS[3].dun]; def = (all[rg.randi() % 5] as Dictionary).duplicate(true)
 		deep = dp; mods = D.deep_mods(dp, ds); def.n = "Helgrind, depth %d" % dp; def.boss = rg.randi() % 5; def.mobs = []; while def.mobs.size() < 4: def.mobs.append(rg.randi() % 8)
 		if not def.mobs.any(func(q): return q in [0, 2, 5, 6, 7]): def.mobs[0] = 0
-	setup(seed_); lvl = def.lv + t * 38 if dp == 0 else 9 + dp
-	solid.fill(1); var p := Vector2(16, 94); var cave: bool = def.st >= 1; var horiz := true; rooms = [Rect2i(11, 89, 11, 11)]; var n := 0
+	setup(seed_); lvl = (def.lv if theme >= 0 else def.lv + t * 38) if dp == 0 else 9 + dp
+	solid.fill(1); var p := Vector2(16, H - 18); var cave: bool = def.st >= 1; var horiz := true; rooms = [Rect2i(11, H - 23, 11, 11)]; var n := 0
 	while n < 40:
 		n += 1; var last: Rect2i = rooms[-1]; var c := Vector2(last.get_center()); var step := R.randi_range(17, 21); var q := c + (Vector2(step, R.randi_range(-3, 3)) if horiz else Vector2(R.randi_range(-3, 3), -step)); horiz = not horiz if R.randf() < 0.75 else horiz
 		if q.x > W - 14 or q.y < 14:
@@ -302,6 +326,10 @@ func dungeon(i: int, which: int, seed_: int, t := 0, dp := 0, ds := 0) -> Level:
 		if k >= main: objs.append({"k": "chest", "x": c.x, "y": c.y, "n": "chest", "good": 1}); packs.append(mkpack(c + Vector2(1, 1), true))
 		elif k > 0 and not boss: packs.append(mkpack(c, k % 3 == 2)); if r.size.x * r.size.y > 110: packs.append(mkpack(c + Vector2(2, -2), false))
 	objs.append({"k": "exit", "x": start.x - 3.0, "y": start.y + 1.0, "n": "gate"})
+	if theme >= 0: # no lord here, only whoever got in first, and what he is sitting on
+		var kp := mkpack(boss_at, true); while kp.mobs.size() < 6: kp.mobs.append(kp.mobs[0])
+		kp["keeper"] = 1; kp.l = lvl + 1; packs.append(kp)
+		for v in [Vector2(-3.0, -3.0), Vector2(3.0, -3.4)]: if clear(boss_at + v, 0.4): objs.append({"k": "chest", "x": boss_at.x + v.x, "y": boss_at.y + v.y, "n": "chest", "good": 1})
 	return done()
 func hall(a: Vector2, b: Vector2, w := 2) -> void:
 	var c := Vector2(b.x, a.y) if R.randf() < 0.5 else Vector2(a.x, b.y)

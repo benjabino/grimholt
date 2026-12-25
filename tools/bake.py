@@ -56,6 +56,13 @@ elif P=='mob4': # what lives in the fire was born there
         for d in range(8):
             for an,c in(('idle',6),('walk',10),('atk',10),('die',8)):
                 for k in range(c):A.add(f'F{i}_{an[0]}{d}_{k}',fr(f,AN8[d],an,k/c,W),W//2,int(W*.76))
+elif P=='mob5':
+    from gore import rata
+    A=At(2048,P)
+    W=112
+    for d in range(8):
+        for an,c in(('idle',6),('walk',10),('atk',10),('die',8)):
+            for k in range(c):A.add(f'M8_{an[0]}{d}_{k}',fr(rata,AN8[d],an,k/c,W),W//2,int(W*.76))
 elif P[:3]=='mob':
     A=At(2048,P)
     Vv=int(P[3])>1

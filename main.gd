@@ -6,7 +6,7 @@ func _ready() -> void:
 	P.boot(); w = World.new(); add_child(w); snd = Snd.new(); add_child(snd); w.snd = snd; shard = Shard.new(); shard.w = w; w.shard = shard; add_child(shard); shard.url = arg.get("server", FileAccess.get_file_as_string("res://server.txt").strip_edges() if FileAccess.file_exists("res://server.txt") else "")
 	shard.joined.connect(func(): w.moved_in(); placed()); shard.lost.connect(placed); shard.asked.connect(asked)
 	view = TextureRect.new(); view.texture = w.vp.get_texture(); view.stretch_mode = TextureRect.STRETCH_SCALE; view.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; view.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; view.mouse_filter = Control.MOUSE_FILTER_IGNORE; w.vm = ShaderMaterial.new(); w.vm.shader = load("res://shaders/view.gdshader"); view.material = w.vm; add_child(view)
-	ui = UI.new(); ui.w = w; ui.m = self; add_child(ui); gc = GC.new(); add_child(gc); get_viewport().size_changed.connect(fit); fit(); w.leveled.connect(P.save)
+	ui = UI.new(); ui.w = w; ui.m = self; add_child(ui); gc = GC.new(); add_child(gc); get_viewport().size_changed.connect(fit); fit(); w.leveled.connect(P.save); w.hollow_won.connect(func(): hdone[int(w.L.get_meta("which", 0))] = 1)
 	if snd: snd.music("hub")
 	gc.check(); seat(); if arg.has("test"): add_child(load("res://test/bot.gd").new())
 func asked(d: Dictionary) -> void:
@@ -40,27 +40,35 @@ func to_title() -> void: party_leave(); shard.leave(); ui.scr = "title"; ui.conf
 func can_lead() -> bool:
 	if net and not net.is_host(): w.feed.emit("Only the party leader can choose the road", UI.RED); return false
 	return true
-func go_area(i: int, from_dun := false) -> void: if can_lead(): load_zone({"k": "z", "kind": "over", "area": i, "tier": int(w.H.tier), "back": from_dun, "which": w.L.get_meta("which", 1) if from_dun and w.L else 1})
+var hs := 0; var hdone := {}
+func go_area(i: int, from_dun := false) -> void: # come back out where you went in; arrive anew and the ground has changed
+	if not can_lead(): return
+	if not from_dun or hs == 0: hs = randi() % 999983 + 1; hdone = {}
+	load_zone({"hs": hs, "hd": hdone.keys(), "k": "z", "kind": "over", "area": i, "tier": int(w.H.tier), "back": from_dun, "which": w.L.get_meta("which", 1) if from_dun and w.L else 1})
 func go_dungeon(which: int) -> void:
 	if not can_lead(): return
 	var a: int = w.L.area
+	if which >= 3: # one of the places nobody told you about
+		for o in w.L.objs: if o.k == "door" and int(o.to) == which: load_zone({"k": "z", "kind": "dun", "area": a, "which": which, "seed": randi() % 1000000, "tier": int(w.H.tier), "th": o.th, "hl": o.lv}); return
+		return
 	if which == 1 and a == int(w.H.area) and ui.done_n(a) < D.NEEDT: w.feed.emit("Sealed. %s wants five tasks done first." % D.AREAS[a].who, UI.RED); w.banner.emit("The door will not move", "Finish five tasks for %s" % D.AREAS[a].who, UI.RED); return
 	load_zone({"k": "z", "kind": "dun", "area": a, "which": which, "seed": randi() % 1000000, "tier": int(w.H.tier)})
 func go_deep(d: int) -> void: # down, and down again
 	if not can_lead(): return
 	load_zone({"k": "z", "kind": "dun", "area": int(w.H.area), "which": 1, "seed": randi() % 1000000, "tier": 0, "deep": d, "ds": int(w.H.get("dseed", 1))})
 	w.banner.emit("Helgrind, depth %d" % d, "Level %d" % (9 + d) if w.L.mods.is_empty() else ", ".join(w.L.mods.map(func(q): return D.DEEP[q][0])), Color("b890e8"))
-func port_home(f: Dictionary) -> void: f["z"] = zone.duplicate(true); load_zone({"k": "z", "kind": "over", "area": w.L.area, "tier": int(w.H.tier), "back": false, "which": 1}); w.home_from = f
+func port_home(f: Dictionary) -> void: f["z"] = zone.duplicate(true); load_zone({"k": "z", "kind": "over", "area": w.L.area, "tier": int(w.H.tier), "back": false, "which": 1, "hs": hs, "hd": hdone.keys()}); w.home_from = f
 func port_back(f: Dictionary) -> void: load_zone(f.z, f.lv, f.p)
 func load_zone(z: Dictionary, was: Level = null, at := Vector2.INF) -> void:
 	var l := was if was else Level.new(); var p := at; w.home_from = {}
 	if was: pass
 	elif z.kind == "over":
-		l.overworld(clampi(int(z.area), 0, 3), int(z.tier))
+		l.overworld(clampi(int(z.area), 0, 3), int(z.tier)); var dn := {}; for q in z.get("hd", []): dn[int(q)] = 1
+		if int(z.get("hs", 0)) > 0: l.hollows(int(z.hs), dn)
 		if z.get("back", false):
-			var o: Vector2 = l.door_at if int(z.get("which", 1)) == 1 else l.door2_at
+			var o: Vector2 = l.door_at if int(z.get("which", 1)) == 1 else l.door2_at if int(z.which) == 2 else l.holes[clampi(int(z.which) - 3, 0, l.holes.size() - 1)] if l.holes.size() else l.door_at
 			p = near_open(l, o + Vector2(3.0, 3.0))
-	else: l.dungeon(clampi(int(z.area), 0, 3), int(z.which), int(z.seed), int(z.tier), int(z.get("deep", 0)), int(z.get("ds", 0))); l.set_meta("which", int(z.which))
+	else: l.theme = clampi(int(z.get("th", -1)), -1, D.HOLLOW.size() - 1); l.hlv = clampi(int(z.get("hl", 1)), 1, 200); l.dungeon(clampi(int(z.area), 0, 3), int(z.which), int(z.seed), int(z.tier), int(z.get("deep", 0)), int(z.get("ds", 0))); l.set_meta("which", int(z.which))
 	if net: for k in net.mates: net.mates[k].net = Vector2(-50, -50); net.mates[k].p = Vector2(-50, -50)
 	zone = z; shard.leave(); w.enter(l, p); P.save()
 	if z.kind == "over" and shard.has(): shard.go(int(z.area), int(z.tier), int(z.get("room", -1)))
