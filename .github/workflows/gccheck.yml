@@ -1,0 +1,31 @@
+name: Is Game Center on
+# only looks. it changes nothing and sends nothing
+on: workflow_dispatch
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    steps:
+      - run: pip install --quiet pyjwt cryptography requests
+      - env:
+          KID: ${{ secrets.ASC_KEY_ID }}
+          ISS: ${{ secrets.ASC_ISSUER_ID }}
+          P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          cat > look.py <<'P'
+          import os,time,jwt,requests
+          t=jwt.encode({'iss':os.environ['ISS'],'iat':int(time.time()),'exp':int(time.time())+600,'aud':'appstoreconnect-v1'},os.environ['P8'],algorithm='ES256',headers={'kid':os.environ['KID']})
+          def g(p):
+              r=requests.get('https://api.appstoreconnect.apple.com/v1/'+p,headers={'Authorization':'Bearer '+t},timeout=30)
+              return r.status_code,(r.json() if r.text else {})
+          c,a=g('apps?limit=50&fields[apps]=name,bundleId')
+          print('apps',c,[(x['attributes']['name'],x['attributes']['bundleId']) for x in a.get('data',[])])
+          for x in a.get('data',[]):
+              if 'grimholt' not in (x['attributes']['name']+x['attributes']['bundleId']).lower(): continue
+              c,d=g(f"apps/{x['id']}/gameCenterDetail");print('GAME CENTER DETAIL',c,'exists' if d.get('data') else d.get('errors',[{}])[0].get('title') if d.get('errors') else 'none')
+              if d.get('data'):
+                  c,e=g(f"gameCenterDetails/{d['data']['id']}/gameCenterAppVersions");print('GAME CENTER APP VERSIONS',c,[q['attributes'] for q in e.get('data',[])])
+              c,v=g(f"apps/{x['id']}/appStoreVersions?limit=5")
+              for q in v.get('data',[]):
+                  c2,e=g(f"appStoreVersions/{q['id']}/gameCenterAppVersion");print('VERSION',q['attributes']['versionString'],q['attributes']['appStoreState'],'GAME CENTER',c2,(e.get('data') or {}).get('attributes') if e.get('data') else e.get('errors',[{}])[0].get('title') if e.get('errors') else 'none')
+          P
+          python look.py
