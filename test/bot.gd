@@ -662,18 +662,18 @@ func lands() -> void: # and every country
 		var ob := []; for o in l.objs: if not nigh(seen, Vector2(o.x, o.y)): ob.append(o.k)
 		print("REACH land %d  walkable %d  door %s  bounty %s  packs cut %d of %d  things cut %s" % [a, seen.size(), str(nigh(seen, l.door_at)), str(nigh(seen, l.bounty)), cut, l.packs.size(), str(ob)])
 func reach_() -> void: # can every hall ever built be walked to its end?
-	lands(); set_process(false); var bad := 0; var tot := 0; var kinds := [[0, 1, 0], [1, 1, 0], [1, 2, 0], [2, 1, 0], [3, 1, 0]]; for i in 8: kinds.append([0, 1, 1 + i * 4])
+	var slow := 0; lands(); set_process(false); var bad := 0; var tot := 0; var kinds := [[0, 1, 0], [1, 1, 0], [3, 2, 0], [2, 1, 0], [3, 1, 0]]; for i in 8: kinds.append([0, 1, 1 + i * 4])
 	for k in kinds:
 		var b := 0; var why := {}
 		for s in int(m.arg.get("n", "60")):
-			var l := Level.new(); l.dungeon(k[0], k[1], s * 7717 + 13, 0, k[2], s); tot += 1; var st: Vector2 = l.start; var seen := {}; var q: Array = [Vector2i((st * 2.0).round())]; seen[q[0]] = 1; var h := 0; var want: Vector2 = l.boss_at; var ok := false
+			var us := Time.get_ticks_usec(); var l := Level.dig(k[0], k[1], s * 7717 + 13, 0, k[2], s); slow = maxi(slow, Time.get_ticks_usec() - us); tot += 1; var st: Vector2 = l.start; var seen := {}; var q: Array = [Vector2i((st * 2.0).round())]; seen[q[0]] = 1; var h := 0; var want: Vector2 = l.boss_at; var ok := false
 			while h < q.size():
 				var c: Vector2i = q[h]; h += 1; if (Vector2(c) * 0.5).distance_to(want) < 1.2: ok = true
 				for o in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]: var z: Vector2i = c + o; if not seen.has(z) and l.clear(Vector2(z) * 0.5, 0.28): seen[z] = 1; q.append(z)
 			var cut := 0; for pk in l.packs: var pq := Vector2i((Vector2(pk.x, pk.y) * 2.0).round()); var f := false; for j in range(-2, 3): for i in range(-2, 3): if seen.has(pq + Vector2i(i, j)): f = true; if not f: cut += 1
 			if not ok or cut > 0: b += 1; why["boss" if not ok else "pack"] = int(why.get("boss" if not ok else "pack", 0)) + 1; if b < 3: print("   REACH bad seed %d kind %s  start clear %s boss clear %s seen %d def %s boss %d" % [s, str(k), str(l.clear(l.start, 0.28)), str(l.clear(l.boss_at, 0.28)), seen.size(), l.def.n, int(l.def.boss)])
 		bad += b; print("REACH kind %s  bad %d %s" % [str(k), b, str(why)])
-	print("REACH total %d bad %d" % [tot, bad]); get_tree().quit()
+	print("REACH total %d bad %d  slowest %d ms" % [tot, bad, slow / 1000]); get_tree().quit()
 
 func duns() -> void: # the same barrow again and again, played to the end
 	set_process(false); var cls: String = m.arg.get("cls", "archer"); P.create(cls, "Bot"); m.start_game(); w.set_process(false); w.auto_on = true; w.robot = true; step = 1; var bad := 0

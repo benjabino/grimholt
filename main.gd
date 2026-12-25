@@ -78,7 +78,7 @@ func load_zone(z: Dictionary, was: Level = null, at := Vector2.INF) -> void:
 		if z.get("back", false):
 			var o: Vector2 = l.door_at if int(z.get("which", 1)) == 1 else l.door2_at if int(z.which) == 2 else l.holes[clampi(int(z.which) - 3, 0, l.holes.size() - 1)] if l.holes.size() else l.door_at
 			p = near_open(l, o + Vector2(3.0, 3.0))
-	else: l.theme = clampi(int(z.get("th", -1)), -1, D.HOLLOW.size() - 1); l.hlv = clampi(int(z.get("hl", 1)), 1, 200); l.dungeon(clampi(int(z.area), 0, 3), int(z.which), int(z.seed), int(z.tier), int(z.get("deep", 0)), int(z.get("ds", 0))); l.set_meta("which", int(z.which))
+	else: l = Level.dig(clampi(int(z.area), 0, 3), int(z.which), int(z.seed), int(z.tier), int(z.get("deep", 0)), int(z.get("ds", 0)), clampi(int(z.get("th", -1)), -1, D.HOLLOW.size() - 1), clampi(int(z.get("hl", 1)), 1, 200)); l.set_meta("which", int(z.which))
 	if net: for k in net.mates: net.mates[k].net = Vector2(-50, -50); net.mates[k].p = Vector2(-50, -50)
 	zone = z; shard.leave(); w.enter(l, p); P.save()
 	if z.kind == "over" and shard.has(): shard.go(int(z.area), int(z.tier), int(z.get("room", -1)))

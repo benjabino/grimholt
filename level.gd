@@ -301,13 +301,32 @@ func hollows(sd: int, done_: Dictionary) -> void: # small dark places nobody tol
 			var kp := mkpack(q + Vector2(1.8, 1.8), true); while kp.mobs.size() < 11: kp.mobs.append(kp.mobs[g.randi() % kp.mobs.size()])
 			kp["siege"] = 1; packs.append(kp)
 	chunk.clear(); done()
+static func dig(i: int, which: int, seed_: int, t := 0, dp := 0, ds := 0, th := -1, hl := 1) -> Level: # a dungeon you can walk to the end of. once in a thousand times the first try has no way through
+	var l: Level = null
+	for k in 6:
+		l = Level.new(); l.theme = th; l.hlv = hl; l.dungeon(i, which, seed_ + k * 90001, t, dp, ds)
+		if l.whole(): break
+	return l
+func whole() -> bool: # from the door to the last hall, on foot, past everything that stands in the way
+	var a := Vector2i((start * 2.0).round()); var q: Array[Vector2i] = [a]; var seen := {a: 1}; var h := 0; var end := boss_at; var far := {}
+	while h < q.size():
+		var c := q[h]; h += 1; if (Vector2(c) * 0.5).distance_squared_to(end) < 1.44: far["b"] = 1
+		for o in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var z: Vector2i = c + o
+			if not seen.has(z) and clear(Vector2(z) * 0.5, 0.28): seen[z] = 1; q.append(z)
+	if not far.has("b"): return false
+	for pk in packs: # and nobody walled in alive
+		var p := Vector2i((Vector2(pk.x, pk.y) * 2.0).round()); var ok := false
+		for y in range(-2, 3): for x in range(-2, 3): if seen.has(p + Vector2i(x, y)): ok = true
+		if not ok: return false
+	return true
 static func HALLS() -> Array: return [D.AREAS[0].dun, D.AREAS[3].dun2, D.AREAS[1].dun, D.AREAS[2].dun, D.AREAS[3].dun]
 static func under(dp: int) -> String: return "%s, depth %d" % [HALLS()[(dp - 1) % 5].n, dp]
 func dungeon(i: int, which: int, seed_: int, t := 0, dp := 0, ds := 0) -> Level:
 	kind = "dun"; area = i; tier = t; W = 112 if dp == 0 else 144; H = W # it goes on for longer, under the world
 	if theme >= 0:
 		var h: Array = D.HOLLOW[theme]; W = 66; H = 66; def = {"n": h[0], "lv": hlv, "st": h[1], "fl": h[2], "amb": h[3], "tint": h[4], "mobs": h[5], "ent": h[6], "boss": 1 if h[1] == 1 else 3, "seed": seed_}
-	else: def = D.AREAS[i]["dun" if which == 1 else "dun2"]
+	else: def = D.AREAS[i].dun if which == 1 else D.AREAS[i].get("dun2", D.AREAS[i].dun)
 	if dp > 0: # Helgrind borrows a hall, a guest list and a host
 		var rg := RandomNumberGenerator.new(); rg.seed = seed_ + 11; def = (HALLS()[(dp - 1) % 5] as Dictionary).duplicate(true) # the same five halls, in the same order, and nothing in them is the same
 		deep = dp; mods = D.deep_mods(dp, ds); def.n = under(dp); if dp > 5: def.mobs.append(rg.randi() % 8)
