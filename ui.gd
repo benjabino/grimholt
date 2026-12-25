@@ -20,7 +20,7 @@ func say_big(a: String, b: String, c: Color) -> void:
 	if D.BOSSES.any(func(q): return q.n == a): bans.append([b, "", Color("d8c8a8"), 0.0]) # their name is already on the bar
 	else: bans.append([a, b, c, 0.0])
 	if bans.size() > 3: bans.pop_front()
-const FULL := ["bag", "tree", "tasks", "shop", "gamble", "stash", "map", "party", "menu", "filter", "create", "trade", "carve", "work"]
+const FULL := ["bag", "tree", "tasks", "shop", "gamble", "stash", "map", "party", "menu", "filter", "create", "trade", "carve", "work", "find", "market"]
 var px0 := Vector2(1912, 880); var z0 := 2.0
 func sheet_() -> void: # a page gets the whole height it was laid out for, whatever the phone
 	var k: float = minf(z0, px0.y / 440.0) if FULL.has(scr) else z0; if k != u: u = k; V = px0 / k
@@ -30,7 +30,7 @@ func open(s: String) -> void:
 	if le: le.queue_free(); le = null; if DisplayServer.has_feature(DisplayServer.FEATURE_VIRTUAL_KEYBOARD): DisplayServer.virtual_keyboard_hide()
 	if s in ["bag", "stash", "shop", "gamble"]: P.settle_all()
 	grids.clear(); dr = {}; veil = Rect2(); wear = Rect2(); note_t = 0.0; scr = s; sel = null; sel_from = ""; scroll = 0; confirm = ""; opened = 0.0; page = 0; won = null; w.paused = s != ""; stick_id = -1; w.stick = Vector2.ZERO; w.sfx("page" if s != "" else "close", -8)
-	if s == "" and trade.size() and trade.st == "on": trade_end("The trade is off")
+	if s != "trade" and trade.size() and trade.st == "on": tsend(trade.id, {"k": "tr", "s": "no"}); trade_end("The trade is off")
 	if s == "shop": restock(false)
 	if s == "": P.save()
 func today() -> int: return int((Time.get_unix_time_from_system() + Time.get_time_zone_from_system().bias * 60) / 86400.0)
@@ -182,6 +182,8 @@ func _process(dt: float) -> void:
 	t += dt; opened += dt; won_t += dt; fade = maxf(0.0, fade - dt * 1.6); hurtv = maxf(0.0, hurtv - dt * 2.0); sc_v = lerpf(sc_v, 0.0, 1.0 - exp(-dt * 8.0)); if drag != 0.0: sc_v = drag; 
 	scroll += drag if drag != 0.0 else sc_v; drag = 0.0
 	for c in said: c[2] += dt
+	if trade.size() and trade.st != "on":
+		trade.t += dt; if trade.t > 25.0: tsend(trade.id, {"k": "tr", "s": "no"}); trade_end("No answer from %s" % trade.n)
 	for a in [bans, feeds]: for i in range(a.size() - 1, -1, -1): a[i][-1] += dt; if a[i][-1] > (3.0 if a == bans else 4.0): a.remove_at(i)
 	for k in pulse: pulse[k] = maxf(0.0, pulse[k] - dt)
 	if scr == "" and w.L:
@@ -257,12 +259,23 @@ func world_text() -> void:
 			if not o.land or o.it.is_empty() or o.get("want", false): continue
 			var td: float = (World.iso(o.p) - w.camf - Vector2(0, 8)).distance_to(taps[q]); if td < hd: hd = td; hit = o
 		if hit != null: taps.remove_at(q); hit["want"] = true; w.sfx("tick", -6)
+	var lab: Array = [] # where a place has its name written: no number flies through it
+	if w.streak >= 5: lab.append(Rect2(V.x - 300 - safe, 48, 184, 86))
+	for o in w.L.objs:
+		if o.has("gone"): continue
+		var nm: String = {"elder": w.L.def.get("who", ""), "smith": "Merchant", "gamb": "Gambler", "stash": "Stash", "flag": "Party", "gate": "Waygate", "exit": "Way Out", "deeper": "Way Down", "back": "Portal", "ev": D.HAPPEN[int(o.get("e", 0))][0]}.get(o.k, ""); if nm == "" and o.k == "door": nm = o.hn if o.has("hn") else w.L.def["dun" if o.to == 1 else "dun2"].n
+		if nm == "": continue
+		var s: Vector2 = World.iso(Vector2(o.x, o.y)) - w.camf - Vector2(0, {"flag": 92, "stash": 36, "gate": 44, "exit": 44, "deeper": 44, "door": 78, "back": 96}.get(o.k, 64)); if s.x > -40 and s.x < V.x + 40 and s.y > 0 and Vector2(o.x, o.y).distance_to(w.me.p) < 9 and not (s.x > V.x - 214 and s.y < 158) and not (s.x < 190 and s.y < 90) and not (foe_shown and s.y < 74 and absf(s.x - V.x / 2) < 200):
+			var hw := fs.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, int(12.5 * u)).x / u / 2 + 8.0; var lr := Rect2(s.x - hw, s.y - 15, hw * 2, 22)
+			if not lab.any(func(z): return (z as Rect2).intersects(lr)): lab.append(lr); plate(s, nm, 12.5); tx(s, nm, 12.5, GOLD, 1, fs)
+		if o.k == "elder" and w.L.area == w.qarea() and w.quest().size() and w.quest()[0] == "talk": tx(s - Vector2(0, 15 + sin(t * 4) * 2), "!", 24, Color("ffd040"), 1, ft)
 	for x in w.texts:
 		var xp_: Vector2 = x.p - w.camf + Vector2(x.vx * x.t, 0); var up_ := -34.0 * (1.0 - pow(1.0 - minf(x.t * 1.5, 1.0), 2.0)); var top_ := 14.0
 		if xp_.x > V.x - 180 - safe: top_ = 156.0
 		elif w.streak >= 5 and xp_.x > V.x - 268 - safe: top_ = 134.0
 		elif xp_.x > V.x - 250 - safe: top_ = 60.0
 		elif (foe_shown or w.happ.size()) and absf(xp_.x - V.x / 2) < 176.0: top_ = 92.0 if foe_shown and w.happ.size() else 60.0
+		if lab.any(func(z): return (z as Rect2).has_point(xp_ + Vector2(0, up_))): continue
 		if xp_.y < top_ or xp_.y > V.y - 92 and absf(xp_.x - mid()) < 176.0: continue # numbers stay out of the frames
 		xp_.y = maxf(xp_.y + up_, top_)
 		var k: float = x.t; var z := 12.5; var c: Color = x.c
@@ -273,12 +286,6 @@ func world_text() -> void:
 		var o: Dictionary = w.others[id]; var s: Vector2 = World.iso(o.p) - w.camf - Vector2(0, 66); if s.x < -60 or s.y < -20 or s.x > V.x + 60 or s.y > V.y + 60: continue
 		tx(s, o.n, 11, Color("8fd0ff") if w.friend(id) else Color("d8ccb4"), 1, fs); tx(s + Vector2(0, 9), "Level %d" % int(o.l), 8.5, DIM, 1)
 		if o.et > 0.0: var ww := fb.get_string_size(EMO[o.e], HORIZONTAL_ALIGNMENT_LEFT, -1, int(11 * u)).x / u; nine("btn", Rect2(s.x - ww / 2 - 10, s.y - 34, ww + 20, 20), 9); tx(s - Vector2(0, 20), EMO[o.e], 11, INK, 1)
-	for o in w.L.objs:
-		if o.has("gone"): continue
-		var nm: String = {"elder": w.L.def.get("who", ""), "smith": "Merchant", "gamb": "Gambler", "stash": "Stash", "flag": "Party", "gate": "Waygate", "exit": "Way Out", "deeper": "Way Down", "back": "Portal", "ev": D.HAPPEN[int(o.get("e", 0))][0]}.get(o.k, ""); if nm == "" and o.k == "door": nm = o.hn if o.has("hn") else w.L.def["dun" if o.to == 1 else "dun2"].n
-		if nm == "": continue
-		var s: Vector2 = World.iso(Vector2(o.x, o.y)) - w.camf - Vector2(0, {"flag": 92, "stash": 36, "gate": 44, "exit": 44, "deeper": 44, "door": 78, "back": 96}.get(o.k, 64)); if s.x > -40 and s.x < V.x + 40 and s.y > 0 and Vector2(o.x, o.y).distance_to(w.me.p) < 9 and not (s.x > V.x - 214 and s.y < 158) and not (s.x < 190 and s.y < 90): plate(s, nm, 12.5); tx(s, nm, 12.5, GOLD, 1, fs)
-		if o.k == "elder" and w.L.area == w.qarea() and w.quest().size() and w.quest()[0] == "talk": tx(s - Vector2(0, 15 + sin(t * 4) * 2), "!", 24, Color("ffd040"), 1, ft)
 func slate(r: Rect2, c: Color, a := 1.0) -> void: # one flat dark piece and a thin edge of colour. nothing shows through it
 	box(r, Color(0.047, 0.043, 0.040, a)); box(Rect2(r.position, Vector2(2.5, r.size.y)), Color(c.r, c.g, c.b, a))
 func plate(s: Vector2, nm: String, z: float) -> void: # a little dark behind a name, so it reads on snow and on fire
@@ -331,7 +338,7 @@ func hud() -> void:
 		else:
 			var f := cd / full; draw_arc(c * u, 26.0 * u, 0, TAU, 48, Color(0, 0, 0, 0.45 * ha), 2.0 * u); draw_arc(c * u, 26.0 * u, -PI / 2, -PI / 2 + TAU * (1.0 - f), 48, Color(col.r, col.g, col.b, ha), 2.2 * u); tx(c + Vector2(0, 7), str(int(ceilf(cd))) if cd >= 1.0 else "%.1f" % maxf(cd, 0.1), 19, Color(1, 1, 1, ha), 1, fb)
 		if rdy.get(s, 0.0) > 0.0: rdy[s] -= dt; var z: float = 1.0 - rdy[s] / 0.45; draw_arc(c * u, (26.0 + 10.0 * z) * u, 0, TAU, 48, Color(col.r, col.g, col.b, 1.0 - z), 2.0 * u)
-		if i == 0 and int(H.get("cast", 0)) < 2 and on: tx(c + Vector2(0, -34 - absf(sin(t * 4.0)) * 3.0), "Tap", 14, Color("ffe8b0"), 1, fs)
+		if i == 0 and int(H.get("cast", 0)) < 2 and on: tx(c + (Vector2(0, -34 - absf(sin(t * 4.0)) * 3.0) if H.bar.size() < 3 else Vector2(-46 - absf(sin(t * 4.0)) * 3.0, 5)), "Tap", 14, Color("ffe8b0"), 1, fs)
 		if down(rr): pressed[s] = 1.0; w.cast(s); if OS.has_feature("mobile"): Input.vibrate_handheld(14)
 	var use_r := Rect2(V.x - 158 - safe, 144, 148, 31) # beside the map, off the field
 	if w.near and w.near.k != "chest":
@@ -812,7 +819,9 @@ func s_shop() -> void:
 	var r := frame_("The merchant"); if close_btn(r): open(""); return
 	var o := r.position + Vector2(26, 62); tx(o + Vector2(0, -8), "For sale", 13, GOLD, 0, fs); grid(Rect2(o.x, o.y, 0, 0), stock, 4, 3, 50, "shop"); if btn(Rect2(o.x, o.y + 160, 198, 36), "New stock,  %s gold" % D.num(30 + 18 * int(w.H.l)), P.d.gold >= 30 + 18 * int(w.H.l)): P.d.gold -= 30 + 18 * int(w.H.l); restock(true); sel = null
 	purse(Vector2(o.x + 8, o.y + 224)); if btn(Rect2(o.x, o.y + 238, 198, 42), "Workshop" if work_open() else "Workshop opens in Hrafnwood", work_open(), "btng", 16.0 if work_open() else 12.5): cline = -1; open("work"); return
-	para(Vector2(o.x, o.y + 296), "New goods every day, and every town has its own.", 11.5, DIM, 196)
+	if Cloud.here():
+		if btn(Rect2(o.x, o.y + 284, 198, 38), "Market", true, "btng", 16.0): open("market"); m.cloud.browse(mk_k, mk_c); return
+	else: para(Vector2(o.x, o.y + 296), "New goods every day, and every town has its own.", 11.5, DIM, 196)
 	var gx := o.x + 218; tx(Vector2(gx, o.y - 8), "Bag", 13, GOLD, 0, fs); var gz := bagcell(gx, r.end.x - 24); var gw := gz * P.GW; var by := o.y + gz * P.GH + 8; inv("bag", w.H.bag, Vector2(gx, o.y), gz); var junk := 0; var worth := 0; for it in w.H.bag: if it.r <= 1: junk += 1; worth += P.price(it)
 	if btn(Rect2(gx, by, gw, minf(42.0, r.end.y - by - 14)), "Sell %d worn and magic,  +%s gold" % [junk, D.num(worth)], junk > 0): for it in w.H.bag.duplicate(): if it.r <= 1: w.H.bag.erase(it)
 	if junk > 0 and w.H.bag.filter(func(i): return i.r <= 1).is_empty(): P.d.gold += worth; sel = null; w.sfx("sell")
@@ -827,6 +836,72 @@ func s_shop() -> void:
 		elif sel_from == "bag":
 			if btn(q, "Sell,  +%s" % D.num(pr)): P.d.gold += pr; w.H.bag.erase(sel); sel = null; w.sfx("sell"); return
 			if work_open() and int(sel.r) > 0 and sel.k != "relic" and btn(Rect2(q.position + Vector2(0, 42), q.size), "Take it to the workshop", true, "btng", 14.0): citem = sel; cline = -1; open("work"); return
+# ------------------------------------------------------------ strangers: a party to join, a market to trade in
+func s_find() -> void:
+	var r := frame_("Find a party"); if close_btn(r): open("party"); return
+	var c: Cloud = m.cloud; var o := r.position + Vector2(30, 52); var wd := r.size.x - 60
+	if btn(Rect2(o.x, o.y, 236, 42), "Mine is open to anyone" if c.open else "Let anyone join mine", c.can_open(), "btng" if c.open else "btn", 14.5): c.open_party(not c.open)
+	if btn(Rect2(r.end.x - 30 - 130, o.y, 130, 42), "Look again", c.state != "Looking...", "btn", 14.5): c.look()
+	if c.state != "": tx(Vector2(o.x + 252, o.y + 26), c.state, 13.5, GOLD, 0, null, wd - 400)
+	elif c.folk.is_empty(): para(Vector2(r.get_center().x, o.y + 130), "Nobody has a party open right now. Open yours, and the next one to look will find you.", 15, DIM, 420, 1.25, 1)
+	else: tx(Vector2(o.x + 252, o.y + 26), "%d open" % c.folk.size(), 13.5, DIM)
+	var y := o.y + 54.0; var per := int((r.end.y - y - 18) / 50.0); var most := maxi(0, (c.folk.size() - 1) / per); page = clampi(page, 0, most)
+	for i in range(page * per, mini(c.folk.size(), (page + 1) * per)):
+		var q: Dictionary = c.folk[i]; var b := Rect2(o.x, y, wd, 46); nine("slot", b, 6); var lv := int(q.get("level", 1))
+		tx(b.position + Vector2(18, 29), P.soft(Net.clean(str(q.get("name", "")))).left(16), 16, INK, 0, fs, 190); tx(b.position + Vector2(220, 29), "Level %d" % lv, 14, Color("90c060") if absi(lv - int(w.H.l)) < 6 else DIM); tx(b.position + Vector2(316, 29), D.AREAS[clampi(int(q.get("area", 0)), 0, 3)].n, 14, DIM); tx(b.position + Vector2(466, 29), "%d of 4 players" % int(q.get("num", 1)), 14, DIM)
+		if btn(Rect2(b.end.x - 116, y + 3, 112, 40), "Join", c.joining <= 0.0, "btng", 15.0): c.join(q); return
+		y += 50
+	if most > 0 and btn(Rect2(r.get_center().x + 60, o.y, 120, 42), "More", true, "btn", 14.5): page = (page + 1) % (most + 1)
+var mk_t := "buy"; var mk_k := ""; var mk_c := true; var mk_u := true; var mk_p := 0; var mk_id := 0
+const KINDS := [["", "Everything"], ["weapon", "Weapons"], ["helm", "Helmets"], ["armor", "Armor"], ["gloves", "Gloves"], ["boots", "Boots"], ["ring", "Rings"], ["amulet", "Amulets"], ["relic", "Relics"]]
+func s_market() -> void:
+	var r := frame_("Market"); if close_btn(r): open("shop"); return
+	var c: Cloud = m.cloud; var o := r.position + Vector2(24, 48); var tb := 0
+	for e in [["buy", "Buy"], ["sell", "Sell"], ["mine", "My sales"]]:
+		if btn(Rect2(o.x + tb * 124, o.y, 120, 38), e[1], true, "btng" if mk_t == e[0] else "btn", 15.0) and mk_t != e[0]:
+			mk_t = e[0]; sel = null; page = 0
+			if mk_t == "mine": c.collect()
+			elif mk_t == "buy": c.browse(mk_k, mk_c)
+		tb += 1
+	purse(Vector2(r.end.x - 200, o.y + 24)); if c.mstate != "": tx(Vector2(o.x + 386, o.y + 24), c.mstate, 13, GOLD, 0, null, 240)
+	var y0 := o.y + 48.0; var cx := r.end.x - 22 - 236.0; var cr := Rect2(cx, y0, 236, r.end.y - y0 - 62); var lw := cx - o.x - 12
+	match mk_t:
+		"buy":
+			var names := KINDS.map(func(z): return z[0]); var ki := names.find(mk_k)
+			if btn(Rect2(o.x, y0, 150, 36), KINDS[ki][1], true, "btn", 14.0): mk_k = KINDS[(ki + 1) % KINDS.size()][0]; page = 0; sel = null; c.browse(mk_k, mk_c)
+			if btn(Rect2(o.x + 154, y0, 130, 36), "Cheapest" if mk_c else "Newest", true, "btn", 14.0): mk_c = not mk_c; page = 0; sel = null; c.browse(mk_k, mk_c)
+			if btn(Rect2(o.x + 288, y0, minf(156, lw - 288), 36), "For my class" if mk_u else "Every class", true, "btng" if mk_u else "btn", 14.0): mk_u = not mk_u; page = 0; sel = null
+			var L_: Array = c.rows.filter(func(z): return not mk_u or P.can(z.it, w.H.cls)); if L_.is_empty() and c.mstate == "": tx(Vector2(o.x + lw / 2, y0 + 130), "Nothing for sale here yet", 15, DIM, 1)
+			shelf(L_, Rect2(o.x, y0 + 42, lw, r.end.y - y0 - 56))
+			var q = L_.filter(func(z): return sel is Dictionary and z.it.id == sel.id); if q.is_empty(): return
+			card(cr, sel); var pr := int(q[0].price)
+			if btn(Rect2(cx, cr.end.y + 6, 236, 42), "Buy,  %s gold" % D.num(pr), P.d.gold >= pr and c.mstate == "", "btng", 15.0): c.buy(q[0]); sel = null
+		"sell":
+			var gz := minf(44.0, (r.end.y - y0 - 30) / 7.0); tx(Vector2(o.x, y0 + 12), "Tap something in your bag", 13, DIM); grid(Rect2(o.x, y0 + 20, 0, 0), w.H.bag, 7, 6, gz, "bag"); var px := o.x + 7 * gz + 14
+			if not sel is Dictionary or not w.H.bag.any(func(z): return z.id == sel.id): return
+			if mk_id != int(sel.id): mk_id = int(sel.id); mk_p = nice(P.price(sel) * [2, 3, 5, 8, 10][int(sel.r)])
+			card(cr, sel, false); tx(Vector2(px, y0 + 36), "Your price", 13, GOLD, 0, fs); tx(Vector2(px, y0 + 62), "%s gold" % D.num(mk_p), 19, INK, 0, fb); tx(Vector2(px, y0 + 80), "You get %s" % D.num(int(mk_p * (1.0 - Cloud.CUT))), 12, DIM)
+			var bw := (cx - px - 16) / 2.0; var k := 0
+			for e in [["Less", 0.8], ["More", 1.25], ["Half", 0.5], ["Double", 2.0]]:
+				if btn(Rect2(px + (k % 2) * (bw + 4), y0 + 92 + (k / 2) * 44, bw, 40), e[0], true, "btn", 14.0): mk_p = nice(clampi(int(mk_p * float(e[1])), 10, 900000000))
+				k += 1
+			if btn(Rect2(cx, cr.end.y + 6, 236, 42), "Put up for sale", c.mstate == "", "btng", 15.0): var it: Dictionary = sel; sel = null; c.sell(it, mk_p)
+		"mine":
+			if c.mine.is_empty() and c.mstate == "": tx(Vector2(o.x + lw / 2, y0 + 110), "You have nothing up for sale", 15, DIM, 1)
+			for z in c.mine: if not z.has("it"): z["it"] = P.clean(JSON.parse_string(str(z.get("item", ""))))
+			shelf(c.mine.filter(func(z): return (z.it as Dictionary).size() > 0), Rect2(o.x, y0, lw, r.end.y - y0 - 14)); var q = c.mine.filter(func(z): return sel is Dictionary and z.it.get("id", 0) == sel.id); if q.is_empty(): return
+			card(cr, sel, false); if btn(Rect2(cx, cr.end.y + 6, 236, 42), "Take it back", c.mstate == "", "btnr", 15.0): c.back(q[0]); sel = null
+static func nice(v: int) -> int: # a price a person would name
+	if v < 100: return maxi(10, int(round(v / 5.0)) * 5)
+	var g := int(pow(10.0, floorf(log(float(v)) / log(10.0)) - 1.0)); return int(round(v / float(g))) * g
+func shelf(L_: Array, r: Rect2) -> void: # a list of things with their prices
+	var per := int(r.size.y / 48.0); var most := maxi(0, (L_.size() - 1) / maxi(per, 1)); if most > 0: per -= 1; most = (L_.size() - 1) / per
+	page = clampi(page, 0, most)
+	for i in range(page * per, mini(L_.size(), (page + 1) * per)):
+		var q: Dictionary = L_[i]; var it: Dictionary = q.it; var b := Rect2(r.position.x, r.position.y + (i - page * per) * 48, r.size.x, 44); var on: bool = sel is Dictionary and sel.id == it.id; nine("slotg" if on else "slot", b, 6)
+		im(P.icon(it), b.position + Vector2(26, 22), 0.95, Color(1.42, 1.38, 1.30)); tx(b.position + Vector2(52, 20), it.n, 14, D.RCOL[int(it.r)], 0, fs, b.size.x - 170); tx(b.position + Vector2(52, 36), "Level %d %s" % [int(it.l), D.WPN[it.w].n if it.k == "weapon" else (it.k as String).capitalize()], 12, DIM)
+		im("i_gold", b.position + Vector2(b.size.x - 100, 22), 0.36); tx(b.position + Vector2(b.size.x - 86, 27), D.num(int(q.price)), 14.5, GOLD if P.d.gold >= int(q.price) or mk_t == "mine" else Color("d07050"), 0, fb); if tap(b): sel = it; sel_from = "shop"; w.sfx("tick", -8)
+	if most > 0 and btn(Rect2(r.position.x, r.position.y + per * 48, r.size.x, 40), "More,  page %d of %d" % [page + 1, most + 1], true, "btn", 13.5): page = (page + 1) % (most + 1); sel = null
 func work_open() -> bool: return int(w.H.open) >= 2 or int(w.H.tier) > 0
 const WTXT := ["Adds one new modifier", "Rolls every unlocked modifier again", "Makes the one you tapped stronger", "The one you tapped can never be lost"]
 var wdone := 9.0
@@ -946,18 +1021,27 @@ func s_map() -> void:
 	if btn(Rect2(cx + 220, b.position.y + 11, 104, 48), "Descend", true, "btng", 17): open(""); m.go_deep(dpick)
 var dpick := 0
 func s_party() -> void:
+	if mate > 0 and w.net and w.net.mates.has(mate): s_mate(); return
+	mate = -1; if blocks: s_blocks(); return
 	var r := frame_("Party"); if close_btn(r): open(""); return
 	var o := r.position + Vector2(34, 50); var n: int = w.party(); tx(o + Vector2(0, 8), "Up to four players. Tougher enemies, 35% more magic find for each friend, and everyone gets their own loot.", 12.5, DIM, 0, null, r.size.x - 100)
 	var ldr: int = w.net.leader() if w.net else 0; var lq: Array = w.party_q(); var cw := (r.size.x - 84) / 4
 	for i in 4:
 		var q := Rect2(o + Vector2(i * (cw + 4), 20), Vector2(cw, 134)); nine("slotg" if i < n else "slot", q, 6); var cc := q.get_center().x
-		if i >= n: tx(q.get_center(), "Empty", 13, DIM, 1, fs); continue
+		if i >= n: # an empty seat. the leader may leave the door open
+			tx(q.get_center() - Vector2(0, 14 if i == n and Cloud.here() else 0), "Empty", 13, DIM, 1, fs)
+			if i == n and Cloud.here() and btn(Rect2(q.position + Vector2(8, 84), Vector2(cw - 16, 42)), "Open to anyone" if m.cloud.open else "Let anyone join", m.cloud.can_open() and (m.cloud.open or m.gc_ok() or Cloud.mock != ""), "btng" if m.cloud.open else "btn", 13.0): m.cloud.open_party(not m.cloud.open)
+			continue
 		var id: int = 0 if i == 0 else w.net.mates.keys()[i - 1]; var c: Dictionary = {"n": w.H.n, "l": w.H.l, "w": w.S.w, "lk": w.lk, "q": w.own_q()} if i == 0 else w.net.mates[id]; var is_l: bool = n > 1 and (id == ldr or i == 0 and ldr == w.net.id)
 		bust3(c.w, c.get("lk", World.LK1), Rect2(Vector2(cc - 52, q.position.y + 6), Vector2(104, 88))); tx(Vector2(cc, q.position.y + 108), "%s,  level %d" % [c.n, int(c.l)], 13, INK, 1, fs, cw - 10)
 		var cq: Array = c.get("q", lq); tx(Vector2(cc, q.position.y + 124), "Party leader" if is_l else "" if n == 1 else "Same quest as leader" if cq == lq else "Behind the leader" if cq[2] * 100 + cq[0] * 10 + cq[1] < lq[2] * 100 + lq[0] * 10 + lq[1] else "Ahead of the leader", 11.5, GOLD if is_l else DIM, 1, null, cw - 8)
 		if i > 0:
-			var led_: bool = w.net.is_host(); var by := q.end.y + 5; if led_ and btn(Rect2(q.position.x, by, cw * 0.60 - 2, 36), "Make leader", true, "btng", 12.5): w.net.give_lead(id); w.sfx("quest", -4)
-			if btn(Rect2(q.position.x + (cw * 0.60 + 2 if led_ else 0.0), by, cw * 0.40 - 2 if led_ else cw, 36), "Muted" if m.hush.has(id) else "Mute", true, "btnr" if m.hush.has(id) else "btn", 12.5): m.mute(id)
+			var by := q.end.y + 5; if btn(Rect2(q.position.x, by, cw * 0.55 - 2, 36), "Trade", trade.is_empty(), "btng", 14.0): ask_trade(id, c.n); open(""); return
+			if btn(Rect2(q.position.x + cw * 0.55 + 2, by, cw * 0.45 - 2, 36), "Muted" if m.hush.has(id) else "More", true, "btnr" if m.hush.has(id) else "btn", 14.0): mate = id; confirm = ""; return
+	if n == 1:
+		var y1 := o.y + 166; if Cloud.here() and btn(Rect2(r.end.x - 34 - 236, y1, 236, 42), "Find a party", true, "btng", 16.0): open("find"); m.cloud.look(); return
+		if btn(Rect2(o.x, y1, 236, 38), "Hide bad words:  %s" % ("no" if int(P.d.opt.get("raw", 0)) else "yes"), true, "btn", 13.5): P.d.opt["raw"] = 1 - int(P.d.opt.get("raw", 0))
+		var bn := (P.d.get("block", {}) as Dictionary).size(); if bn > 0 and btn(Rect2(o.x + 246, y1, 200, 38), "Blocked players:  %d" % bn, true, "btn", 13.5): blocks = true; return
 	if n > 1:
 		var vy := o.y + 159; if btn(Rect2(o.x, vy, cw, 36), "Voice chat is on" if m.vox.want else "Turn on voice chat", m.gc_ok(), "btng" if m.vox.want else "btn", 12.5): m.voice(not m.vox.want, true)
 		var qn: String = w.quest()[2] if w.quest().size() else "The story is finished"; tx(o + Vector2(0, 217), "Party quest:  " + qn, 14, Color("ffd860"), 0, fs, r.size.x - 90); tx(o + Vector2(0, 234), "Everyone on the same step moves forward together. To do a friend's quest, make them the leader." + ("  You are fighting at level %d to help." % w.capl if w.capl > 0 else ""), 12, DIM, 0, null, r.size.x - 80)
@@ -974,7 +1058,42 @@ func s_party() -> void:
 	if btn(Rect2(kx + 286, o.y + 256, minf(150.0, r.end.x - 34 - kx - 286), 38), "Stop" if m.meeting else "Meet", m.gc_ok(), "btnr" if m.meeting else "btng"):
 		if m.meeting: m.party_unmeet()
 		else: m.party_meet(pcode[0] * 1000 + pcode[1] * 100 + pcode[2] * 10 + pcode[3])
-var pcode := [0, 0, 0, 0]
+var pcode := [0, 0, 0, 0]; var mate := -1; var blocks := false
+func s_mate() -> void: # one friend, and what you can do about them
+	var c: Dictionary = w.net.mates[mate]; var r := frame_(c.n); if close_btn(r): mate = -1; confirm = ""; return
+	var o := r.position + Vector2(34, 56); var q := Rect2(o, Vector2(196, 268)); nine("slotg", q, 6); bust3(c.w, c.get("lk", World.LK1), Rect2(o + Vector2(8, 10), Vector2(180, 214))); tx(Vector2(q.get_center().x, q.end.y - 22), "Level %d %s" % [int(c.l), D.CLS[c.c].n], 14, INK, 1, fs, 180)
+	var x := q.end.x + 24; var wd := 176.0; var tw := r.end.x - 40 - x - wd - 16; var y := o.y; var hushed: bool = m.hush.has(mate); var L_ := [["trade", "Trade", "Swap items and gold. Nothing moves until you both agree.", "btng"]]
+	if w.net.is_host(): L_.append(["lead", "Make leader", "The party follows their quest, and they choose the road.", "btn"])
+	L_.append(["mute", "Unmute" if hushed else "Mute", "You hear and read them again." if hushed else "You stop hearing them and reading what they write.", "btnr" if hushed else "btn"])
+	L_.append(["block", "Tap again to block" if confirm == "block" else "Block", "You leave this party, and the two of you never share one again.", "btnr"])
+	if Cloud.here(): L_.append(["report", "Report", "Tell us about cheating, threats or hateful words.", "btnr"])
+	if confirm == "report":
+		tx(Vector2(x, y + 6), "What did %s do?" % c.n, 15, GOLD, 0, fs); y += 22
+		for e in ["Threats or hate", "Bad language", "Cheating", "Something else"]:
+			if btn(Rect2(x, y, 240, 42), e, true, "btn", 15.0): m.cloud.report(c, e, said.filter(func(z): return z[0] == c.n).map(func(z): return z[1]).slice(-6)); confirm = ""; return
+			y += 48
+		if btn(Rect2(x, y, 240, 42), "Never mind", true, "btnr", 15.0): confirm = ""
+		return
+	for e in L_:
+		if btn(Rect2(x, y, wd, 42), e[1], e[0] != "trade" or trade.is_empty(), e[3], 15.0):
+			match e[0]:
+				"trade": var k := mate; mate = -1; ask_trade(k, c.n); open("")
+				"lead": w.net.give_lead(mate); w.sfx("quest", -4); mate = -1
+				"mute": m.mute(mate)
+				"block":
+					if confirm != "block": confirm = "block"
+					else: P.block(str(c.get("u", "")), str(c.n)); confirm = ""; mate = -1; m.party_leave(); m.party_say = "%s is blocked. You left the party." % c.n
+				"report": confirm = "report"
+			return
+		para(Vector2(x + wd + 16, y + 18), e[2], 13, DIM, tw); y += 54
+func s_blocks() -> void:
+	var r := frame_("Blocked players"); if close_btn(r): blocks = false; return
+	var o := r.position + Vector2(34, 56); var b: Dictionary = P.d.get("block", {}); var k := 0; var cw := (r.size.x - 80) / 2
+	if b.is_empty(): tx(o + Vector2(0, 12), "Nobody.", 14, DIM); return
+	for u_ in b.keys().slice(-12):
+		var q := Rect2(o + Vector2((k % 2) * (cw + 12), (k / 2) * 48), Vector2(cw, 42)); nine("slot", q, 6); tx(q.position + Vector2(16, 27), str(b[u_]), 15, INK, 0, fs, cw - 140)
+		if btn(Rect2(q.end.x - 112, q.position.y + 3, 108, 36), "Unblock", true, "btn", 13.5): P.unblock(u_); return
+		k += 1
 # ------------------------------------------------------------ talk
 var said: Array = []; var le: LineEdit
 const QUICK := ["Help!", "Wait for me", "Ready", "On my way", "Go home?", "Nice!"]
@@ -1075,26 +1194,37 @@ func people() -> void:
 		if btn(Rect2(q.position + Vector2(174, 40), Vector2(126, 34)), "Not now"): ask = {}; return
 	if trade.size() and trade.st == "asked":
 		var q := Rect2(V.x / 2 - 170, 96, 340, 84); nine("panel", q, 20); tx(Vector2(V.x / 2, 128), "%s wants to trade" % trade.n, 13.5, INK, 1)
-		if btn(Rect2(q.position + Vector2(40, 40), Vector2(126, 34)), "Trade", true, "btng"): trade.st = "on"; w.shard.to(trade.id, {"k": "tr", "s": "yes", "n": w.H.n}); open("trade"); return
-		if btn(Rect2(q.position + Vector2(174, 40), Vector2(126, 34)), "Not now"): w.shard.to(trade.id, {"k": "tr", "s": "no"}); trade = {}; return
+		if btn(Rect2(q.position + Vector2(40, 40), Vector2(126, 34)), "Trade", true, "btng"): trade.st = "on"; P.d["held"] = trade.mine; tsend(trade.id, {"k": "tr", "s": "yes", "n": w.H.n}); open("trade"); return
+		if btn(Rect2(q.position + Vector2(174, 40), Vector2(126, 34)), "Not now"): tsend(trade.id, {"k": "tr", "s": "no"}); trade = {}; return
 	if who >= 0 and (not w.others.has(who) or (w.others[who].p as Vector2).distance_to(w.me.p) > 13): who = -1
-	if who >= 0:
+	if who >= 0 and not w.sh():
+		var o: Dictionary = w.others[who]; var s = (World.iso(o.p) - w.camf).clamp(Vector2(120, 120), V - Vector2(260, 160)); var q := Rect2(s + Vector2(34, -96), Vector2(164, 150)); nine("panel", q, 20); tx(Vector2(q.get_center().x, q.position.y + 36), "%s,  level %d" % [o.n, int(o.l)], 14, GOLD, 1, fs, 130)
+		if btn(Rect2(q.position + Vector2(22, 48), Vector2(120, 38)), "Trade", trade.is_empty(), "btng", 15.0): ask_trade(who, o.n); who = -1; return
+		if btn(Rect2(q.position + Vector2(22, 90), Vector2(120, 38)), "More", true, "btn", 15.0): mate = who; who = -1; open("party"); return
+	elif who >= 0:
 		var o: Dictionary = w.others[who]; var s = (World.iso(o.p) - w.camf).clamp(Vector2(120, 120), V - Vector2(260, 200)); var q := Rect2(s + Vector2(34, -96), Vector2(172, 196)); nine("panel", q, 20); tx(Vector2(q.get_center().x, q.position.y + 34), o.n, 15, GOLD, 1, fs); tx(Vector2(q.get_center().x, q.position.y + 47), ("Level %d %s" % [int(o.l), D.CLS[o.c].n]) + ("" if str(o.get("g", "")) == "" else "   " + str(o.g)), 10.5, DIM, 1, null, 140); var near_: bool = (o.p as Vector2).distance_to(w.me.p) < 6.0; var x := q.position.x + 24
 		if btn(Rect2(x, q.position.y + 54, 124, 36), "Invite", w.sh() and not w.friend(who), "btng"): m.invite_player(who); who = -1; return
-		if btn(Rect2(x, q.position.y + 92, 124, 36), "Trade" if near_ else "Too far to trade", w.sh() and near_): trade = {"id": who, "n": o.n, "st": "wait", "t": 0.0}; w.shard.to(who, {"k": "tr", "s": "ask", "n": w.H.n}); w.feed.emit("You hold out your open hands to %s" % o.n, INK); who = -1; return
+		if btn(Rect2(x, q.position.y + 92, 124, 36), "Trade" if near_ else "Too far to trade", w.sh() and near_): ask_trade(who, o.n); who = -1; return
 		for i in 6: var b := Rect2(x + (i % 3) * 42, q.position.y + 131 + (i / 3) * 24, 40, 22); nine("btn", b, 9); tx(b.get_center() + Vector2(0, 3.5), EMO[i + 1], 8, INK, 1, null, 36); if tap(b): w.shard.say({"k": "emote", "e": i + 1}); who = -1; return
+	if w.combat > 0.0 and not w.sh(): return
 	for p in taps: # touch someone to deal with them
 		for id in w.others: var o: Dictionary = w.others[id]; if (World.iso(o.p) - w.camf - Vector2(0, 28)).distance_to(p) < 34: who = id; w.sfx("tick", -6); return
 	if taps.size(): who = -1
+func tsend(k: int, d: Dictionary) -> void: # a friend in the party, or someone met out in the shared world
+	if w.sh(): w.shard.to(k, d)
+	elif w.net: d["to"] = k; w.net.send(d)
+func ask_trade(k: int, n: String) -> void:
+	if trade.size() or not w.others.has(k): w.feed.emit("You are already trading", RED); return
+	trade = {"id": k, "n": n, "st": "wait", "t": 0.0}; tsend(k, {"k": "tr", "s": "ask", "n": w.H.n}); w.feed.emit("You hold out your open hands to %s" % n, INK)
 func trade_msg(f: int, d: Dictionary) -> void:
 	match str(d.get("s", "")):
 		"ask":
-			if trade.is_empty() and scr == "" and w.others.has(f):
+			if trade.is_empty() and w.others.has(f) and not m.hush.has(f):
 				trade = {"id": f, "n": w.others[f].n, "st": "asked", "t": 0.0, "mine": [], "gold": 0, "their": [], "tgold": 0, "l1": false, "l2": false, "o1": false, "o2": false}
-				w.sfx("page")
-			else: w.shard.to(f, {"k": "tr", "s": "no"})
-		"yes": if trade.size() and trade.id == f and trade.st == "wait": trade = {"id": f, "n": trade.n, "st": "on", "t": 0.0, "mine": [], "gold": 0, "their": [], "tgold": 0, "l1": false, "l2": false, "o1": false, "o2": false}; open("trade")
-		"no": if trade.size() and trade.id == f: trade_end("%s would rather not" % trade.n)
+				w.sfx("page"); if scr != "": w.feed.emit("%s wants to trade" % trade.n, GOLD)
+			else: tsend(f, {"k": "tr", "s": "no"})
+		"yes": if trade.size() and trade.id == f and trade.st == "wait": trade = {"id": f, "n": trade.n, "st": "on", "t": 0.0, "mine": [], "gold": 0, "their": [], "tgold": 0, "l1": false, "l2": false, "o1": false, "o2": false}; P.d["held"] = trade.mine; open("trade")
+		"no": if trade.size() and trade.id == f: trade_end("%s stepped back" % trade.n if trade.st == "on" else "%s would rather not" % trade.n)
 		"put": if trade.size() and trade.id == f and trade.st == "on" and not trade.o1:
 			trade.their = []; for x in (d.get("i", []) as Array).slice(0, 8): var it := P.clean(x); if it.size(): trade.their.append(it)
 			trade.tgold = clampi(int(d.get("g", 0)), 0, 2000000000); trade.l1 = false; trade.l2 = false; w.sfx("take", -6)
@@ -1103,25 +1233,25 @@ func trade_msg(f: int, d: Dictionary) -> void:
 func trade_gone(id: int) -> void: if trade.size() and trade.id == id: trade_end("%s has left" % trade.n)
 func trade_end(why: String) -> void:
 	if trade.has("mine"): for it in trade.mine: if not P.put(w.H.bag, it): P.d.stash.append(it)
-	trade = {}; if scr == "trade": open("")
+	trade = {}; P.d["held"] = []; if scr == "trade": open("")
 	w.feed.emit(why, GOLD)
 func trade_try() -> void: # both hands open: swap
 	if not (trade.o1 and trade.o2): return
 	P.d.gold += int(trade.tgold) - int(trade.gold); for it in trade.their: it["new"] = 1; if not P.put(w.H.bag, it): P.d.stash.append(it)
-	var n: String = trade.n; trade = {}; P.save(); open(""); w.banner.emit("A fair trade", "with %s" % n, GOLD); w.sfx("sell"); w.sfx("quest", -4)
-func put_out() -> void: trade.l1 = false; trade.l2 = false; w.shard.to(trade.id, {"k": "tr", "s": "put", "i": trade.mine, "g": trade.gold})
+	var n: String = trade.n; trade = {}; P.d["held"] = []; P.save(); open(""); w.banner.emit("A fair trade", "with %s" % n, GOLD); w.sfx("sell"); w.sfx("quest", -4)
+func put_out() -> void: trade.l1 = false; trade.l2 = false; tsend(trade.id, {"k": "tr", "s": "put", "i": trade.mine, "g": trade.gold})
 func s_trade() -> void:
 	if trade.is_empty(): open(""); return
-	var r := frame_("Trade with %s" % trade.n); if close_btn(r): w.shard.to(trade.id, {"k": "tr", "s": "no"}); trade_end("You step back"); return
+	var r := frame_("Trade with %s" % trade.n); if close_btn(r): tsend(trade.id, {"k": "tr", "s": "no"}); trade_end("You step back"); return
 	var o := r.position + Vector2(28, 62); tx(o + Vector2(0, -6), "You give", 14, GOLD, 0, fs); grid(Rect2(o.x, o.y, 0, 0), trade.mine, 4, 2, 48, "mine"); tx(o + Vector2(210, -6), "They give", 14, GOLD, 0, fs); grid(Rect2(o.x + 210, o.y, 0, 0), trade.their, 4, 2, 48, "their"); var free: bool = not trade.l1 and not trade.o1
 	purse(Vector2(o.x + 8, o.y + 116)); tx(o + Vector2(96, 116), "You add %s" % D.num(trade.gold), 12.5, INK); tx(o + Vector2(210, 116), "They add %s gold" % D.num(trade.tgold), 12.5, INK); var k := 0
 	for v in [100, 1000, 10000, 0]:
 		if btn(Rect2(o.x + k * 48, o.y + 126, 46, 30), "None" if v == 0 else "+100" if v == 100 else "+%dk" % (v / 1000), free, "btn", 11):
 			trade.gold = mini(int(trade.gold) + v, int(P.d.gold)) if v else 0; put_out()
 		k += 1
-	if btn(Rect2(o.x, o.y + 166, 194, 40), "Locked in" if trade.l1 else "Lock in", not trade.o1, "btng" if trade.l1 else "btn"): trade.l1 = not trade.l1; w.shard.to(trade.id, {"k": "tr", "s": "lock", "v": trade.l1})
+	if btn(Rect2(o.x, o.y + 166, 194, 40), "Locked in" if trade.l1 else "Lock in", not trade.o1, "btng" if trade.l1 else "btn"): trade.l1 = not trade.l1; tsend(trade.id, {"k": "tr", "s": "lock", "v": trade.l1})
 	tx(o + Vector2(210, 191), "%s has locked in" % trade.n if trade.l2 else "%s is still deciding" % trade.n, 12.5, Color("90c060") if trade.l2 else DIM, 0, null, 190); var room: bool = w.H.bag.size() + trade.their.size() <= 32
-	if btn(Rect2(o.x, o.y + 214, 404, 44), "Waiting for %s" % trade.n if trade.o1 else "Your bag has no room" if not room else "Shake on it", trade.l1 and trade.l2 and not trade.o1 and room, "btng", 16): trade.o1 = true; w.shard.to(trade.id, {"k": "tr", "s": "ok"}); trade_try(); return
+	if btn(Rect2(o.x, o.y + 214, 404, 44), "Waiting for %s" % trade.n if trade.o1 else "Your bag has no room" if not room else "Shake on it", trade.l1 and trade.l2 and not trade.o1 and room, "btng", 16): trade.o1 = true; tsend(trade.id, {"k": "tr", "s": "ok"}); trade_try(); return
 	para(o + Vector2(0, 282), "Look twice. Once both of you shake, it is done.", 11.5, DIM, 400)
 	var gx := o.x + 424; tx(Vector2(gx, o.y - 6), "Bag", 14, GOLD, 0, fs); grid(Rect2(gx, o.y, 0, 0), w.H.bag, 5, 7, 41, "bag"); if sel is Dictionary:
 		var cr := Rect2(gx + 216, o.y - 12, r.end.x - gx - 240, 270); card(cr, sel); var q := Rect2(cr.position.x, cr.end.y + 6, cr.size.x, 38)

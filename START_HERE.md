@@ -1,0 +1,73 @@
+# Grimholt: start here
+
+An original Norse co-op action RPG for iPhone, landscape, made in Godot 4.7. Four classes, 36 abilities, four lands, five bosses, an endless dungeon ladder, parties of up to four through Game Center. It is live on TestFlight.
+
+What is holding the score down, and what was already tried, is in `WHY_NOT_99.md`. Read this page first, that one second.
+
+## Open it
+- **On Windows or Mac:** install Godot 4.7 (standard version), Import, pick `project.godot`, press play. Mouse is your thumb. The first import takes a few minutes.
+- **On Linux, for an agent:** `bash tools/qa/setup.sh`, then `export GODOT=...` as it prints.
+
+## Where everything lives
+| File | What is in it |
+| --- | --- |
+| `data.gd` | Every number and word: classes, abilities, monsters, bosses, lands, quests, gods |
+| `prog.gd` | Heroes, items, workshop, Godblood, saves |
+| `level.gd` | Making the lands and dungeons |
+| `world.gd` | The game itself: moving, fighting, monsters, bosses, drops, drawing the world |
+| `ui.gd` | Every screen and everything drawn on top of the fight |
+| `net.gd`, `gc.gd`, `ios/plugins/gc/` | Parties, chat, voice, Game Center |
+| `snd.gd` | The live sound mix |
+| `main.gd` | Start, saving, going from place to place |
+| `shaders/` | Light, ground, heroes' armour colours, all spell effects |
+| `art/`, `snd/` | Finished pictures and sounds. Never edit by hand, they are made by `tools/` |
+| `tools/bake.py` and friends | Draws all art. `bash tools/one.sh PART` redraws one sheet and puts it in the game |
+| `tools/allsound.sh` | Makes every sound and all music again. Use this, not the single scripts, or old music comes back |
+| `test/bot.gd` | Robot players |
+| `tools/qa/` | Checks, filming, pictures of sound |
+| `server/`, `shard.gd` | A shared open world for 10 to 50 players. Switched off, not needed |
+
+## Check your work
+| Command | Takes | Tells you |
+| --- | --- | --- |
+| `bash tools/qa/parse.sh` | 10 to 60 s | Every script still reads. Run after every edit |
+| `bash tools/qa/run.sh --test=ci` | 1 to 2 min | All 36 abilities work |
+| `bash tools/qa/check.sh` | 8 to 15 min | Everything: abilities, buttons, portal, loot, reach, parties |
+| `bash tools/qa/play.sh warrior 120` | 10 to 20 min | A robot plays the whole story: levels, deaths, drops |
+| `bash tools/qa/clip.sh a --cls=archer --area=0 --lv=5` | 1 to 3 min | Films a fight with sound |
+| `python3 tools/qa/film.py a 8 20 1` | 5 s | 20 frames in a row round the hero, for judging movement |
+| `bash tools/qa/shots.sh warrior 0` | 4 min | Stills of town, fights, a dungeon, the boss and every menu |
+| `python3 tools/qa/loud.py a` then `soundpic.py a 8 .2 12` | 10 s | Loudness and a picture of the sound |
+| `tools/qa/critic_brief.txt` | | The exact brief the critic scores from |
+
+Scripts write to `/tmp/grimholt` unless `OUT` says otherwise (`export OUT=...`).
+
+## Do
+- Hold one button to attack. Abilities are tapped. Anything that fires by itself shows a small timer.
+- Loot is picked up by tapping it, never by walking over it.
+- Keep the fight clear: warnings and enemy fire red and low, the player's own fire gold.
+- What blocks you must match what you see. Sizes are in `level.gd` (`prop`, `block`) and `world.gd` (`wide`).
+- Show pictures of a change before it goes in an update.
+- Quest text in plain words: what to do and where.
+- Film before and after, and look at both.
+
+## Don't
+- Don't send a build to TestFlight without a fresh yes from Ben. Pushing code never sends one.
+- Don't put Apple keys anywhere but the repository's secrets.
+- Don't add automatic skills, automatic pickup, a "% better" number or a "best" button. All were asked to be removed.
+- Don't copy Diablo II. Its mood is wanted, its things are not (runes became Godblood for that reason).
+- Don't let anything look machine-made. That is the one thing that ends the project.
+- Don't download sound packs. Ben is worried they will sound cheap; ask first.
+- Don't add features to raise the score. New features brought it down (74 to 71) until they were polished.
+- Don't raise a score by changing the critic's brief.
+
+## Traps that have already cost hours
+- A new picture sheet must be added to the list in `world.gd`, `_ready`. Otherwise it is invisible, with no error.
+- Values out of a Dictionary or Array need a written type (`var x: float = d.x`), or the script does not load.
+- In a one-line `for a in b: x(); y()`, `y()` is inside the loop. A one-line `if a: if b: x()` followed by `else` belongs to the inner `if`.
+- The iPhone draws with a different renderer than this computer. Test shaders on both (`--rendering-driver vulkan --rendering-method mobile`).
+- The screen is 852 by 393 points. Text under 11 points cannot be read on a phone.
+- Fewer drops make bosses last longer. After any change to loot or damage, run `play.sh` for two classes.
+- Boss life in the endless ladder is multiplied by 3 in `spawn` (`world.gd`); story bosses are not.
+- Saves from the last TestFlight build must still open. Add new fields through `P.fix`.
+- `think`, `steer` and drawing run every frame on a phone. No new arrays or dictionaries there.

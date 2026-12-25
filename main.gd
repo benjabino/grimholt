@@ -1,12 +1,12 @@
 extends Node
 ## Puts the pieces together: window, travel, saves, the party, and the test robot.
-var w: World; var ui: UI; var snd: Snd; var view: TextureRect; var net: Net; var party_say := ""; var bot := false; var gc: GC; var last_party := 0; var save_t := 0.0; var arg := {}; var shard: Shard; var zone := {}
+var w: World; var ui: UI; var snd: Snd; var view: TextureRect; var net: Net; var party_say := ""; var bot := false; var gc: GC; var cloud: Cloud; var last_party := 0; var save_t := 0.0; var arg := {}; var shard: Shard; var zone := {}
 func _ready() -> void:
 	for a in OS.get_cmdline_user_args(): var p := a.trim_prefix("--").split("="); arg[p[0]] = p[1] if p.size() > 1 else "1"
 	P.boot(); w = World.new(); add_child(w); snd = Snd.new(); add_child(snd); w.snd = snd; shard = Shard.new(); shard.w = w; w.shard = shard; add_child(shard); shard.url = arg.get("server", FileAccess.get_file_as_string("res://server.txt").strip_edges() if FileAccess.file_exists("res://server.txt") else "")
 	shard.joined.connect(func(): w.moved_in(); placed()); shard.lost.connect(placed); shard.asked.connect(asked)
 	view = TextureRect.new(); view.texture = w.vp.get_texture(); view.stretch_mode = TextureRect.STRETCH_SCALE; view.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; view.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; view.mouse_filter = Control.MOUSE_FILTER_IGNORE; w.vm = ShaderMaterial.new(); w.vm.shader = load("res://shaders/view.gdshader"); view.material = w.vm; add_child(view)
-	ui = UI.new(); ui.w = w; ui.m = self; add_child(ui); gc = GC.new(); add_child(gc); get_viewport().size_changed.connect(fit); fit(); w.leveled.connect(P.save); w.hollow_won.connect(func(): hdone[int(w.L.get_meta("which", 0))] = 1)
+	ui = UI.new(); ui.w = w; ui.m = self; add_child(ui); gc = GC.new(); add_child(gc); cloud = Cloud.new(); cloud.m = self; cloud.w = w; add_child(cloud); Cloud.mock = str(arg.get("cloud", "")); get_viewport().size_changed.connect(fit); fit(); w.leveled.connect(P.save); w.hollow_won.connect(func(): hdone[int(w.L.get_meta("which", 0))] = 1)
 	if snd: snd.music("hub")
 	gc.check(); seat(); if arg.has("test"): add_child(load("res://test/bot.gd").new())
 func asked(d: Dictionary) -> void:
@@ -41,6 +41,7 @@ func seat() -> void: # everyone you have made, sat round one fire
 	for o in l.objs: if logo.call(Vector2(o.x, o.y)): o.x = -90.0
 	ui.fade = 1.0; ui.bans.clear(); snd.music("hub")
 func start_game() -> void:
+	if Cloud.here(): cloud.collect() # did anything sell while you were away
 	P.settle_all()
 	w.attract = false; w.guests.clear(); w.H = P.cur(); w.kills = 0; w.fury = 0.0; w.flask = 3.0; w.streak = 0; w.refresh(); go_area(int(w.H.area)); ui.open("")
 func to_title() -> void: party_leave(); shard.leave(); ui.scr = "title"; ui.confirm = ""; w.paused = true; seat()
@@ -90,10 +91,10 @@ func near_open(l: Level, p: Vector2) -> Vector2:
 # ------------------------------------------------------------ friends
 func gc_ok() -> bool: return GC.here()
 var meeting := false; var last_say := 0
-func party_meet(code: int) -> void: # the same four numbers on both phones, and no invitation in between
+func party_meet(code: int, say := "") -> void: # the same number on both phones, and no invitation in between
 	party_say = "Asking Game Center..."
 	if not await gc.check(): await gc.ask("login"); party_say = "Sign in to Game Center, then try again."; return
-	var r := await gc.ask("meet", {"code": code}); meeting = r.has("shown"); party_say = "Looking for whoever typed %04d. Keep this open on both phones." % code if meeting else "Game Center did not answer. Try again."
+	var r := await gc.ask("meet", {"code": code}); meeting = r.has("shown"); party_say = (say if say != "" else "Looking for whoever typed %04d. Keep this open on both phones." % code) if meeting else "Game Center did not answer. Try again."
 # voices: off until you turn them on, and only ever between the people in the party
 var vox := {"raw": "", "want": false, "mic": true, "on": false, "talk": {}, "why": ""}; var hush := {}
 func voice(on: bool, mic: bool) -> void: vox.want = on; vox.mic = mic; vox.why = ""; tune()
@@ -105,7 +106,7 @@ func mute(id: int) -> void:
 	if vox.want: tune()
 func party_unmeet() -> void: meeting = false; party_say = ""; gc.ask("unmeet")
 func heard(d: Dictionary) -> void: # Game Center said something worth passing on
-	meeting = false
+	meeting = false; if cloud.open or cloud.joining > 0.0: return # it asks again by itself
 	if str(d.get("say", "")) == "cancelled": party_say = "No one was invited."
 	else: party_say = "Game Center: %s" % str(d.get("why", "it could not be done.")).left(150)
 func party_invite() -> void:

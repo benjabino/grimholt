@@ -62,6 +62,18 @@ jobs:
           cp kit/ios.zip kit/version.txt "$t/"
           sed -i '' "s|^application/version=.*|application/version=\"$GITHUB_RUN_NUMBER\"|" export_presets.cfg
           if [ -n "$TEAM_ID" ]; then sed -i '' "s|TEAMID0000|$TEAM_ID|" export_presets.cfg; fi
+          # iCloud (open parties, the market, reports) comes along once ios/cloud.txt names its container
+          c="$(tr -d '[:space:]' < ios/cloud.txt)"
+          if [ -n "$c" ]; then
+            e="<key>com.apple.developer.icloud-container-identifiers</key><array><string>$c</string></array><key>com.apple.developer.icloud-services</key><array><string>CloudKit</string></array><key>com.apple.developer.icloud-container-environment</key><string>Production</string>"
+            C="$c" E="$e" python3 - <<'P'
+          import os
+          p='export_presets.cfg';s=open(p).read();c,e=os.environ['C'],os.environ['E']
+          s=s.replace('entitlements/game_center=true\n','entitlements/game_center=true\nentitlements/additional="%s"\n'%e,1)
+          s=s.replace('additional_plist_content="','additional_plist_content="<key>GHCloud</key><string>%s</string>'%c,1)
+          open(p,'w').write(s)
+          P
+          fi
           G=kit/Godot.app/Contents/MacOS/Godot
           "$G" --headless --import || true
           # fight a real battle and open every screen; stop here if any script is broken
@@ -84,6 +96,7 @@ jobs:
           ent=$(find build -name '*.entitlements' -not -path '*/xcarchive/*' | head -1)
           plutil -p "$ent"
           grep -q com.apple.developer.game-center "$ent"
+          if [ -n "$(tr -d '[:space:]' < ios/cloud.txt)" ]; then grep -q com.apple.developer.icloud-services "$ent"; fi
           codesign --force --sign - --entitlements "$ent" build/Grimholt.xcarchive/Products/Applications/Grimholt.app
           # the names are stripped, so look for the words only our own piece holds, and for its start in the project
           strings -a build/Grimholt.xcarchive/Products/Applications/Grimholt.app/Grimholt > build/words.txt
@@ -127,7 +140,7 @@ jobs:
             -exportOptionsPlist build/look.plist -allowProvisioningUpdates \
             -authenticationKeyPath "$key" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" -quiet
           mkdir -p build/seen && unzip -q build/look/*.ipa -d build/seen
-          codesign -d --entitlements - --xml build/seen/Payload/Grimholt.app 2>/dev/null | plutil -convert json -o - - | tr ',' '\n' | grep -E "game-center|beta-reports"
+          codesign -d --entitlements - --xml build/seen/Payload/Grimholt.app 2>/dev/null | plutil -convert json -o - - | tr ',' '\n' | grep -E "game-center|beta-reports|icloud"
           codesign -d --entitlements - --xml build/seen/Payload/Grimholt.app 2>/dev/null | grep -q com.apple.developer.game-center
           xcodebuild -exportArchive -archivePath build/Grimholt.xcarchive -exportPath build/out \
             -exportOptionsPlist "$plist" -allowProvisioningUpdates \

@@ -1,7 +1,7 @@
 """All sound, made from scratch: python3 sound.py"""
 import numpy as np,wave,os,subprocess,ast,sys
 from scipy.signal import butter,sosfilt,fftconvolve
-SR=44100;DET=1.0;O=os.path.dirname(os.path.abspath(__file__))+'/../snd/';R=np.random.RandomState(3)
+SR=44100;DET=1.0;O=os.environ.get('OUT',os.path.dirname(os.path.abspath(__file__))+'/../snd')+'/';R=np.random.RandomState(3)
 class Au(np.ndarray):
     # sounds of different lengths: adding pads, multiplying trims
     def _f(a,b,add):

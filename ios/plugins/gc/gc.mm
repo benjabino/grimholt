@@ -8,6 +8,7 @@
 #import <AVFoundation/AVFoundation.h>
 #include <os/lock.h>
 #include "voice_core.h"
+#include "cloud_core.h"
 #include <stdlib.h>
 #include <string.h>
 #include <errno.h>
@@ -718,6 +719,7 @@
 @end
 
 static GrimGC *the_gc = nil;
+static GrimCloud *the_ck = nil;
 
 void grim_gc_init() {
 	the_gc = [GrimGC new];
@@ -728,9 +730,17 @@ void grim_gc_init() {
 		[g look];
 	}];
 	[NSRunLoop.mainRunLoop addTimer:g.timer forMode:NSRunLoopCommonModes];
+	the_ck = [GrimCloud new];
+	GrimCloud *c = the_ck;
+	c.timer = [NSTimer timerWithTimeInterval:0.12 repeats:YES block:^(NSTimer *t) {
+		[c look];
+	}];
+	[NSRunLoop.mainRunLoop addTimer:c.timer forMode:NSRunLoopCommonModes];
 }
 
 void grim_gc_deinit() {
+	[the_ck.timer invalidate];
+	the_ck = nil;
 	[the_gc.timer invalidate];
 	the_gc = nil;
 }

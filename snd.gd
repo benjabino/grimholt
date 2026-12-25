@@ -3,10 +3,10 @@ class_name Snd extends Node
 var bank := {}; var flat: Array = []; var near: Array = []; var last := {}; var took := {}; var R := RandomNumberGenerator.new(); var px := Vector2(1912, 880); var z := 2.0
 var mus: Array = []; var drm: Array = []; var air: Array = []; var fire: AudioStreamPlayer; var cur := ""; var on := 0; var acur := ""; var aon := 0; var heat := 0.0; var recent: Array = []; var hearth := 0.0; var verb: AudioEffectReverb; var calm := 0.0
 const DRY := ["level", "quest", "ult", "drop3", "drop4", "tick", "page", "close", "flip", "sell", "take", "equip", "dice", "learn", "wlevel", "anvil", "denied", "heart"]
-var big_t := -999
-const SMALL := ["hit", "hbone", "hchit", "hghost", "swing", "slash"]
+var big_t := -999; var quiet := 0.0 # the room holds its breath before the worst of it
+const SMALL := ["hit", "hbone", "hchit", "hghost", "swing", "slash", "go_s", "go_a", "go_d", "go_c"]
 const GREAT := ["crit", "kill", "heavy", "bigkill", "thunder"]
-const BIG := ["heavy", "crit", "chop", "kill", "boom", "thunder", "blade"]
+const BIG := ["heavy", "crit", "chop", "kill", "boom", "thunder", "blade", "hit_a", "hit_s"]
 const SAME := ["level", "quest", "ult", "drop3", "drop4", "heart"]
 func bus(n: String, to: String, fx: Array) -> void:
 	if AudioServer.get_bus_index(n) >= 0: return
@@ -62,6 +62,8 @@ func ambience(n: String, wet: float) -> void:
 	acur = n; aon = 1 - aon; air[aon].stream = bank["a_" + n][0]; air[aon].play(R.randf() * 20.0)
 func levels() -> void: pass
 func _process(dt: float) -> void:
+	quiet = maxf(0.0, quiet - dt)
+	for n in ["Music", "Air"]: var bi := AudioServer.get_bus_index(n); AudioServer.set_bus_volume_db(bi, move_toward(AudioServer.get_bus_volume_db(bi), -24.0 if quiet > 0.0 else 0.0, dt * (320.0 if quiet > 0.0 else 60.0)))
 	var mv := linear_to_db(maxf(0.0005, float(P.d.opt.mus))); var sv := linear_to_db(maxf(0.0005, float(P.d.opt.snd)))
 	for i in 2:
 		var o: bool = i == on and cur != ""; mus[i].volume_db = move_toward(mus[i].volume_db, mv - (0.5 if cur.begins_with("boss") else 2.0 - 1.0 * heat) if o else -60.0, dt * (40.0 if o else 16.0)); if not o and mus[i].playing and mus[i].volume_db <= -59.0: mus[i].stop()

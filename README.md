@@ -11,5 +11,5 @@ It needs four repository secrets: TEAM_ID, ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8
 - `net.gd` a party (Game Center), `shard.gd` + `server/` the shared open world (off until `server.txt` holds an address)
 - `shaders/` light, ground and all spell effects
 - `ios/plugins/gc` the Game Center piece, built by the workflow
-- `tools/` makes every picture and sound: `python3 tools/bake.py`, `extra.py`, `icons.py`, `slab.py`, `icon.py`, `sound.py`
-- `test/bot.gd` test robots: `--test=ci`, `play`, `shots`, `moves`, `net`, `mmo`
+- `tools/` makes every picture and sound, `tools/qa/` checks and films the game. See START_HERE.md
+- `test/bot.gd` test robots

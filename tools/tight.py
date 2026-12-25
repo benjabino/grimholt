@@ -8,7 +8,7 @@ G=dict(blade=(9,.07,3200,9000,.42),chop=(5,.05,900,4200,.40),stab=(4,.03,2600,80
 W=dict(chop=(.40,26),kill=(.45,22),crit=(.55,20),heavy=(.70,20),boom=(.62,20),thud=(.55,24),hit=(.18,34))
 S=dict(blade=(1350,.34,26),chop=(760,.22,34),stab=(2100,.28,40),clang=(980,.45,11),crit=(1700,.30,14))
 T=dict(blade=(-14,.17,.30),chop=(-3,.21,.32),stab=(-12,.13,.25),hit=(-13,.12,.28),hbone=(-15,.13,.35),hchit=(-14,.13,.30),hghost=(-12,.26,0),cut=(-14,.24,.30),kill=(-5,.30,.30),crit=(-5,.36,.35),heavy=(2,.36,.40),boom=(1,.36,.40),thud=(0,.18,.25),smash=(0,.27,.35),clang=(0,.20,0),fire=(-4,.50,.12),thunder=(-5,.60,.4))
-for f in sorted(glob.glob(os.path.dirname(os.path.abspath(__file__))+'/../snd/*.wav')):
+for f in sorted(glob.glob(os.environ.get('OUT',os.path.dirname(os.path.abspath(__file__))+'/../snd')+'/*.wav')):
     k=os.path.basename(f)[:-4].split('__')[0]
     if k in('swing','slash','whirl'): # air, not static: each pass sits in its own place, and leans as it goes by
         w=wave.open(f);sr,ch=w.getframerate(),w.getnchannels();x=np.frombuffer(w.readframes(w.getnframes()),np.int16).reshape(-1,ch).astype(float)/32768;w.close();p0=np.abs(x).max();n=len(x);t=np.linspace(0,1,n);c0=R.uniform(700,1500);parts=[sosfilt(butter(2,[c0*a,c0*b],'band',fs=sr,output='sos'),x,axis=0) for a,b in((.5,1.1),(1.0,2.0),(1.9,3.4))]

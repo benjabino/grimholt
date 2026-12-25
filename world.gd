@@ -11,7 +11,7 @@ signal task_step(i: int)
 class Mob:
 	var id := 0; var t := 0; var p := Vector2.ZERO; var hp := 1.0; var mhp := 1.0; var dm := 1.0; var l := 1; var dir := 0; var an := "w"; var ft := 0.0; var cd := 0.0; var el := ""; var nm := ""; var pack: Dictionary = {}
 	var hit := 0.0; var kb := Vector2.ZERO; var slow := 0.0; var frz := 0.0; var poi := 0.0; var poid := 0.0; var poit := 0.0; var burn := 0.0; var awake := false; var tgt = null; var fired := false; var sp := 1.0; var rad := 0.4; var ward := 0.0; var wt := 0.0; var home := Vector2.ZERO; var wan := Vector2.ZERO; var own := 0; var wt2 := 0.0; var boss := -1; var pat := 0; var pt := 2.0; var chg := 0.0; var cv := Vector2.ZERO; var net := Vector2.ZERO; var seen := 0.0; var bounty := false; var orig := true; var mv := false; var fx := 0.0; var born := 0.0
-	var rx := Vector2.ZERO; var rv := Vector2.ZERO; var z := 0.0; var vz := 0.0; var lag := 0.0; var shock := 0.0; var stg := 0.0; var sk := 0.0; var fl := 0.0; var rg := false; var lel := 0; var poise := 0.0; var stun := 0.0; var stunok := 0.0; var ph := 0; var setp := 0.0; var held := 0.0; var cut := -9.0
+	var rx := Vector2.ZERO; var rv := Vector2.ZERO; var z := 0.0; var vz := 0.0; var lag := 0.0; var shock := 0.0; var stg := 0.0; var sk := 0.0; var fl := 0.0; var rg := false; var lel := 0; var poise := 0.0; var stun := 0.0; var stunok := 0.0; var ph := 0; var setp := 0.0; var flin := 0.0; var fldir := 1.0; var held := 0.0; var cut := -9.0
 	func d() -> Dictionary: return D.BOSSES[boss] if boss >= 0 else D.MOB[t]
 	func key() -> String: return "B%d" % boss if boss >= 0 else kin(t, id)
 	static var hot := false # in the fire land the fire has its own children
@@ -308,16 +308,16 @@ func basic(t) -> void:
 	if d.arc > 0.0:
 		var sz = 34.0 + d.r * 66.0; if w in ["d", "c"] and me.an == "a": fx(20 if w == "d" else 21, d.el, me.p, sz, sz, 0.17, an, 1.0, 22)
 		else: fx(1, d.el, me.p, sz * (1.0 if w in ["s", "a"] else 0.84), sz * (1.0 if w in ["s", "a"] else 0.84), 0.20, an, 0.80 if w in ["s", "a"] else 0.7, 22)
-		me.ov += iso(to).normalized() * (190.0 if w != "a" else 250.0); sfx("swing" if w in ["s", "a"] else "slash", -12 if w != "a" else -10, null, 0.88 if w == "a" else 1.0 + 0.05 * (int(T * 3.0) % 3)); var n := 0; var nm = null
+		me.ov += iso(to).normalized() * (190.0 if w != "a" else 250.0); sfx("go_" + w, -11 if w != "a" else -9); var n := 0; var nm = null
 		for id in mobs.keys():
 			if not mobs.has(id): continue
 			var m: Mob = mobs[id]; var q: Vector2 = m.p - me.p
 			if q.length() - m.rad * 0.7 < d.r * 0.92 and (absf(q.angle_to(to)) < d.arc * 0.5 or q.length() < 0.8): strike(m, d.m * (1.0 if n == 0 else 0.7), d.el, me.p, {"w": 1, "cut": 1, "kb": 0.9 if w == "a" else 0.6}); n += 1; nm = m.p if nm == null else nm
-		if n: stop = maxf(stop, {"a": 0.058, "s": 0.036, "d": 0.020, "c": 0.024}[w]); add_shake({"a": 2.0, "s": 1.1, "d": 0.4, "c": 0.6}[w]); sfx({"s": "blade", "a": "chop", "d": "stab", "c": "stab"}[w], -2.0 + minf(n, 4) * 0.8, nm); buzz(12 if w == "a" else 7)
+		if n: stop = maxf(stop, {"a": 0.058, "s": 0.036, "d": 0.020, "c": 0.024}[w]); add_shake({"a": 2.0, "s": 1.1, "d": 0.4, "c": 0.6}[w]); sfx("hit_" + w, -2.0 + minf(n, 4) * 0.8, nm); buzz(12 if w == "a" else 7)
 	else:
 		var v := to.normalized(); me.ov -= iso(to).normalized() * {"t": 70.0, "n": 50.0, "b": 90.0, "x": 190.0}[w]; if w == "x": punch(-to, 2.0)
 		var kind: String = {"t": "bolt", "n": "bolt", "b": "arrow", "x": "arrow"}[w]
-		shoot(me.p + v * 0.4, v * {"t": 11.0, "n": 14.0, "b": 17.0, "x": 19.0}[w], {"k": kind, "el": d.el, "m": d.m, "pierce": 2 if w == "x" else 0, "boom": 1.1 if w == "t" else 0.0, "w": 1, "mine": true}); sfx({"t": "fire", "n": "zap", "b": "bow", "x": "bow"}[w], -5); shotn += 1
+		shoot(me.p + v * 0.4, v * {"t": 11.0, "n": 14.0, "b": 17.0, "x": 19.0}[w], {"k": kind, "el": d.el, "m": d.m, "pierce": 2 if w == "x" else 0, "boom": 1.1 if w == "t" else 0.0, "w": 1, "mine": true}); sfx({"t": "go_t", "n": "go_n", "b": "bow", "x": "go_x"}[w], -5); shotn += 1
 		if S.keys.has("skyfall") and shotn % 6 == 0: cast_at("arain", 2, me.p, t.p if t and mobs.has(t.id) else ahead(5.0), 0.8)
 func target(r: float):
 	var b = null; var bd := r * 1.4; var fd := facing()
@@ -441,6 +441,7 @@ func show_hit(m: Mob, v: float, cr: bool, el: int, from: Vector2, kb: float, min
 	bleed(m, dv, 8 if cr else 4)
 	if m.boss >= 0: # even he feels it
 		m.rv += iso(dv).normalized() * (90.0 if cr else 34.0)
+		if (cr or v > m.mhp * 0.010) and m.flin < -0.35 and m.stun <= 0.0: m.flin = 0.30; m.fldir = signf(iso(dv).x) if absf(iso(dv).x) > 0.1 else 1.0
 		if cr: for k in 2: gib(m.p, dv, 5, m.d().h * 0.7)
 	if cr:
 		stop = maxf(stop, 0.035)
@@ -1012,7 +1013,7 @@ func steer(m: Mob, tp: Vector2) -> Vector2:
 		var f := flow[y * L.W + x]; if f < b: b = f; bv = (Vector2(x + 0.5, y + 0.5) - m.p).normalized()
 	return bv
 func think(m: Mob, dt: float, grid: Dictionary) -> void:
-	m.ft += dt * (0.0 if m.frz > 0 else 0.55 if m.slow > 0 else 1.0); m.hit = maxf(0.0, m.hit - dt); m.stg = maxf(0.0, m.stg - dt); m.frz = maxf(0.0, m.frz - dt); m.slow = maxf(0.0, m.slow - dt); m.ward = maxf(0.0, m.ward - dt)
+	m.ft += dt * (0.0 if m.frz > 0 else 0.55 if m.slow > 0 else 1.0); m.hit = maxf(0.0, m.hit - dt); m.stg = maxf(0.0, m.stg - dt); m.flin -= dt; m.frz = maxf(0.0, m.frz - dt); m.slow = maxf(0.0, m.slow - dt); m.ward = maxf(0.0, m.ward - dt)
 	m.rv += (-m.rx * 560.0 - m.rv * 25.0) * dt; m.rx += m.rv * dt; m.shock = maxf(0.0, m.shock - dt); m.burn = maxf(0.0, m.burn - dt)
 	if m.held > 0.0: m.held -= dt; m.z = lerpf(m.z, 26.0, 1.0 - exp(-dt * 26.0)); m.vz = 0.0
 	elif m.z > 0.0 or m.vz > 0.0:
@@ -1233,6 +1234,9 @@ func boss_think(m: Mob, dt: float, tp: Vector2, bd: float, tid: int) -> void:
 	if m.ph < 2 and m.hp < m.mhp * (0.72 if m.ph == 0 else 0.30) and m.chg <= 0.0: m.ph += 1; m.setp = 3.4; m.an = "a"; m.ft = 0.0; m.fired = true; ev("set", {"b": m.boss, "x": m.p.x, "y": m.p.y}); setpiece(m, tp); return
 	if m.chg > 0.0:
 		m.chg -= dt; m.p = wide(m.p, m.cv * dt); m.mv = true; m.fx -= dt
+		var post := L.frail(m.p + m.cv.normalized() * 0.7, 1.5)
+		if post >= 0: # he runs into his own furniture, and it costs him
+			ev("fell", {"i": post, "x": L.props[post][0], "y": L.props[post][1]}); m.chg = 0.0; m.pt = 1.4; m.poise = 0.0; m.stunok = T + 6.0; ev("stun", {"id": m.id, "d": 2.8, "own": 1}); return
 		if m.fx <= 0: m.fx = 0.09; tele(m.p, 1.5, 0.05, m.dm * 0.9, d.el)
 		return
 	m.cd -= dt; m.pt -= dt
@@ -1372,12 +1376,21 @@ func apply(k: String, e: Dictionary) -> void:
 		"rat": banner.emit("Ratatosk", "That is your gold he is running off with", Color("ffb060")); sfx("learn", -2); sfx("quest", -8); buzz(30)
 		"spill": spill(Vector2(e.x, e.y), int(e.n))
 		"ratgone": var gp := Vector2(e.x, e.y); fx(4, 7, gp, 70, 200, 0.7, 0, 1.1, 0); sparks(gp, 7, 20, 3.0); feed.emit("Ratatosk is away up the tree", Color("f0c860")); sfx("evade", -4)
+		"fell":
+			var fi := int(e.i); if fi < 0 or fi >= L.props.size() or (L.props[fi][2] as String) == "" or Vector2(L.props[fi][0], L.props[fi][1]).distance_to(Vector2(e.x, e.y)) > 0.1: return
+			var fp := Vector2(e.x, e.y); L.fell(fi); H["crashes"] = int(H.get("crashes", 0)) + 1; flow_t = 0.0; sfx("smash", 2.0, fp, 0.72); sfx("boom", -2.0, fp, 0.8); add_shake(7); stop = maxf(stop, 0.06); dust(fp, 18); ring(fp, 170, 5.0)
+			for kk in 12: gib(fp, Vector2.from_angle(R.randf() * TAU), 3, R.randf_range(8, 54))
+			debris(fp, 0, 5); fx(16, 0, fp, 130, 65, 6.0, R.randf(), 1.0, 0)
 		"stun":
 			if not mobs.has(int(e.id)): return
-			var sm: Mob = mobs[int(e.id)]; sm.stun = e.d; sm.an = "w"; sm.ft = 0.0; sm.mv = false; stop = maxf(stop, 0.07); slowmo = maxf(slowmo, 0.22); add_shake(8); sfx("bigkill", -3.0, sm.p); sfx("b%da" % sm.boss, -4.0, sm.p, 1.12); dust(sm.p, 16); ring(sm.p, 240, 5.0); sparks(sm.p, 7, 26, 5.0, sm.d().h * 0.5); buzz(50); say(sm.p, "Staggered", Color("ffd860"), 1, sm.d().h + 20.0)
+			var sm: Mob = mobs[int(e.id)]; sm.stun = e.d; sm.an = "w"; sm.ft = 0.0; sm.mv = false; stop = maxf(stop, 0.07); slowmo = maxf(slowmo, 0.22); add_shake(8); sfx("bigkill", -3.0, sm.p); sfx("b%da" % sm.boss, -4.0, sm.p, 1.12); dust(sm.p, 16); ring(sm.p, 240, 5.0); sparks(sm.p, 7, 26, 5.0, sm.d().h * 0.5); buzz(50); say(sm.p, "Stunned himself" if e.has("own") else "Staggered", Color("ffd860"), 1, sm.d().h + 20.0)
 		"set": # the ground itself joins in
-			banner.emit(D.BSET[int(e.b)][0], D.BSET[int(e.b)][1], D.ECOL[int(D.BOSSES[int(e.b)].el)].lightened(0.35)); sfx("roar", -1.0); sfx("b%da" % int(e.b), 0.0, Vector2(e.x, e.y), 0.9); add_shake(7); dark(0.45, 0.2); ring(Vector2(e.x, e.y), 300, 6.0); buzz(40)
-		"boss": var b: Dictionary = D.BOSSES[int(e.b)]; banner.emit(b.n, b.say, Color("e04a30")); sfx("roar"); add_shake(9); if snd: snd.music("boss%d" % clampi(int(e.b), 0, 4))
+			if snd: snd.quiet = 0.46
+			banner.emit(D.BSET[int(e.b)][0], D.BSET[int(e.b)][1], D.ECOL[int(D.BOSSES[int(e.b)].el)].lightened(0.35)); later.append([0.42, func(): sfx("roar", 0.0); sfx("b%da" % int(e.b), 1.0, Vector2(e.x, e.y), 0.9); add_shake(7)]); dark(0.45, 0.2); ring(Vector2(e.x, e.y), 300, 6.0); buzz(40)
+		"boss": var b: Dictionary = D.BOSSES[int(e.b)]; banner.emit(b.n, b.say, Color("e04a30")); sfx("roar"); add_shake(9); boss_in(int(e.b))
+func boss_in(b: int) -> void:
+	if snd: snd.music("boss%d" % clampi(b, 0, 4))
+	if int(H.get("crashes", 0)) < 2 and b != 3 and L.kind == "dun": later.append([5.0, func(): feed.emit("When it charges, stand so it runs into something solid", Color("ffd860"))])
 func tele(p: Vector2, r: float, d: float, v: float, el: int) -> void: ev("tele", {"x": p.x, "y": p.y, "r": r, "d": d, "v": v, "el": el})
 func wedge(p: Vector2, v: Vector2, r: float, half: float, d: float, dm: float, el: int) -> void: ev("tele", {"x": p.x, "y": p.y, "r": r, "d": d, "v": dm, "el": el, "sh": 1, "a": v.angle(), "h": half}) # a slice of the floor
 func lane(p: Vector2, v: Vector2, r: float, half: float, d: float, dm: float, el: int) -> void: ev("tele", {"x": p.x, "y": p.y, "r": r, "d": d, "v": dm, "el": el, "sh": 2, "a": v.angle(), "h": half}) # a strip of it
@@ -1389,7 +1402,9 @@ func fire(p: Vector2, v: Vector2, dm: float, el: int, s: String, o := {}) -> voi
 	var e := {"x": p.x, "y": p.y, "vx": v.x, "vy": v.y, "v": dm, "el": el, "s": s}; if o.size(): e["o"] = o
 	ev("fire", e)
 func mire(p: Vector2, r: float, d: float, v: float, el: int) -> void: ev("mire", {"x": p.x, "y": p.y, "r": r, "d": d, "v": v, "el": el}) # ground you do not want to stand on
-func telegraphs(dt: float) -> void:
+var foe_fx := false # what follows is theirs, so it may be red
+func telegraphs(dt: float) -> void: foe_fx = true; teles_(dt); foe_fx = false
+func teles_(dt: float) -> void:
 	for i in range(hurled.size() - 1, -1, -1): hurled[i].t += dt; if hurled[i].t > hurled[i].d: hurled.remove_at(i)
 	for i in range(teles.size() - 1, -1, -1):
 		var t: Dictionary = teles[i]; t.t += dt
@@ -1654,6 +1669,7 @@ func say(p: Vector2, t: String, c: Color, big: int, h := 58.0) -> void:
 	if texts.size() > 46: texts.pop_front()
 	texts.append({"p": iso(p) - Vector2(R.randf_range(-9, 9), h * 0.9), "s": t, "c": c, "b": big, "t": 0.0, "vx": R.randf_range(-16, 16)})
 func fx(k: int, el: int, p: Vector2, w: float, h: float, dur: float, ang := 0.0, pw := 1.0, z := 0.0, top := 1, base := 0) -> void:
+	if k in [2, 8, 15, 16, 20] and el == 1 and not foe_fx: el = 7 # red on the ground is theirs. yours is gold
 	if k == 3: for f in fxs: if f.k == 3 and f.t < 0.12 and (f.p as Vector2).distance_squared_to(p) < 2.2: pw *= 0.72 # never a heap of light, always the last blast
 	if fxs.size() < 190: fxs.append({"k": k, "el": el, "p": p, "w": w, "h": h, "t": 0.0, "dur": dur, "ang": fposmod(ang, TAU) / TAU, "pw": pw, "z": z, "top": top, "base": base or k in [4, 9, 14], "fl": k in [2, 5, 7, 8, 10, 15, 16, 17, 18, 19, 20]})
 func part(p: Vector2, v: Vector2, z: float, vz: float, life: float, c: Color, k: int) -> void: # k: 0 blood 1 bone dust 2 spark 3 dust
@@ -1684,7 +1700,7 @@ func debris(p: Vector2, el: int, n: int) -> void:
 func skybolt(p: Vector2, el: int) -> void:
 	dark(0.6, 0.05); flare(p, 300, el, 2.2); scorch(p, 1.0); for m in mobs.values(): if m.p.distance_to(p) < 1.4: m.shock = 0.3
 	fxs.append({"k": -1, "el": el, "a": iso(p) - Vector2(R.randf_range(-50, 50), 300), "b": iso(p), "p": p, "t": 0.0, "dur": 0.28, "s": R.randi(), "top": 1, "z": 0.0, "w": 130.0}); fx(4, el, p, 54, 230, 0.26, 0, 0.8, 0); sfx("thunder", -7); add_shake(3)
-func meteor(p: Vector2, r: float, m: float, el: int, mine: bool) -> void: fx(7, el, p, r * 62, r * 31, 0.55, 0, 0.7, 0, 0); gibs.append({"p": p - Vector2(2.2, -0.6), "v": Vector2(4.0, -1.1), "z": 330.0, "vz": -600.0, "t": 0.0, "k": "meteor", "r": 0.0, "g": 9}); later.append([0.55, func(): blast(p, r, m, el, mine, {"kb": 1.2, "pop": 190.0}); fx(16, el, p, r * 84, r * 42, 3.0, R.randf(), 1.2, 0); punch(Vector2(0.6, 0.6), 6.0); if snd: snd.play("heavy", -3, R.randf_range(0.85, 1.1))])
+func meteor(p: Vector2, r: float, m: float, el: int, mine: bool) -> void: fx(7, 7 if mine else 1, p, r * 62, r * 31, 0.55, 0, 0.7, 0, 0); gibs.append({"p": p - Vector2(2.2, -0.6), "v": Vector2(4.0, -1.1), "z": 330.0, "vz": -600.0, "t": 0.0, "k": "meteor", "r": 0.0, "g": 9}); later.append([0.55, func(): blast(p, r, m, el, mine, {"kb": 1.2, "pop": 190.0}); fx(16, el, p, r * 84, r * 42, 3.0, R.randf(), 1.2, 0); punch(Vector2(0.6, 0.6), 6.0); if snd: snd.play("heavy", -3, R.randf_range(0.85, 1.1))])
 func ghosttrail(a: Vector2, b: Vector2, el: int) -> void:
 	for i in 5: corpses.append({"p": a.lerp(b, i / 5.0), "v": Vector2.ZERO, "k": "", "w": S.w, "lk": lk, "d": me.get("dir", 0), "t": 0.0, "ghost": 0.10 + i * 0.05, "el": el})
 	var s := iso(b - a); fxs.append({"k": 11, "el": el, "p": a.lerp(b, 0.5), "w": maxf(s.length() * 1.15, 40.0), "h": 40.0, "t": 0.0, "dur": 0.25, "ang": 0.0, "pw": 1.1, "z": 24.0, "top": 1, "base": 0, "fl": false, "rot": s.angle()})
@@ -1851,9 +1867,20 @@ func hero_frame(sh: String, w: String, an: String, dir: int, ft: float, adur: fl
 		"a": return "%s_a%d_%d" % [sh, dir, mini(9, int(ft / maxf(adur, 0.05) * 10.0))]
 		"d": return "%s_d%d_%d" % [sh, dir, mini(7, int(ft * 11.0))]
 	return "%s_i%d_%d" % [sh, dir, int(ft * 5.0) % 6]
+func body_(ci: CanvasItem, m: Mob, u: Vector2, c: Color) -> void: # a lord breathes, gives under a heavy blow, sags on his knees and pushes himself up again. the same picture, moved
+	var lean := 0.0; var tall := 1.0; var fat := 1.0
+	if m.stun > 0.0:
+		var into := 2.3 - minf(m.stun, 2.3); tall = 1.0 + 0.030 * sin(T * 5.4) - 0.10 * exp(-into * 7.0) * cos(into * 16.0); lean = 0.035 * sin(T * 2.7); fat = 2.0 - tall
+		if m.stun < 0.40: var up := 1.0 - m.stun / 0.40; tall += 0.07 * sin(up * PI); lean += 0.05 * sin(up * PI * 3.0) * (1.0 - up)
+	else:
+		if m.flin > 0.0: var f := sin(PI * pow(1.0 - m.flin / 0.30, 0.55)); lean = 0.17 * f * m.fldir; tall -= 0.050 * f; fat += 0.030 * f
+		elif m.setp > 0.0: lean = 0.014 * sin(T * 38.0)
+		elif not m.mv and m.an != "a": tall = 1.0 + 0.012 * sin(T * 2.4); fat = 2.0 - tall
+	if lean == 0.0 and tall == 1.0: spr(ci, mob_frame(m), u, c); return
+	ci.draw_set_transform_matrix(Transform2D(Vector2(1, 0), Vector2(-lean, 1), u.round())); slab_(ci, mob_frame(m), Vector2.ZERO, c, 0.0, 1.0, fat, tall); ci.draw_set_transform_matrix(Transform2D.IDENTITY)
 func mob_frame(m: Mob) -> String:
 	if m.stg > 0.0 and m.boss < 0 and (m.an != "a" or m.fired): return "%s_d%d_%d" % [m.key(), m.dir, 1 if m.stg > 0.05 else 0] # it rocks back
-	if m.boss >= 0 and m.stun > 0.0: return "%s_d%d_%d" % [m.key(), 1 if m.dir in [0, 1, 2, 3] else 7, mini(2, int(minf((2.3 - m.stun) * 12.0, m.stun * 7.0)))]
+	if m.boss >= 0 and m.stun > 0.0: return "%s_d%d_%d" % [m.key(), 1 if m.dir in [0, 1, 2, 3] else 7, mini(2, maxi(0, int(minf((2.8 - m.stun) * 12.0, m.stun * 7.0))))]
 	if m.an == "a": return "%s_a%d_%d" % [m.key(), m.dir, clampi(int(m.ft / (0.95 if m.boss >= 0 or m.t == 4 else 0.62) * (12.0 if m.boss >= 0 else 10.0)), 0, 11 if m.boss >= 0 else 9)]
 	var sp: float = m.d().sp; return "%s_w%d_%d" % [m.key(), m.dir, int(m.ft * (5.2 + sp * 3.1)) % 10] if m.mv else "%s_i%d_%d" % [m.key(), m.dir, int(m.ft * 5.0 + m.id * 1.7) % 6]
 func on(s: Vector2, mx := 130.0, my := 170.0) -> bool: return s.x > -mx and s.y > -40 and s.x < vs.x + mx and s.y < vs.y + my
@@ -1964,7 +1991,8 @@ func draw_main() -> void:
 				if m.an == "a" and m.t != 1 and m.t != 3: var lk: float = m.ft / (0.95 if m.boss >= 0 or m.t == 4 else 0.62); u += (Vector2(sin(m.dir * PI / 4), cos(m.dir * PI / 4) * 0.5) * (smoothstep(0.38, 0.52, lk) * (1.0 - smoothstep(0.62, 0.95, lk)) * 11.0 - smoothstep(0.0, 0.34, lk) * (1.0 - smoothstep(0.38, 0.46, lk)) * 5.0)).round()
 				var sq := 1.0 if m.lag <= 0.0 or m.boss >= 0 else 0.92
 				var sz := 1.0 if m.boss >= 0 else 1.14 if m.el != "" else 0.92 + 0.16 * float((m.id * 31) % 23) / 23.0
-				if sq < 1.0 or sz != 1.0: slab_(ci, mob_frame(m), u, c, 0.0, 1.0, (1.07 if sq < 1.0 else 1.0) * sz, sq * sz)
+				if m.boss >= 0: body_(ci, m, u, c)
+				elif sq < 1.0 or sz != 1.0: slab_(ci, mob_frame(m), u, c, 0.0, 1.0, (1.07 if sq < 1.0 else 1.0) * sz, sq * sz)
 				else: spr(ci, mob_frame(m), u, c)
 				if m.burn > 0.0: var fh: float = m.d().h * 0.85; q8(ci, 9, 2, Rect2(u.x - fh * 0.24, u.y - fh * 1.15, fh * 0.48, fh), 0.2, fmod(m.id * 0.37, 1.0), minf(1.0, m.burn * 2.0) * 0.85)
 			4:
@@ -2025,7 +2053,7 @@ func q8(ci: CanvasItem, k: int, el: int, r: Rect2, age: float, ang := 0.0, pw :=
 func draw_gfx() -> void:
 	if L == null: return
 	var ci: Node2D = lay.gfx
-	for t in teles: var s := iso(t.p) - cam; var w: float = t.r * 92.0; q8(ci, [7, 23, 24][t.sh], 1 if t.el in [0, 1, 2] else t.el, Rect2(s.x - w / 2, s.y - w / 4, w, w / 2), t.t / t.dur, fposmod((t.a + PI / 4.0) / TAU, 1.0) if t.sh else 0.0, 1.0 if t.sh == 0 else t.h if t.sh == 1 else t.h / t.r)
+	for t in teles: var s := iso(t.p) - cam; var w: float = t.r * 92.0; q8(ci, [7, 23, 24][t.sh], 1, Rect2(s.x - w / 2, s.y - w / 4, w, w / 2), t.t / t.dur, fposmod((t.a + PI / 4.0) / TAU, 1.0) if t.sh else 0.0, 1.0 if t.sh == 0 else t.h if t.sh == 1 else t.h / t.r)
 	for m in mobs.values(): if m.el != "": var s := iso(m.p) - cam; if on(s): q8(ci, 15, D.ELITE[m.el][1], Rect2(s.x - 40, s.y - 20, 80, 40), 0.3, 0.3, 0.9)
 	for o in L.objs: if o.k == "ev" and not o.has("gone") and int(o.e) != 3: var es := iso(Vector2(o.x, o.y)) - cam; if on(es): q8(ci, 15, D.HAPPEN[int(o.e)][3], Rect2(es.x - 46, es.y - 23, 92, 46), 0.3, 0.4, 0.8 + 0.25 * sin(T * 3.0)); q8(ci, 0, D.HAPPEN[int(o.e)][3], Rect2(es.x - 40, es.y - 66, 80, 80), 0, 0, 0.35 + 0.15 * sin(T * 3.0))
 	if happ.size() and happ.e == 0: var hs2 := iso(happ.p) - cam; q8(ci, 8, 4, Rect2(hs2.x - 285, hs2.y - 142, 570, 285), 0.35 + 0.05 * sin(T * 4.0), 0, 0.85)
@@ -2033,7 +2061,7 @@ func draw_gfx() -> void:
 	for f in fxs: if f.k >= 0 and f.fl: fxdraw(ci, f)
 	for z in zones: var s := iso(z.p) - cam; var w: float = z.r * 96.0; if z.k == "void": q8(ci, 5, z.el, Rect2(s.x - w * 0.6, s.y - w * 0.3, w * 1.2, w * 0.6), z.t / z.dur, 0, 1.0)
 	for z in zones: var s := iso(z.p) - cam; var w: float = z.r * 96.0; if z.k in ["venom", "ice", "fire"]: q8(ci, 10, 1 if z.has("foe") and z.el in [0, 1, 2] else z.el, Rect2(s.x - w / 2, s.y - w / 4, w, w / 2), z.t / z.dur, z.get("s", 0.0), 1.15 if z.has("foe") else 0.36 if z.el == 5 else 0.62)
-	for z in zones: if z.has("foe"): var s := iso(z.p) - cam; var w: float = z.r * 96.0; q8(ci, 7, 1 if z.el in [0, 1, 2] else z.el, Rect2(s.x - w / 2, s.y - w / 4, w, w / 2), 0.03, 0, (0.85 + 0.25 * sin(T * 8.0)) * clampf((z.dur - z.t) * 2.0, 0.0, 1.0) * clampf(z.t * 5.0, 0.0, 1.0))
+	for z in zones: if z.has("foe"): var s := iso(z.p) - cam; var w: float = z.r * 96.0; q8(ci, 7, 1, Rect2(s.x - w / 2, s.y - w / 4, w, w / 2), 0.03, 0, (0.85 + 0.25 * sin(T * 8.0)) * clampf((z.dur - z.t) * 2.0, 0.0, 1.0) * clampf(z.t * 5.0, 0.0, 1.0))
 	for o in L.objs: if o.k in ["gate", "exit", "deeper"]: var s := iso(Vector2(o.x, o.y)) - cam; if on(s): q8(ci, 5, 4 if o.k == "gate" else 5 if o.k == "exit" else 1, Rect2(s.x - 40, s.y - 22, 80, 40), 0.5, 0, 0.55)
 	if ultt > 0.0: var s := iso(me.p) - cam; q8(ci, 15, D.ULT[H.cls][1], Rect2(s.x - 60, s.y - 30, 120, 60), 0.3, 0, 1.3)
 	elif S.get("heir", -1) >= 0 and me.hp > 0.0: var s := iso(me.p) - cam; q8(ci, 15, int(D.GODS[S.heir][2]), Rect2(s.x - 54, s.y - 27, 108, 54), 0.3, 0, 1.0 + 0.3 * sin(T * 3.0))

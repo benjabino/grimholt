@@ -23,6 +23,19 @@ func wet(p: Vector2) -> bool: # the shore you can see, not the tile it sits in
 	var f := q - Vector2(x, y); return lerpf(lerpf(img.get_pixel(x, y).a, img.get_pixel(x + 1, y).a, f.x), lerpf(img.get_pixel(x, y + 1).a, img.get_pixel(x + 1, y + 1).a, f.x), f.y) > 0.58
 func tclear(p: Vector2, r: float) -> bool:
 	return at(int(floor(p.x - r)), int(floor(p.y - r))) != 1 and at(int(floor(p.x + r)), int(floor(p.y - r))) != 1 and at(int(floor(p.x - r)), int(floor(p.y + r))) != 1 and at(int(floor(p.x + r)), int(floor(p.y + r))) != 1 and not wet(p)
+const FRAIL := ["pillar", "idol", "prow", "roost", "sarc", "totem", "grave", "rock", "srock", "arock", "table", "rack", "cauldron", "boxes", "hides", "forge", "strunk", "spike", "bram", "char"]
+func frail(p: Vector2, r: float) -> int: # what stands in a lord's own hall and would not survive him
+	if kind != "dun" or theme >= 0 or p.distance_to(boss_at) > 13.0: return -1
+	var b := -1; var bd := r
+	for i in props.size():
+		var q: Array = props[i]; if int(q[3]) != 1 or float(q[4]) > 0.0 or not (q[2] as String).rstrip("0123456789") in FRAIL: continue
+		var d := p.distance_to(Vector2(q[0], q[1])); if d < bd: bd = d; b = i
+	return b
+func fell(i: int) -> void: # and then it does not stand there any more
+	var q: Array = props[i]; q[3] = 0; q[2] = ""; var c := Vector2(q[0], q[1])
+	for j in range(int(c.y) - 2, int(c.y) + 3): for k in range(int(c.x) - 2, int(c.x) + 3):
+		var l: Array = cir.get(j * W + k, [])
+		for n in range(l.size() - 1, -1, -1): if Vector2(l[n].x, l[n].y).distance_to(c) < 0.05: l.remove_at(n)
 func clear(p: Vector2, r: float) -> bool:
 	if not tclear(p, r): return false
 	for c in cir.get(int(p.y) * W + int(p.x), []): if Vector2(p.x - c.x, p.y - c.y).length() < c.z + r: return false

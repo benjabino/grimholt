@@ -4,6 +4,34 @@ const FILE := "user://grimholt.json"
 static var d := {}          # {gold, stash[], heroes[], cur, seen, opt}
 static var persist := true
 static var rng := RandomNumberGenerator.new()
+# ------------------------------------------------------------ the company you keep
+static func uid() -> String: # who this phone is to the others: a random word, nothing about you
+	if str(d.get("uid", "")).length() == 16: return d.uid
+	var s := ""
+	for i in 16: s += "abcdefghjkmnpqrstuvwxyz23456789"[rng.randi() % 31]
+	d["uid"] = s; return s
+static func is_blocked(u: String) -> bool: return u != "" and (d.get("block", {}) as Dictionary).has(u)
+static func block(u: String, n: String) -> void:
+	if u == "": return
+	if not d.has("block"): d["block"] = {}
+	d.block[u] = n; save()
+static func unblock(u: String) -> void: (d.get("block", {}) as Dictionary).erase(u); save()
+const RUDE := "shpx zbgureshpxre fuvg ohyyfuvg ovgpu phag pbpx qvpx chffl nffubyr onfgneq juber fyhg gjng jnaxre cevpx wvmm phz oybjwbo unaqwbo encr encvfg avttre avttn snttbg snt qlxr genaal ergneq fcvp puvax tbbx xvxr jrgonpx pbba cnxv enturnq ornare gbjryurnq anmv uvgyre xlf crqb cbea qvyqb cravf intvan" # kept turned by thirteen letters
+const LOOK := {"a": "[a@4]", "e": "[e3]", "i": "[i1!]", "o": "[o0]", "s": "[s$5]", "t": "[t7]"}
+static var rude: RegEx
+static func soft(s: String) -> String: # what other people say, with the worst words covered. A switch in the menu turns it off
+	if int((d.get("opt", {}) as Dictionary).get("raw", 0)) == 1: return s
+	if rude == null:
+		var l := PackedStringArray()
+		for q in RUDE.split(" "):
+			var o := PackedStringArray()
+			for i in q.length():
+				var ch := String.chr(97 + (q.unicode_at(i) - 97 + 13) % 26); o.append(LOOK.get(ch, ch) + "+")
+			l.append("[\\W_]?".join(o))
+		rude = RegEx.new(); rude.compile("(?i)(?<![a-z])(" + "|".join(l) + ")(e?s|ed|ers?|ing?|y|ty|ted|ting?|face|head|heads|hole|wit|bag)?(?![a-z])")
+	var at := s
+	for g in rude.search_all(s): at = at.replace(g.get_string(), "*".repeat(g.get_string().length()))
+	return at
 static func fresh() -> Dictionary: return {"v": 1, "cur_": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "gold": 0, "stash": [], "heroes": [], "cur": -1, "opt": {"snd": 1.0, "mus": 0.7, "shake": 1.0}}
 static func boot() -> void:
 	rng.randomize(); d = fresh()
@@ -14,6 +42,10 @@ static func boot() -> void:
 	if not d.has("gbv_"): # what the first testers had dug up turns to gold
 		var old := 0; for x in d.cur_: old += int(x)
 		d.gold += old * 150; d.cur_ = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]; d["gbv_"] = 1
+	for k in ["held", "away"]: # the game closed in the middle of a trade
+		for it in d.get(k, []): d.stash.append(it)
+		d[k] = []
+	uid()
 	for h in d.heroes: fix(h)
 static func fix(h: Dictionary) -> void:
 	var b := blank(h.get("cls", "warrior"), h.get("n", "Nameless"))

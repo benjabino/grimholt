@@ -1,6 +1,6 @@
 class_name Net extends Node
 ## A party of two to four. Everyone hears everything; the lowest dice roll keeps the monsters.
-const VER := 2
+const VER := 3
 signal changed
 signal zone(z: Dictionary)
 signal lost(why: String)
@@ -30,7 +30,7 @@ func crown(to: int, v: int) -> void:
 	hi_t = 0.0; lead.emit(leader()); changed.emit()
 signal lead(id: int)
 func before(k: int) -> bool: var a: int = sens.get(k, 0); return a < sen or (a == sen and k < id)
-func hello() -> Dictionary: return {"k": "hi", "v": VER, "n": w.H.n, "l": w.H.l, "w": w.S.get("w", "s"), "c": w.H.cls, "sen": sen, "in": settled, "q": w.own_q()}
+func hello() -> Dictionary: return {"k": "hi", "v": VER, "n": w.H.n, "l": w.H.l, "w": w.S.get("w", "s"), "c": w.H.cls, "sen": sen, "in": settled, "q": w.own_q(), "u": P.uid()}
 func send(d: Dictionary) -> void:
 	if closed: return
 	d["f"] = id; raw(pack(d), -1)
@@ -104,10 +104,11 @@ func hear(d: Dictionary) -> void:
 	if d.k == "bye": if known.has(f): drop(f); return
 	if d.k == "hi":
 		if d.v != VER: shut("Your friend has a different version of the game."); return
+		if P.is_blocked(str(d.get("u", ""))): shut("You left. Someone you blocked was in that party."); return
 		var fresh := not known.has(f); known[f] = 0.0; sens[f] = int(d.get("sen", 0))
 		if not settled and bool(d.get("in", false)) and sen <= int(d.get("sen", 0)): sen = int(d.get("sen", 0)) + 1; settled = true; hi_t = 0.0; changed.emit() # they were already on the road: I follow
 		if not mates.has(f): mates[f] = {"p": Vector2(-50, -50), "net": Vector2(-50, -50), "dir": 0, "an": "i", "ft": 0.0, "atk": 0.0, "hp": 1.0, "mhp": 1.0, "sid": -1, "e": 0, "et": 0.0}
-		mates[f].merge({"n": str(d.n).left(16), "l": d.l, "w": d.w, "c": d.c, "q": w.safe_q(d.get("q"))}, true)
+		mates[f].merge({"u": str(d.get("u", "")).left(24), "n": P.soft(clean(str(d.n))).left(16), "l": d.l, "w": d.w, "c": d.c, "q": w.safe_q(d.get("q"))}, true)
 		if fresh: hi_t = 0.0; changed.emit(); if is_host() and not cur_zone.is_empty(): send(cur_zone)
 		return
 	if not known.has(f): return
@@ -118,6 +119,7 @@ func hear(d: Dictionary) -> void:
 			o.sid = int(d.get("s", -1)); o.net = q; o.hp = d.h; o.mhp = d.m; o.l = d.l; o.w = d.w if D.WPN.has(d.w) else "s"; o["lk"] = P.safe_look(d.get("q"))
 			if o.atk <= 0.0: o.dir = int(d.d) & 7; if o.an != d.a: o.an = d.a; o.ft = 0.0
 		"lead": if f == leader(): crown(int(d.to), int(d.v))
-		"chat": w.chat.emit(f, str(o.n), clean(str(d.get("s", ""))))
+		"chat": w.chat.emit(f, str(o.n), P.soft(clean(str(d.get("s", "")))))
+		"tr": if int(d.get("to", 0)) == id and w.ui: w.ui.trade_msg(f, d)
 		"z": if before(f): cur_zone = d; zone.emit(d)
 		_: if not w.sh(): w.hear(d, f, id)

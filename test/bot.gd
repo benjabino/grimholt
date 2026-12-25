@@ -38,6 +38,9 @@ func _process(dt: float) -> void:
 		"wild": wild_test()
 		"old": old_test()
 		"pq": party_test()
+		"deal": deal_test()
+		"lord": lord_test()
+		"shelf": shelf_test()
 		"work": work_test()
 		"rune": rune_test()
 		"hole": hole_test()
@@ -719,7 +722,7 @@ func work_test() -> void: # the workshop keeps its promises
 	print("WORK END bad ", bad); get_tree().quit()
 
 func party_test() -> void: # one road for all of you, and whoever leads chooses it
-	set_process(false); var who: String = m.arg.role; var ho: bool = who == "host"; P.create("warrior" if ho else "archer", "Nathan" if ho else "Spencer"); m.start_game(); w.packs_off = true; gear(6 if ho else 24); w.H.open = 1 if ho else 3; m.start_net(); var wait := func(t_: float) -> void: await get_tree().create_timer(t_).timeout
+	set_process(false); var who: String = m.arg.role; var ho: bool = who == "host"; P.create("warrior" if ho else "archer", "Brand" if ho else "Signy"); m.start_game(); w.packs_off = true; gear(6 if ho else 24); w.H.open = 1 if ho else 3; m.start_net(); var wait := func(t_: float) -> void: await get_tree().create_timer(t_).timeout
 	if ho: m.net.listen(7791, 2)
 	else: await get_tree().create_timer(float(m.arg.get("late", "1"))).timeout; m.net.dial("127.0.0.1", 7791, 2)
 	var q := 0.0; while not (m.net and m.net.settled and m.net.mates.size()) and q < 25: await get_tree().create_timer(0.2).timeout; q += 0.2
@@ -728,23 +731,94 @@ func party_test() -> void: # one road for all of you, and whoever leads chooses 
 	await wait.call(2.5); tell.call("together"); var hp0: float = P.stats(w.H).maxhp; print("PQ ", who, " life ", int(w.S.maxhp), " of ", int(hp0), " weapon ", int(w.S.wd), " of ", int(P.stats(w.H).wd))
 	if not ho: ui.speak("hi there"); w.qdone("talk")
 	else: ui.speak("hello")
-	await wait.call(2.0); tell.call("after spencer spoke to the elder")
+	await wait.call(2.0); tell.call("after the guest spoke to the elder")
 	if ho: w.jump_to(m.near_open(w.L, w.L.qgiant + Vector2(3, 3)))
-	await wait.call(2.0); tell.call("after nathan found the giant")
+	await wait.call(2.0); tell.call("after the host found the giant")
 	if ho: await shot("pq_hud"); ui.open("party"); await wait.call(0.5); await shot("pq_party"); ui.open("chat"); await wait.call(0.5); await shot("pq_chat"); ui.open("tasks"); await wait.call(0.5); await shot("pq_tasks"); ui.open("")
 	else: w.H.area = 1; w.H["q"] = 0; m.net.hi_t = 0.0; await wait.call(1.6)
 	await wait.call(1.5); var g0 := int(P.d.gold); if ho: w.qdone("slay")
-	await wait.call(2.0); tell.call("after nathan won, gold +%d" % (int(P.d.gold) - g0))
+	await wait.call(2.0); tell.call("after the host won, gold +%d" % (int(P.d.gold) - g0))
 	if ho: m.net.give_lead(m.net.mates.keys()[0])
 	await wait.call(2.0); tell.call("after the lead was handed over, net host %s" % m.net.is_host())
 	if ho: print("PQ host tries to travel: ", m.can_lead())
 	else: m.go_area(1)
-	await wait.call(3.0); tell.call("after spencer chose the road")
+	await wait.call(3.0); tell.call("after the guest chose the road")
 	if ho: await shot("pq_hud2")
 	else: w.packs_off = false; var pk: Dictionary = w.L.packs[4]; w.jump_to(Vector2(pk.x, pk.y) + Vector2(-2, 2)); w.L.start = w.me.p
 	await wait.call(1.5); if ho: w.jump_to(w.others.values()[0].p + Vector2(0.5, 0.5))
 	for i in 5: await wait.call(1.0); w.me.hp = w.S.maxhp
 	tell.call("fighting, mobs %d kills %d" % [w.mobs.size(), w.kills]); await wait.call(1.0); print("PQ END ", who); get_tree().quit()
+
+func shelf_test() -> void: # the market, the party list and reports, against a folder that plays iCloud
+	set_process(false); var c: Cloud = m.cloud; var bad := 0; var wait := func(t_: float) -> void: await get_tree().create_timer(t_).timeout
+	for f in DirAccess.get_files_at(Cloud.mock): DirAccess.remove_absolute(Cloud.mock + "/" + f)
+	var u0 := P.uid(); var classes := ["warrior", "sorcerer", "rogue", "archer"]
+	P.create("warrior", "Brand"); m.start_game(); gear(20); w.packs_off = true; P.d.gold = 250000
+	for k in 14: P.d["uid"] = "othersmarket%04d" % (k % 5); var it: Dictionary = P.roll(8 + k * 2, [1, 2, 2, 3][k % 4], classes[k % 4], ["weapon", "helm", "armor", "gloves", "boots", "ring", "amulet"][k % 7]); w.H.bag = [it]; await c.sell(it, 200 * (k + 1))
+	for k in 6: await c.ask("put", {"type": "Party", "id": "p_x%d" % k, "f": {"name": ["Hilda", "Orm", "Sigrun", "Ketil", "Astrid", "Leif"][k], "level": [18, 22, 7, 31, 20, 44][k], "area": k % 4, "num": 1 + k % 4, "code": 50000 + k, "uid": "someone%d" % k, "ver": Net.VER if k != 5 else 1}})
+	P.d["uid"] = u0; c.mine = []; w.H.bag = []; for k in 9: w.H.bag.append(P.roll(20, [1, 2, 3][k % 3], "warrior"))
+	P.settle_all(); ui.open("shop"); await wait.call(0.3); await shot("ck_shop"); ui.mk_u = false; ui.open("market"); c.browse("", true); await wait.call(0.8); print("SHELF for sale ", c.rows.size(), " cheapest ", c.rows[0].price); bad += int(c.rows.size() != 14 or int(c.rows[0].price) != 200)
+	ui.sel = c.rows[2].it; ui.sel_from = "shop"; await wait.call(0.3); await shot("ck_buy"); var g0 := int(P.d.gold); var n0: int = w.H.bag.size(); var q: Dictionary = c.rows[2]; await c.buy(q); print("SHELF bought for ", q.price, " gold went ", g0 - int(P.d.gold), " bag ", n0, " to ", w.H.bag.size()); bad += int(g0 - int(P.d.gold) != int(q.price) or w.H.bag.size() != n0 + 1)
+	await c.buy(q); bad += int(w.H.bag.size() != n0 + 1); print("SHELF bought twice? bag ", w.H.bag.size(), " gold ", g0 - int(P.d.gold))
+	ui.mk_t = "sell"; ui.sel = w.H.bag[2]; ui.sel_from = "bag"; await wait.call(0.3); await shot("ck_sell"); var it2: Dictionary = w.H.bag[2]; var nm: String = it2.n; await c.sell(it2, 5000); await c.sell(w.H.bag[0], 700); await wait.call(0.4); print("SHELF mine ", c.mine.size(), " bag ", w.H.bag.size(), " away ", c.away().size()); bad += int(c.mine.size() != 2 or c.away().size() != 0)
+	ui.mk_t = "mine"; ui.sel = null; await wait.call(0.3); await shot("ck_mine")
+	var id_: String = c.mine.filter(func(z): return int(z.price) == 5000)[0].id; await c.ask("swap", {"id": id_, "field": "sold", "from": 0, "f": {"sold": 1, "buyer": "x"}}); g0 = int(P.d.gold); await c.collect(); print("SHELF ", nm, " sold, I got ", int(P.d.gold) - g0, " left ", c.mine.size()); bad += int(int(P.d.gold) - g0 != 4750 or c.mine.size() != 1)
+	n0 = w.H.bag.size(); await c.back(c.mine[0]); print("SHELF took it back, bag ", n0, " to ", w.H.bag.size(), " left ", c.mine.size()); bad += int(w.H.bag.size() != n0 + 1 or c.mine.size() != 0)
+	ui.open("party"); await wait.call(0.3); await shot("ck_party"); ui.open("find"); c.look(); await wait.call(0.8); await shot("ck_find"); print("SHELF parties ", c.folk.map(func(z): return z.name)); bad += int(c.folk.size() != 4)
+	P.block("someone4", "Astrid"); c.look(); await wait.call(0.5); print("SHELF after a block ", c.folk.map(func(z): return z.name)); bad += int(c.folk.size() != 3)
+	c.open_party(true); await wait.call(0.8); print("SHELF mine is out: ", FileAccess.file_exists(Cloud.mock + "/p_%s.json" % P.uid())); bad += int(not FileAccess.file_exists(Cloud.mock + "/p_%s.json" % P.uid())); await shot("ck_open"); c.open_party(false); await wait.call(0.6); bad += int(FileAccess.file_exists(Cloud.mock + "/p_%s.json" % P.uid()))
+	await c.report({"u": "someone1", "n": "Orm"}, "Cheating", ["ha", "ha"]); bad += int(DirAccess.get_files_at(Cloud.mock).count("x") > 0 or Array(DirAccess.get_files_at(Cloud.mock)).filter(func(z): return z.begins_with("r_")).size() != 1)
+	print("SHELF ", "OK" if bad == 0 else "BAD %d" % bad); get_tree().quit()
+
+func lord_test() -> void: # every lord is made to run into his own furniture, takes a heavy blow, kneels and gets up
+	set_process(false); P.create("warrior", "Brand"); m.start_game(); gear(24); w.packs_off = true; var wait := func(t_: float) -> void: await get_tree().create_timer(t_).timeout
+	for a in 5:
+		if a < 4: m.load_zone({"k": "z", "kind": "dun", "area": a, "which": 1, "seed": 77 + a, "tier": 0})
+		else: m.go_deep(5)
+		await wait.call(0.6); var b: World.Mob = null
+		w.jump_to(m.near_open(w.L, w.L.boss_at + Vector2(3, 3))); await wait.call(0.4); if w.bosses_alive.is_empty(): w.spawn_boss()
+		b = w.bosses_alive.values()[0]; b.awake = true; b.mhp *= 900.0; b.hp = b.mhp; w.me.inv = 99.0; await wait.call(0.3); var i: int = -1; var n0 := 0
+		for q in w.L.props: if q[2] in ["pillar"] or w.L.FRAIL.has((q[2] as String).rstrip("0123456789")) and int(q[3]) == 1: n0 += 1
+		i = w.L.frail(w.L.boss_at + Vector2(-3, -3), 9.0); if i < 0: print("LORD BAD ", a, " nothing stands here"); continue
+		var pp_ := Vector2(w.L.props[i][0], w.L.props[i][1]); var nm: String = w.L.props[i][2]; var dv: Vector2 = (pp_ - w.L.boss_at).normalized(); b.p = m.near_open(w.L, pp_ - dv * 5.0); dv = (pp_ - b.p).normalized(); w.H.eq = {}; w.refresh(); w.jump_to(m.near_open(w.L, b.p - dv.orthogonal() * 3.4)); b.poise = 0.0; b.stun = 0.0; b.stunok = w.T + 99.0; b.pt = 9.0; b.cd = 9.0; b.an = "w"; b.cv = dv * 13.0; b.chg = 0.9; w.me.inv = 99.0
+		var t0: float = w.T; while b.stun <= 0.0 and w.T - t0 < 2.0: await get_tree().process_frame
+		await wait.call(0.10); await shot("lord%d_hit" % a); await wait.call(1.1); await shot("lord%d_knee" % a); print("LORD ", "OK " if b.stun > 0.0 and w.L.props[i][2] == "" and w.L.clear(pp_, 0.3) else "BAD ", b.nm, " into ", nm, " stunned ", snappedf(b.stun, 0.1), " open ", w.L.clear(pp_, 0.3))
+		while b.stun > 0.0: await get_tree().process_frame
+		await wait.call(0.5); b.pt = 9.0; b.cd = 9.0; b.flin = 0.30; await wait.call(0.06); await shot("lord%d_blow" % a)
+	print("LORD END"); get_tree().quit()
+
+func deal_test() -> void: # two friends trade, then one blocks the other
+	set_process(false); var who: String = m.arg.role; var ho: bool = who == "host"; P.create("warrior" if ho else "archer", "Brand" if ho else "Signy"); m.start_game(); w.packs_off = true; gear(12); P.d.gold = 5000 if ho else 300; w.H.bag = []; for k in 5: w.H.bag.append(P.roll(12, [1, 2, 3, 1, 2][k], "archer" if ho else "warrior"))
+	P.settle_all(); var wait := func(t_: float) -> void: await get_tree().create_timer(t_).timeout
+	if ho: await wait.call(0.3); ui.open("party"); await wait.call(0.5); await shot("deal_alone"); ui.open("")
+	m.start_net()
+	if ho: m.net.listen(7793, 2)
+	else: await wait.call(float(m.arg.get("late", "1"))); m.net.dial("127.0.0.1", 7793, 2)
+	var q := 0.0; while not (m.net and m.net.settled and m.net.mates.size()) and q < 25: await wait.call(0.2); q += 0.2
+	await wait.call(2.5); var k: int = m.net.mates.keys()[0]; var mine: Dictionary = w.H.bag[2]; var nm: String = mine.n; print("DEAL ", who, " with ", m.net.mates[k].n, " gives ", nm, " bag ", w.H.bag.size(), " gold ", P.d.gold)
+	if ho: ui.open("party"); await wait.call(0.4); await shot("deal_party"); ui.mate = k; await wait.call(0.3); await shot("deal_mate"); ui.mate = -1; ui.open(""); await wait.call(4.0)
+	else: await wait.call(3.0); ui.ask_trade(k, "Brand")
+	if ho:
+		print("DEAL host sees ", ui.trade.get("st")); await shot("deal_asked"); ui.trade.st = "on"; P.d["held"] = ui.trade.mine; ui.tsend(k, {"k": "tr", "s": "yes", "n": w.H.n}); ui.open("trade")
+	else: await wait.call(3.0)
+	await wait.call(1.5); print("DEAL ", who, " screen ", ui.scr, " state ", ui.trade.get("st")); if ui.scr != "trade": print("DEAL BAD no screen"); get_tree().quit(); return
+	w.H.bag.erase(mine); ui.trade.mine.append(mine); if ho: ui.trade.gold = 1000
+	ui.put_out(); await wait.call(2.0); print("DEAL ", who, " offered ", ui.trade.their.map(func(z): return z.n), " gold ", ui.trade.tgold, " held ", (P.d.held as Array).size()); if ho: ui.sel = ui.trade.their[0]; ui.sel_from = "their"; await wait.call(0.3); await shot("deal_table")
+	else: await wait.call(1.0)
+	ui.trade.l1 = true; ui.tsend(k, {"k": "tr", "s": "lock", "v": true}); await wait.call(2.0); ui.trade.o1 = true; ui.tsend(k, {"k": "tr", "s": "ok"}); ui.trade_try(); await wait.call(2.5)
+	var got: Array = w.H.bag.map(func(z): return z.n); var okd: bool = got.size() == 5 and not got.has(nm) and P.d.gold == (4000 if ho else 1300) and ui.trade.is_empty() and (P.d.held as Array).is_empty(); print("DEAL ", "OK " if okd else "BAD ", who, " bag ", got.size(), " gold ", P.d.gold, " still has it ", got.has(nm))
+	if ho: await shot("deal_done")
+	# a trade called off gives everything back
+	if ho: await wait.call(1.5); ui.ask_trade(k, "Signy"); await wait.call(3.0)
+	else: await wait.call(3.5); if ui.trade.size(): ui.trade.st = "on"; P.d["held"] = ui.trade.mine; ui.tsend(k, {"k": "tr", "s": "yes", "n": w.H.n}); ui.open("trade"); await wait.call(1.5)
+	if ui.trade.size(): var it: Dictionary = w.H.bag[0]; w.H.bag.erase(it); ui.trade.mine.append(it); ui.put_out()
+	await wait.call(1.5); if not ho: ui.open("bag")
+	await wait.call(1.5); print("DEAL ", "OK " if w.H.bag.size() == 5 and ui.trade.is_empty() else "BAD ", who, " after calling it off, bag ", w.H.bag.size()); ui.open("")
+	ui.speak("nice trade you fucker" if not ho else "hello"); await wait.call(1.5); print("DEAL ", who, " read ", ui.said.map(func(z): return z[1]))
+	if ho: await wait.call(1.0); P.block(str(m.net.mates[k].u), "Signy"); m.party_leave(); await wait.call(0.5); ui.open("party"); await wait.call(0.3); await shot("deal_blocked"); ui.blocks = true; await wait.call(0.3); await shot("deal_blocks"); ui.blocks = false; ui.open(""); m.start_net(); m.net.listen(7794, 2)
+	else: await wait.call(5.0); print("DEAL guest was left: ", m.net == null, " ", m.party_say); if m.net: m.party_leave()
+	if not ho: m.start_net(); m.net.dial("127.0.0.1", 7794, 2)
+	await wait.call(5.0); print("DEAL ", "OK " if m.net == null or m.net.mates.is_empty() else "BAD ", who, " meets again: ", m.party_say); print("DEAL END ", who); get_tree().quit()
 
 func old_test() -> void: # the people already playing keep everything
 	set_process(false); var of := FileAccess.open("user://grimholt.json", FileAccess.WRITE); of.store_string(FileAccess.get_file_as_string("/tmp/oldsave.json")); of.close(); P.boot(); print("OLD heroes ", P.d.heroes.size(), " gold ", P.d.gold, " blood ", P.d.cur_)
