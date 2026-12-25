@@ -161,7 +161,7 @@ static func compare(h: Dictionary, it: Dictionary) -> Dictionary:
 	for k in D.AFF:
 		if k in ["flat", "dmg", "as", "crit", "critd", "hp", "life", "arm"]: continue
 		var d: float = b[k] - a[k]; if absf(d) < 0.05: continue
-		var n: float = d / maxf(affv(k, l, 1.0), 0.01); util += n * (0.06 if k == "sk" else 0.022); rows.append([(D.AFF[k][0] as String) % (str(int(roundf(absf(d)))) if absf(absf(d) - roundf(absf(d))) < 0.05 else str(snappedf(absf(d), 0.1))), "", "", d, absf(n) * 10.0])
+		var n: float = d / maxf(affv(k, l, 1.0), 0.01); util += n * (0.12 if k == "sk" else 0.022); rows.append([(D.AFF[k][0] as String) % (str(int(roundf(absf(d)))) if absf(absf(d) - roundf(absf(d))) < 0.05 else str(snappedf(absf(d), 0.1))), "", "", d, absf(n) * 10.0])
 	if fb < fa - 0.1: rows.append(["Weakens abilities you use", "", "", -1.0, 500.0])
 	elif fb > fa + 0.1: rows.append(["Strengthens abilities you use", "", "", 1.0, 500.0])
 	if it.has("g") and it.get("g") != cur.get("g", ""): util += 0.08; rows.append(["Gains %s" % D.SK[it.g].n, "", "", 1.0, 400.0])

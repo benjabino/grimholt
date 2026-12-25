@@ -220,7 +220,7 @@ func world_text() -> void:
 			var td: float = (World.iso(o.p) - w.camf - Vector2(0, 8)).distance_to(taps[q]); if td < hd: hd = td; hit = o
 		if hit != null: taps.remove_at(q); hit["want"] = true; w.sfx("tick", -6)
 	for x in w.texts:
-		var xp_: Vector2 = x.p - w.camf; if xp_.y < 52.0 and xp_.x > V.x - 236 - safe or xp_.y < 146.0 and xp_.x > V.x - 176 - safe or xp_.y > V.y - 92 and absf(xp_.x - mid()) < 176.0: continue # numbers stay out of the frames
+		var xp_: Vector2 = x.p - w.camf; if xp_.y < 52.0 and xp_.x > V.x - 236 - safe or xp_.y < 146.0 and xp_.x > V.x - 176 - safe or xp_.y > V.y - 92 and absf(xp_.x - mid()) < 176.0 or foe_shown and xp_.y < 78.0 and absf(xp_.x - V.x / 2) < 172.0: continue # numbers stay out of the frames
 		var k: float = x.t; var z := 12.5; var c: Color = x.c
 		if x.b == 2: z = 19.0 * (1.0 + 0.9 * maxf(0.0, 0.14 - k) / 0.14)
 		elif x.b == 1: z = 16.0
@@ -272,7 +272,7 @@ func hud() -> void:
 		disc("k_" + s, c, 25.0 * sc, Color(1.12, 1.10, 1.06, ha) if on else Color(0.34, 0.34, 0.38, ha))
 		if on: draw_arc(c * u, 26.0 * u * sc, 0, TAU, 48, Color(col.r, col.g, col.b, ha * 0.8), 1.6 * u)
 		else:
-			var f := cd / full; draw_arc(c * u, 26.0 * u, 0, TAU, 48, Color(0, 0, 0, 0.45 * ha), 2.0 * u); draw_arc(c * u, 26.0 * u, -PI / 2, -PI / 2 + TAU * (1.0 - f), 48, Color(col.r, col.g, col.b, ha), 2.2 * u); tx(c + Vector2(0, 7), str(int(ceilf(cd))) if cd >= 1.0 else "%.1f" % cd, 19, Color(1, 1, 1, ha), 1, fb)
+			var f := cd / full; draw_arc(c * u, 26.0 * u, 0, TAU, 48, Color(0, 0, 0, 0.45 * ha), 2.0 * u); draw_arc(c * u, 26.0 * u, -PI / 2, -PI / 2 + TAU * (1.0 - f), 48, Color(col.r, col.g, col.b, ha), 2.2 * u); tx(c + Vector2(0, 7), str(int(ceilf(cd))) if cd >= 1.0 else "%.1f" % maxf(cd, 0.1), 19, Color(1, 1, 1, ha), 1, fb)
 		if rdy.get(s, 0.0) > 0.0: rdy[s] -= dt; var z: float = 1.0 - rdy[s] / 0.45; draw_arc(c * u, (26.0 + 10.0 * z) * u, 0, TAU, 48, Color(col.r, col.g, col.b, 1.0 - z), 2.0 * u)
 		if i == 0 and int(H.get("cast", 0)) < 2 and on: tx(c + Vector2(0, -34 - absf(sin(t * 4.0)) * 3.0), "Tap", 14, Color("ffe8b0"), 1, fs)
 		if down(rr): pressed[s] = 1.0; w.cast(s); if OS.has_feature("mobile"): Input.vibrate_handheld(14)
@@ -340,7 +340,7 @@ func boss_bar() -> void: # what you are facing: the boss, or the nearest champio
 	if b.boss >= 0: # how close he is to his knees
 		var pk: float = clampf(b.stun / 2.3 if b.stun > 0.0 else b.poise / (b.mhp * 0.15), 0.0, 1.0); box(Rect2(cx - hw, 39.5, hw * 2 * pk, 2), Color("ffe8a0") if b.stun > 0.0 and int(t * 10) % 2 else Color("d8a848"))
 		if b.hp < b.mhp: for q in [0.72, 0.30]: box(Rect2(cx - hw + hw * 2 * q, 30, 1, 9), Color(0.05, 0.03, 0.02))
-	if b.boss < 0 and b.el != "": tx(Vector2(cx, 55), "%s %s" % [D.ELITE[b.el][0], D.MOB[b.t].n], 10.5, D.ECOL[D.ELITE[b.el][1]].lightened(0.3), 1)
+	if b.boss < 0 and b.el != "": tx(Vector2(cx, 55), "%s %s" % [D.ELITE[b.el][0], D.FIRE.get(int(b.t), D.MOB[b.t].n) if w.L.area == 3 else D.MOB[b.t].n], 10.5, D.ECOL[D.ELITE[b.el][1]].lightened(0.3), 1)
 func banners() -> void:
 	if bans.is_empty(): return
 	if w.combat > 1.0 and bans[0].size() > 3 and bans[0][3] < 0.06 and (bans[0][1] as String).begins_with("Level") and holdb < 9.0: holdb += get_process_delta_time(); bans[0][3] = 0.0; return # names can wait until the killing stops
@@ -741,7 +741,7 @@ func s_tree() -> void:
 		var k: Dictionary = D.SK[e2[1]]; y = para(Vector2(x2, y), k.d, 12.5, INK, mw) + 6; var f := func(q: int) -> String: return "%d%% %s damage" % [int(k.m * P.rkm(q) * 100), D.EL[k.el]]
 		tx(Vector2(x2, y), f.call(maxi(rk2, 1)) + ("  now" if rk2 else ""), 12, D.ECOL[k.el].lightened(0.25)); y += 15; if rk2 > 0 and rk2 < 5: tx(Vector2(x2, y), f.call(rk2 + 1) + "  next", 12, DIM); y += 15
 		tx(Vector2(x2, y), "Ready again in %.1f seconds" % (k.cd * w.S.cd), 12, INK); y += 18; tx(Vector2(x2, y), "Rank 3: larger, one more strike", 11.5, Color("90c060") if rk2 >= 3 else DIM, 0, null, mw); y += 14; tx(Vector2(x2, y), "Rank 5: larger still, two more", 11.5, Color("90c060") if rk2 >= 5 else DIM, 0, null, mw); y += 18
-		if not (tr2.w as String).contains(w.S.w): y = para(Vector2(x2, y), "Weak with a %s in hand. This branch wants %s %s." % [(D.WPN[w.S.w].n as String).to_lower(), "an" if (tr2.w as String).left(1) == "a" else "a", (D.WPN[(tr2.w as String).left(1)].n as String).to_lower()], 11.5, RED, mw - 10)
+		if not (tr2.w as String).contains(w.S.w): y = para(Vector2(x2, y), "Weak with a %s in hand. This branch wants %s %s." % [(D.WPN[w.S.w].n as String).to_lower(), "an" if (tr2.w as String).left(1) == "a" else "a", (D.WPN[(tr2.w as String).left(1)].n as String).to_lower()], 11.5, RED, mw - 34)
 	elif e2[0] == "p":
 		tx(Vector2(x2, y), (D.AFF[e2[2]][0] as String) % D.num(e2[3] * maxi(rk2, 1)) if e2[3] >= 1 else (D.AFF[e2[2]][0] as String) % str(e2[3] * maxi(rk2, 1)), 13, INK, 0, null, mw)
 		y += 16

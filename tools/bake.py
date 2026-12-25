@@ -48,6 +48,14 @@ if P[0]=='h':
             for k in(0,1):A.add(f'H{CODE[w]}_s{d}_{k}',fr(f,AN8[d]+22.5*k,'spin',0,176),88,134)
             if w in('sword','staff','dagger','bow'):
                 for k in range(8):A.add(f'H{CODE[w]}_d{d}_{k}',fr(f,AN8[d],'die',k/8,140),70,106)
+elif P=='mob4': # what lives in the fire was born there
+    from gore import MOBS3
+    knob('CRK',.30);A=At(2048,P)
+    for i,(n,f,W) in MOBS3.items():
+        W=int(W*1.34)
+        for d in range(8):
+            for an,c in(('idle',6),('walk',10),('atk',10),('die',8)):
+                for k in range(c):A.add(f'F{i}_{an[0]}{d}_{k}',fr(f,AN8[d],an,k/c,W),W//2,int(W*.76))
 elif P[:3]=='mob':
     A=At(2048,P)
     Vv=int(P[3])>1

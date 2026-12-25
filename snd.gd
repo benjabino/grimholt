@@ -33,8 +33,11 @@ func play(n: String, db := 0.0, pitch := 0.0, off = null) -> void: # off: how fa
 	var t := Time.get_ticks_msec(); var ago: int = t - int(last.get(n, -9999)); if ago < 26: return
 	var dry0: bool = DRY.has(n); if not dry0: # four blows at once is a fight; ten is mud
 		while recent.size() and t - int(recent[0]) > 70: recent.pop_front()
-		if recent.size() >= 5: return
-		if recent.size() >= 3: db -= 4.0
+		if recent.size() >= 4: return
+		if recent.size() >= 2: db -= 3.5
+		var busy := 0; for a in near: if a.playing: busy += 1
+		if busy > 12 and n in SMALL: return # there is only so much a small speaker can say at once
+		if busy > 7: db -= 2.0
 		recent.append(t)
 	if ago < 110: db -= 3.0 # a crowd is a texture, not a machine gun
 	if n in SMALL:
@@ -44,7 +47,7 @@ func play(n: String, db := 0.0, pitch := 0.0, off = null) -> void: # off: how fa
 	last[n] = t; var i := R.randi() % l.size(); if l.size() > 1 and i == int(took.get(n, -1)): i = (i + 1) % l.size()
 	took[n] = i; var dry: bool = DRY.has(n); var pool: Array = flat if dry else near; var b = pool[0]
 	for a in pool: if not a.playing: b = a; break
-	pool.erase(b); pool.append(b); b.stream = l[i]; b.volume_db = db + (-4.0 if SAME.has(n) else 2.0 if dry else 5.0) + linear_to_db(v); b.pitch_scale = pitch if pitch > 0.0 else 1.0 if SAME.has(n) else R.randf_range(0.95, 1.05)
+	pool.erase(b); pool.append(b); b.stream = l[i]; b.volume_db = db + (-4.0 if SAME.has(n) else 2.0 if dry else 4.0) + linear_to_db(v); b.pitch_scale = pitch if pitch > 0.0 else 1.0 if SAME.has(n) else R.randf_range(0.95, 1.05)
 	if not dry: b.max_distance = px.x * 1.15; b.position = px * 0.5 + ((off as Vector2) * z if off != null else Vector2(R.randf_range(-6, 6), 0))
 	b.play()
 	if n in GREAT: big_t = t

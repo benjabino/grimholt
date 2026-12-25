@@ -137,6 +137,7 @@ const BOSSES := [
 	{"n": "Thrymgar, Who Holds the Winter", "hp": 60.0, "dm": 2.14, "sp": 1.7, "r": 2.8, "rad": 1.1, "h": 118, "gore": "b", "el": 3, "say": "Small. Warm. Not for long."},
 	{"n": "Hel's Regent", "hp": 75.0, "dm": 2.14, "sp": 1.7, "r": 7.0, "rad": 0.9, "h": 104, "gore": "o", "el": 5, "say": "You are early. The dead do not mind."},
 	{"n": "Surtr's Last Son", "hp": 77.5, "dm": 2.05, "sp": 2.0, "r": 3.1, "rad": 1.35, "h": 154, "gore": "b", "el": 2, "say": "Everything you love is kindling."}]
+const FIRE := {0: "Burnt Oathman", 3: "Kindler", 4: "Slag Brute", 7: "Cinder Imp"} # what the old names have become in the south
 const BSET := [["The tide rises", "One gap in every wave"], ["The brood closes in", "One lane stays open"], ["Winter breathes", "Run with it"], ["Every stone a grave", "Then the other stones"], ["The floor burns", "Stand in the gold"]]
 const ELITE := {"swift": ["Fleetfoot", 4], "ember": ["Emberblood", 2], "ward": ["Runewarded", 7], "leech": ["Bloodfed", 1], "storm": ["Stormtouched", 4], "frost": ["Rimebound", 3], "plague": ["Pestilent", 6], "brute": ["Oxen-strong", 0]}
 const ENAME := ["Skarde", "Ulfgrim", "Ragnfast", "Hakon", "Bloodgutter", "Ysolf", "Knut the Grey", "Brynhollow", "Gorm", "Svart", "Eitri", "Vidkun", "Thralla", "Old Asbjorn", "Kettil", "Hrafnkel"]
@@ -180,7 +181,7 @@ static func hp_at(l: int) -> float: return (11.0 * pow(1.162, l - 1) + 4.2 * l) 
 static func dm_at(l: int) -> float: return (6.4 * pow(1.112, l - 1) + 1.7 * l) * lerpf(0.55, 1.0, clampf((l - 1) / 14.0, 0.0, 1.0)) * (1.0 + 0.08 * clampf((l - 19) / 12.0, 0.0, 1.0)) # kind at first
 static func wd_at(l: int) -> float: return 6.2 * pow(1.118, l - 1) + 1.1 * l
 static func xp_at(l: int) -> float: return 7.0 * pow(1.115, l - 1) + 3.0 * l
-static func need(l: int) -> int: return int(xp_at(l) * (4.0 + 9.0 * pow(l, 1.52)) * (lerpf(1.0, 0.95, (l - 5) / 13.0) if l < 18 else lerpf(0.95, 1.22, clampf((l - 18) / 10.0, 0.0, 1.0))))
+static func need(l: int) -> int: return int(xp_at(l) * (4.0 + 9.0 * pow(l, 1.52)) * (lerpf(1.0, 0.95, (l - 5) / 13.0) if l < 18 else lerpf(0.95, 1.06, clampf((l - 18) / 10.0, 0.0, 1.0))))
 static func wneed(l: int) -> int: return int(24 + 20.0 * pow(l, 1.4))
 static func num(v: float) -> String:
 	if v >= 1e6: return "%.1fm" % (v / 1e6)

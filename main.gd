@@ -21,7 +21,7 @@ func _process(dt: float) -> void:
 		var j = JSON.parse_string(s); if j is Dictionary and int(j.get("n", 0)) != last_party: last_party = int(j.n); join("127.0.0.1", int(j.port), int(j.get("players", 2)))
 func _notification(n: int) -> void: if n in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_WM_GO_BACK_REQUEST, NOTIFICATION_WM_CLOSE_REQUEST, NOTIFICATION_APPLICATION_FOCUS_OUT] and w and w.L: P.save()
 func seat() -> void: # everyone you have made, sat round one fire
-	w.attract = true; w.H = P.blank("warrior", ""); w.H.eq["weapon"] = P.plain("weapon", "s", 1); w.refresh(); var l := Level.new().overworld(0); w.enter(l); w.guests.clear(); w.me.p = l.hub + Vector2(1.4, 1.4); w.camf = World.iso(w.me.p) - w.vs / 2; var hs: Array = P.d.heroes; var n := mini(hs.size(), 6)
+	w.attract = true; w.H = P.blank("warrior", ""); w.H.eq["weapon"] = P.plain("weapon", "s", 1); w.refresh(); var l := Level.new().overworld(0); w.enter(l); w.guests.clear(); w.me.p = l.hub + Vector2(1.4, 1.4); w.camf = World.iso(w.me.p) - w.vs / 2 - Vector2(0, 26); var hs: Array = P.d.heroes; var n := mini(hs.size(), 6)
 	for i in n: var a := PI * 0.25 + (i - (n - 1) / 2.0) * -0.52; var p := l.hub + Vector2(cos(a), sin(a)) * 3.1; w.guests.append({"p": p, "w": hs[i].eq.weapon.w if hs[i].eq.has("weapon") and (hs[i].eq.weapon as Dictionary).size() else D.CLS[hs[i].cls].w[0], "dir": 0, "an": "i", "on": false})
 	for i in l.props.size(): # clear a space round the fire
 		var q := Vector2(l.props[i][0], l.props[i][1]); if q.distance_to(l.hub) > 0.6 and w.guests.any(func(g): return absf((q.x - q.y) - (g.p.x - g.p.y)) < 2.2 and (q.x + q.y) - (g.p.x + g.p.y) > -1.0 and (q.x + q.y) - (g.p.x + g.p.y) < 4.5): l.props[i][0] = -90.0
