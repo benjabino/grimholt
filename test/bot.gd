@@ -86,7 +86,7 @@ func climb_test() -> void: # the tree, worked by fingers alone
 		for q in 2: var e := InputEventScreenDrag.new(); e.index = 3 + q; e.position = Vector2(200 + i * 9 if q == 0 else 500 - i * 9, 200) * ui.u; Input.parse_input_event(e)
 		await get_tree().process_frame; await get_tree().process_frame
 	touch(3, Vector2(299, 200), false); touch(4, Vector2(401, 200), false); await get_tree().create_timer(0.4).timeout; say8.call("two fingers squeeze it smaller", ui.gz < zz * 0.8)
-	ui.node = [1, 0]; ui.gz = 1.0; await get_tree().create_timer(0.6).timeout; await poke.call(Vector2(maxf(14.0, ui.safe) + 58, ui.V.y - 28)); say8.call("whole tree", ui.gz < 0.7 and ui.node[0] < 0)
+	ui.node = [1, 0]; ui.gz = 1.0; await get_tree().create_timer(0.6).timeout; await poke.call(Vector2(maxf(14.0, ui.safe) + 58, ui.V.y - 28)); say8.call("back to your start", ui.gz < 0.3 and ui.node[0] < 0)
 	z0 = ui.tz; await poke.call(ui.ts(ui.ta(1, 3))); say8.call("from far off a tap comes closer first", ui.node[0] < 0 and ui.tz > z0 * 1.5)
 	await poke.call(Vector2(ui.V.x - 28 - maxf(0.0, ui.safe - 6.0), 27)); say8.call("close", ui.scr == "")
 	w.H.tv = 2; w.H.sp = 0; w.H.tree = {"0_0": 5, "1_3": 2}; w.H.bar = ["lances", "nova"]; P.fix(w.H); say8.call("an old hero gets every point back", int(w.H.sp) == 7 and w.H.tree.is_empty() and w.H.bar.is_empty() and w.H.has("ash"))
@@ -97,6 +97,17 @@ func climb_test() -> void: # the tree, worked by fingers alone
 	w.H.l = 60; w.H.sp = 0; P.gain_xp(w.H, P.need_of(w.H) + 1.0); say8.call("past sixty every level is a point", int(w.H.sp) == 1 and int(w.H.par) == 1)
 	w.H.par = 0; w.H.l = 12; w.H.tree = {}; w.H.bar = []; w.H.sp = 60; m.arg["build"] = "far"; grow(w.H); w.refresh(); var nb: String = P.cls_at(w.H, 24)
 	say8.call("grows across into the %s and learns there" % nb, P.rank(w.H, 24, 3) == 3 and P.skill_rank(w.H, D.TREE[nb][0].x[3][1]) == 3 and P.twist(w.H, D.TREE[nb][0].x[3][1]) == 1)
+	var h0: Dictionary = w.H.duplicate(true); w.H.tree = {}; w.H.bar = []; w.H.sp = 40; for q in [[0, 0], [0, 0], [0, 0], [0, 1], [0, 1], [0, 1]]: P.learn(w.H, q[0], q[1])
+	for q in [[96, 0], [96, 4], [96, 8], [96, 28], [96, 10], [96, 6], [96, 2], [49, 0]]: P.learn(w.H, q[0], q[1])
+	w.refresh(); say8.call("straight through the middle to the %s" % P.cls_at(w.H, 48), P.rank(w.H, 49, 0) == 1 and P.stuck(w.H, 96, 28) != "" and P.stuck(w.H, 49, 0) == "" and w.S.keys.has("n_m4"))
+	say8.call("the middle has more than one way round", P.learn(w.H, 96, 5) and P.learn(w.H, 96, 9) and P.stuck(w.H, 96, 28) == "")
+	say8.call("a ring between two heroes joins both", P.learn(w.H, 96, 12) and P.learn(w.H, 96, 13) and P.learn(w.H, 96, 29) and P.why_not(w.H, 2, 6).begins_with("Opens after") == false and P.beside(2, 6).has([96, 29]) and P.beside(24, 2).has([96, 30]))
+	var foe8: World.Mob = w.spawn(0, w.me.p + Vector2(2, 0), 14); var plain8: float = w.tips(foe8, 0, {}); w.S.keys["n_g0"] = 1; var a0: float = w.tips(foe8, 0, {}); foe8.hp = foe8.mhp * 0.5; var a1: float = w.tips(foe8, 0, {}); w.S.keys["n_g3"] = 1; var a2: float = w.tips(foe8, 0, {}); w.S.keys["n_g2"] = 1; w.both_t = w.T + 1.0; var a3: float = w.tips(foe8, 0, {"w": 1})
+	say8.call("the rings between heroes do what they say", a0 == plain8 + 40.0 and a1 == plain8 and a2 == plain8 + 25.0 and a3 == plain8 + 65.0); w.mobs.clear()
+	w.H.wl = {"t": [11, 0.0], "s": [5, 0.0]}; w.H.tree["96_10"] = 1; w.refresh(); var m2a: float = P.stats(w.H).dmg; w.H.tree.erase("96_10"); w.H.tree["96_10"] = 0; var m2k := ""; for q in 4: if P.leaf(w.H, 96, 8 + q)[1] == "m2": m2k = "96_%d" % (8 + q)
+	w.H.tree[m2k] = 0; var d2: float = P.stats(w.H).dmg; w.H.tree[m2k] = 1; say8.call("three milestones, three percent", is_equal_approx(P.stats(w.H).dmg - d2, 3.0)); w.H.wl = {}
+	w.H.tree = h0.tree; w.H.bar = h0.bar; w.refresh()
+	w.H["trk"] = "main"; w.H.tasks[str(w.L.area)] = {"5": 0}; w.track("main"); say8.call("tracking off, no arrow", w.tat() == Vector2.INF and w.tracked() == ""); w.track("5"); say8.call("a task can be followed", w.tat() != Vector2.INF); w.track("main"); say8.call("and the main quest again", w.tracked() == "main")
 	say8.call("the bridge holds up what is beyond it", P.stuck(w.H, 18, 3) != "" and P.stuck(w.H, 24, 5) == "")
 	w.packs_off = false; w.H.bar = [D.TREE[nb][0].x[3][1]]; w.me.cds.clear(); w.paused = false; for q in 6: w.spawn(0, w.me.p + Vector2(2, 0.2 * q), 12)
 	w.cast(w.H.bar[0]); say8.call("and uses it", w.me.cds.has(w.H.bar[0]))
@@ -107,10 +118,12 @@ func ash_test() -> void: # the tree: empty, half grown, whole, and up close
 	var h: Dictionary = w.H; var keep: Dictionary = h.tree.duplicate(); h.tree = {}; h.sp = 1; h.bar = []; ui.open("tree"); await get_tree().create_timer(1.2).timeout; await shot("ash_0")
 	h.tree = keep; h.sp = 3; for s in ["harvest"]: pass
 	await get_tree().create_timer(0.6).timeout; await shot("ash_1")
-	for q in [[[0, 0], "s"], [[0, 12], "t"], [[1, 3], "s2"], [[0, 5], "k"], [[3, 0], "m"], [[4, 3], "n"], [[4, 1], "c"], [[22, 0], "o"], [[23, 0], "h"]]: look.call(q[1], q[0], 1.0, 0.8); await get_tree().create_timer(1.1).timeout; await shot("ash_" + q[1])
+	h.sp = 90; for q in [[96, 0], [96, 4], [96, 8], [96, 28], [96, 10], [96, 6], [96, 2], [49, 0], [96, 12], [96, 13], [96, 14], [96, 15], [96, 31]]: P.learn(h, q[0], q[1])
+	h.sp = 3; ui.node = [-1, -1]; ui.gz = 0.5; ui.gc_ = ui.FOOT; await get_tree().create_timer(1.6).timeout; await shot("ash_mid")
+	for q in [[[96, 8], "m0"], [[96, 28], "m4"], [[96, 15], "g0"], [[96, 13], "gs"], [[0, 0], "s"], [[0, 12], "t"], [[1, 3], "s2"], [[0, 5], "k"], [[3, 0], "m"], [[4, 3], "n"], [[4, 1], "c"], [[22, 0], "o"], [[23, 0], "h"]]: look.call(q[1], q[0], 1.0, 0.8); await get_tree().create_timer(1.1).timeout; await shot("ash_" + q[1])
 	h.sp = 60; h.l = 60; m.arg["build"] = "two"; h.tree = {}; h.bar = []; grow(h); w.refresh(); ui.node = [-1, -1]; ui.gz = 0.0; ui.tz = 0.0; await get_tree().create_timer(1.2).timeout; await shot("ash_2")
-	h.tree = {}; h.bar = []; h.sp = 70; m.arg["build"] = "far"; grow(h); w.refresh(); ui.node = [-1, -1]; ui.gz = 0.21; ui.gc_ = Vector2(ui.FOOT.x + 1150, ui.gc_.y); await get_tree().create_timer(1.4).timeout; await shot("ash_far")
-	ui.gz = 0.62; ui.gc_ = Vector2(ui.FOOT.x + 1150, 700); await get_tree().create_timer(1.4).timeout; await shot("ash_cross"); print("ASH END"); get_tree().quit()
+	h.tree = {}; h.bar = []; h.sp = 70; m.arg["build"] = "far"; grow(h); w.refresh(); ui.node = [-1, -1]; ui.gz = 0.118; ui.gc_ = ui.FOOT; await get_tree().create_timer(1.4).timeout; await shot("ash_far")
+	ui.gz = 0.62; ui.gc_ = (ui.ta(18, 3) + ui.ta(30, 3)) * 0.5; await get_tree().create_timer(1.4).timeout; await shot("ash_cross"); print("ASH END"); get_tree().quit()
 func gear(l: int) -> void:
 	var h := P.cur(); h.l = l; h.sp = l + 1; h.xp = D.need(l) * 0.6
 	for k in D.SLOTS: h.eq[k] = P.relic(l) if k == "relic" else P.roll(l, 2 if k != "weapon" else 3, h.cls, k, D.CLS[h.cls].w[int(m.arg.get("wi", "0"))] if k == "weapon" else "")
@@ -311,15 +324,19 @@ func perf(dt: float) -> void:
 		if t > 8.0: print("PERF sim avg %.2f ms worst %.2f, frame %.1f ms, mobs %d fx %d parts %d" % [tt / f0 / 1000.0, worst / 1000.0, 6000.0 / f0, w.mobs.size(), w.fxs.size(), w.pp.size()]); get_tree().quit()
 # ------------------------------------------------ plays the real rules, many times faster
 func play(_dt: float) -> void:
-	if step == 0: step = 1; P.create(m.arg.get("cls", "warrior"), "Bot"); m.start_game(); w.set_process(false); w.auto_on = true; w.tell_ = true
+	if step == 0:
+		step = 1; P.create(m.arg.get("cls", "warrior"), "Bot"); m.start_game(); w.set_process(false); w.auto_on = true; w.tell_ = true
+		if m.arg.has("twink"): # a stash of the best there is, saved up for this hero
+			for k in D.SLOTS: w.H.eq[k] = P.relic(int(m.arg.twink)) if k == "relic" else P.roll(int(m.arg.twink), 3, w.H.cls, k, D.CLS[w.H.cls].w[0] if k == "weapon" else "")
+			w.refresh()
 	for k in 40: tick(1.0 / 30.0); if step == 9: return
 func tick(dt: float) -> void:
 	sim += dt; w.T += dt; w.stop = 0.0; w.slowmo = 0.0; w.fxs.clear(); var a0 := Time.get_ticks_usec(); w.sim(dt); prof[0] += Time.get_ticks_usec() - a0; prof[3] += 1; if prof[3] == 3000: print("PROF sim %.2f eff %.2f brain %.2f per tick; mobs %d" % [prof[0] / 3e6, prof[1] / 3e6, prof[2] / 3e6, w.mobs.size()])
 	if int(sim * 4) != int((sim - dt) * 4): var a1 := Time.get_ticks_usec(); w.effects(0.25); var a2 := Time.get_ticks_usec(); brain(); stall(); prof[1] += a2 - a1; prof[2] += Time.get_ticks_usec() - a2
 	if int(w.H.l) != lastl: lastl = int(w.H.l); print("%5.1f min  level %d  area %d%s  gold %d  dps %d  hp %d  deaths %d  %s  hits/draugr %.1f  drops %s runes %d" % [sim / 60.0, lastl, w.L.area, " dungeon" if w.L.kind == "dun" else "", P.d.gold, P.dps(w.H), w.S.maxhp, deaths, w.S.w + str(w.S.ml), D.hp_at(w.H.l) * 1.25 / (w.S.wd * D.WPN[w.S.w].m), w.fell_, P.d.cur_.reduce(func(a_, b_): return a_ + b_, 0)])
 	if sim > float(m.arg.get("min", "240")) * 60.0: fin("time up")
-	if int(sim / 300.0) != int((sim - dt) / 300.0): var fo = nearest(12.0); print("   at %.0f  %s %s  goal %s  kills %d  mobs %d  bosses %d  foe %s  tasks %d  hugs %d" % [sim / 60.0, w.L.def.n, str(w.me.p.round()), str(goal.round()), int(w.H.kills), w.mobs.size(), w.bosses_alive.size(), "none" if fo == null else "%d %s hp %.0f/%.0f ward %.1f d %.1f sees %s" % [fo.t, fo.nm, fo.hp, fo.mhp, fo.ward, fo.p.distance_to(w.me.p), str(w.sees(w.me.p, fo.p))], ui.done_n(w.L.area), hugs])
-var seen_a := -1; var dressed := 0.0; var lk := 0; var ls := 0.0; var hugs := 0
+	if int(sim / 300.0) != int((sim - dt) / 300.0): var fo = nearest(12.0); print("   q %s short %d" % [str(w.quest()).left(60), w.short()]); print("   at %.0f  %s %s  goal %s  kills %d  mobs %d  bosses %d  foe %s  tasks %d  hugs %d" % [sim / 60.0, w.L.def.n, str(w.me.p.round()), str(goal.round()), int(w.H.kills), w.mobs.size(), w.bosses_alive.size(), "none" if fo == null else "%d %s hp %.0f/%.0f ward %.1f d %.1f sees %s" % [fo.t, fo.nm, fo.hp, fo.mhp, fo.ward, fo.p.distance_to(w.me.p), str(w.sees(w.me.p, fo.p))], ui.done_n(w.L.area), hugs])
+var holl := 0; var seen_a := -1; var dressed := 0.0; var lk := 0; var ls := 0.0; var hugs := 0
 func stall() -> void:
 	if w.kills != lk: lk = w.kills; ls = sim; return
 	if sim - ls > 25.0:
@@ -355,18 +372,20 @@ func brain() -> void:
 		var qs: Array = w.quest()
 		if qs.is_empty() or qs[0] == "end": fin("beat the game"); return
 		if a != seen_a: seen_a = a; print("%5.1f min  on to %s at level %d" % [sim / 60.0, D.AREAS[a].n, H.l])
-		if qs[0] == "talk": w.qdone("talk"); return
+		if qs[0] == "talk": holl = 0; w.qdone("talk"); return
 		if qs[0] == "go": m.go_area(int(qs[1])); return
 		if w.L.area != a: m.go_area(a); return
-		if qs[0] == "boss" and H.l >= D.AREAS[a].dun.lv - 2: m.go_dungeon(1); return
-		if qs[0] == "boss2": m.go_dungeon(2); return
-		var qa: Vector2 = w.qat()
-		if qs[0] != "boss" and qa != Vector2.INF:
+		if qs[0] == "boss" and H.l >= D.AREAS[a].dun.lv - 1: print("%5.1f min  to the boss of %s at level %d after %d hidden dungeons" % [sim / 60.0, D.AREAS[a].n, H.l, holl]); holl = 0; m.go_dungeon(1); return
+		if m.arg.has("rush") and qs[0] == "boss" and holl < 900: holl = 900; print("%5.1f min  straight to the boss of %s at level %d of %d" % [sim / 60.0, D.AREAS[a].n, H.l, D.AREAS[a].dun.lv])
+		if m.arg.has("rush") and qs[0] in ["boss", "boss2"]: holl = 0 if qs[0] == "boss2" else holl; m.go_dungeon(1 if qs[0] == "boss" else 2); return
+		if qs[0] == "boss2" and w.short() == 0: m.go_dungeon(2); return
+		var qa: Vector2 = w.tat() if w.short() > 0 else w.qat()
+		if (qs[0] != "boss" or w.short() > 0) and qa != Vector2.INF:
 			if qa.distance_to(w.me.p) < 2.2 and w.happ.is_empty():
 				for o in w.L.objs:
 					if o.has("gone") or Vector2(o.x, o.y).distance_to(w.me.p) > 2.4: continue
 					if o.k == "ev" and qs[0] == "event" and int(o.e) == int(qs[1]): w.ev("happen", {"i": w.L.objs.find(o)}); break
-					if o.k == "door" and qs[0] == "hollow" and o.has("hn"): m.go_dungeon(int(o.to)); return
+					if o.k == "door" and (qs[0] == "hollow" or w.short() > 0) and o.has("hn"): holl += 1; m.go_dungeon(int(o.to)); return
 			if w.happ.size(): goal = w.happ.p
 			elif not avoid.has(qa): goal = qa
 	var foe = nearest(8.0)
@@ -850,6 +869,10 @@ func party_test() -> void: # one road for all of you, and whoever leads chooses 
 	await wait.call(2.0); tell.call("after the guest spoke to the elder")
 	if ho: w.jump_to(m.near_open(w.L, w.L.qgiant + Vector2(3, 3)))
 	await wait.call(2.0); tell.call("after the host found the giant")
+	if ho: # what voice looks like, in each of its states
+		OS.set_environment("GH_GC_HERE", "1"); var mk: int = m.net.mates.keys()[0]; var vx := func(is_: int, lv: int, tk: Array) -> void: OS.set_environment("GH_GC_VOX", JSON.stringify({"is": is_, "want": is_, "lv": lv, "talk": tk, "sent": 0, "got": 0, "try": 0, "why": ""}))
+		m.voices(0.1); vx.call(1, 0, []); await wait.call(0.6); print("PQ voice: a friend can be heard before you talk ", m.vox.mode == 1, "  ", m.voice_line()); m.net.mates[mk]["vc"] = 2; vx.call(1, 0, [mk]); await wait.call(1.3); await shot("pq_talk0")
+		m.voice(2); vx.call(2, 3, [mk]); await wait.call(0.6); await shot("pq_talk1"); print("PQ voice: ", m.voice_line()); ui.open("party"); await wait.call(0.5); await shot("pq_voice"); ui.open(""); m.voice(2, false); await wait.call(0.3); print("PQ voice: ", m.voice_line()); m.voice(0); vx.call(0, 0, []); await wait.call(0.3); print("PQ voice: ", m.voice_line(), "  kept for next time ", P.d.opt.vc); OS.set_environment("GH_GC_HERE", "0")
 	if ho: await shot("pq_hud"); ui.open("party"); await wait.call(0.5); await shot("pq_party"); ui.open("chat"); await wait.call(0.5); await shot("pq_chat"); ui.open("tasks"); await wait.call(0.5); await shot("pq_tasks"); ui.open("")
 	else: w.H.area = 1; w.H["q"] = 0; m.net.hi_t = 0.0; await wait.call(1.6)
 	await wait.call(1.5); var g0 := int(P.d.gold); if ho: w.qdone("slay")
@@ -947,6 +970,7 @@ func pages() -> void: # a few screens, still
 	set_process(false); P.create("warrior", "Brand"); m.start_game(); w.H.found = 9; w.H.cast = 9; gear(24); w.packs_off = true; w.H.area = 2; m.go_area(2); await get_tree().create_timer(1.0).timeout
 	for q in ["party", "filter", "bag", "tasks", "tree"]:
 		ui.open(q); P.d.opt["fi"] = 1 if q == "filter" else 0
+		if q == "tasks": w.H.area = 2; w.H["q"] = 6; w.H.tasks["2"] = {"4": 2, "0": 5}; w.track("4")
 		ui.queue_redraw(); await get_tree().create_timer(0.5).timeout; await shot("page_" + q)
 	ui.open(""); w.fury = 1.0; w.me.hp = w.S.maxhp * 0.55; w.streak = 120; w.streak_t = 3.2; w.streaked.emit("Widowmaker"); await get_tree().create_timer(0.3).timeout; await shot("page_streak")
 	P.d.heroes = []; P.d.cur = -1; P.d["again"] = 1; m.to_title(); await get_tree().create_timer(1.0).timeout; await shot("page_title"); print("PAGES END"); get_tree().quit()

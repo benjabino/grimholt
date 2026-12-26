@@ -380,9 +380,16 @@ static func gain_w(h: Dictionary, w: String, v: float) -> int:
 static func wl(h: Dictionary, w: String) -> int: return int(h.wl[w][0]) if h.wl.has(w) else 1
 ## the web. inside one hero's side: b 0 to 2 the limbs, 3 where they touch, 4 to 21 the wheels, 22 the bargains, 23 the heartwood.
 ## i 0 to 9 along a limb, 10 to 15 the six ways its abilities split. 24 more to b is the next hero's side along the ring, and so on round
-static func bough(b: int) -> int: b %= 24; return 16 if b < 3 else 2 if b == 3 else 4 if b < 22 else 6 if b == 22 else 1
+static func bough(b: int) -> int:
+	if b == 96: return 37
+	b %= 24; return 16 if b < 3 else 2 if b == 3 else 4 if b < 22 else 6 if b == 22 else 1
 static func cls_at(h: Dictionary, b: int) -> String: return D.RING[(D.RING.find(h.cls) + b / 24) % 4]
 static func leaf(h: Dictionary, b: int, i: int) -> Array: # what is cut there
+	if b == 96: # the middle: the same for everyone, wherever they stand
+		if i < 8 or i > 28: var m8: Array = D.MIDC[[0, 7, 0, 7, 1, 2, 3, 4][i] if i < 8 else [5, 6, 8][(i - 29) % 3]]; return ["c", "The Old Road" if i < 4 or i > 28 else "The Inner Ring", m8[0], m8[1]]
+		if i == 28: return ["n", "m4"]
+		var a8: int = (D.RING.find(h.cls) + (i - 8 if i < 12 else (i - 12) / 4)) % 4; if i < 12: return ["n", "m%d" % a8]
+		var g8 := "g%d" % a8; var q8: int = (i - 12) % 4; return ["n", g8] if q8 == 3 else ["c", D.WHEEL[g8][0], D.WHEEL[g8][1][q8][0], D.WHEEL[g8][1][q8][1]]
 	var c := cls_at(h, b); b %= 24
 	if b == 3: return ["k", D.MEET[c][i]]
 	if b == 23: return ["h", "heart"]
@@ -393,7 +400,7 @@ static func leaf(h: Dictionary, b: int, i: int) -> Array: # what is cut there
 static func leaf_n(e: Array) -> String: return e[1] if e[0] == "c" else D.WHEEL[e[1]][2] if e[0] == "n" else D.PACT[e[1]][0] if e[0] == "o" else D.HEART[0] if e[0] == "h" else D.SK[e[1]].n if e[0] == "s" else e[1] if e[0] == "p" else D.TW[e[1]][e[2]][0] if e[0] == "t" else D.KEY[e[1]][0]
 static func roots(b: int, i: int) -> Array: # what it hangs frominside its own tree
 	if b == 3: return [[i, 8], [i + 1, 4]]
-	if b == 23: return []
+	if b == 23 or b == 96: return []
 	if b == 22: return [D.OAT[i]]
 	if b > 3: return [D.WAT[b - 4]] if i == 0 else [[b, 0]] if i < 3 else [[b, 1], [b, 2]]
 	return [] if i == 0 else [[b, D.PAR[i]]]
@@ -405,10 +412,25 @@ static func beside(b: int, i: int) -> Array: # everything it touches. a line run
 			if b2 == 3: continue
 			for i2 in bough(b2): if b2 > 2 or i2 < 10: for r in roots(b2, i2): adj[b2 * 100 + i2].append([int(r[0]), int(r[1])]); adj[int(r[0]) * 100 + int(r[1])].append([b2, i2])
 	var k := b / 24 * 24; var o: Array = []
+	if b == 96:
+		if i < 4: for q in 3: o.append([i * 24 + q, 0])
+		elif i > 28: o.append([(i - 29) / 2 * 24 + 2, 6] if i % 2 else [((i - 29) / 2 + 1) % 4 * 24, 2])
+		for r in mids():
+			if r[0] == i: o.append([96, r[1]])
+			elif r[1] == i: o.append([96, r[0]])
+		return o
+	if b % 24 < 3 and i == 0: o.append([96, b / 24])
+	if [b % 24, i] == [2, 6]: o.append([96, 29 + b / 24 * 2])
+	if [b % 24, i] == [0, 2]: o.append([96, 30 + (b / 24 + 3) % 4 * 2])
 	for r in adj[(b % 24) * 100 + i]: o.append([k + r[0], r[1]])
 	if [b % 24, i] == D.CROSS[0]: o.append([(k + 72) % 96 + D.CROSS[1][0], D.CROSS[1][1]])
 	if [b % 24, i] == D.CROSS[1]: o.append([(k + 24) % 96 + D.CROSS[0][0], D.CROSS[0][1]])
 	return o
+static var mid_ := []
+static func mids() -> Array: # the lines of the middle: from, to, and whether it bends round
+	if mid_.is_empty():
+		for k in 4: var g := 12 + 4 * k; mid_.append_array([[k, 4 + k, 0], [4 + k, 8 + k, 1], [8 + k, 4 + (k + 1) % 4, 1], [8 + k, 28, 0], [8 + k, g, 0], [g, g + 1, 0], [g, g + 2, 0], [g + 1, g + 3, 0], [g + 2, g + 3, 0], [g + 1, 29 + 2 * k, 0], [g + 2, 30 + 2 * k, 0]])
+	return mid_
 static func seed_at(b: int, i: int) -> bool: return b == 23 or b < 3 and i == 0 # where your own begins
 static func fed(h: Dictionary) -> int: # every point in the whole tree
 	var n := 0
@@ -429,8 +451,8 @@ static func why_not(h: Dictionary, b: int, i: int) -> String:
 	elif lb == 3:
 		for r in roots(3, i): if rank(h, k + r[0], r[1]) < 1: return "Comes after %s" % leaf_n(leaf(h, k + r[0], r[1]))
 	elif rank(h, b, i) == 0 and not seed_at(b, i) and not beside(b, i).any(func(r): return rank(h, r[0], r[1]) > 0):
-		return "Carve your way here first" if b > 23 else "Comes after its ring" if x[0] == "n" else "Comes after %s" % leaf_n(leaf(h, int(roots(b, i)[0][0]), int(roots(b, i)[0][1])))
-	var need: int = D.NMEET if lb == 3 else D.NPACT if lb == 22 else D.NEED[i] if b < 3 else 5 if b == 23 else 0
+		return ("Opens from your first ability" if b == 96 and i == 0 else "Carve your way here first") if b > 23 else "Comes after its ring" if x[0] == "n" else "Comes after %s" % leaf_n(leaf(h, int(roots(b, i)[0][0]), int(roots(b, i)[0][1])))
+	var need: int = D.NMEET if lb == 3 else D.NPACT if lb == 22 else D.NEED[i] if b < 3 else 5 if b == 23 else D.NMID if b == 96 and i < 4 else 0
 	if fed(h) < need: return "Opens after %d points" % need
 	if int(h.sp) <= 0: return "No points to spend"
 	return ""
@@ -445,14 +467,14 @@ static func stuck(h: Dictionary, b: int, i: int) -> String: # what would fall if
 	var r := rank(h, b, i); var x := leaf(h, b, i); var k := b / 24 * 24
 	if x[0] == "s" and r <= 3: for q in [10, 11, 12, 13, 14, 15]: if D.PAR[q] == i and rank(h, b, q) > 0: return leaf_n(leaf(h, b, q))
 	if r > 1 or x[0] in ["t", "h", "o"] or b % 24 == 3: return ""
-	for q in 2: if roots(3, q).has([b % 24, i]) and rank(h, k + 3, q) > 0: return leaf_n(leaf(h, k + 3, q))
+	for q in 2: if roots(3, q).has([b % 24, i]) and b < 96 and rank(h, k + 3, q) > 0: return leaf_n(leaf(h, k + 3, q))
 	var seen := {}; var todo: Array = [] # walk the lit lines from the start, and see what the walk no longer finds
 	for q in 3: if rank(h, q, 0) > 0 and not (q == b and i == 0): todo.append([q, 0]); seen["%d_0" % q] = 1
 	while todo.size():
 		var n: Array = todo.pop_back()
 		for e in beside(n[0], n[1]): var ek := "%d_%d" % e; if not seen.has(ek) and rank(h, e[0], e[1]) > 0 and not (e[0] == b and e[1] == i): seen[ek] = 1; todo.append(e)
 	for ek in h.tree:
-		var e := at_key(ek); if int(h.tree[ek]) < 1 or seen.has(ek) or e[0] == b and e[1] == i or e[0] == 23 or e[0] % 24 == 3 or e[0] % 24 < 3 and e[1] > 9: continue
+		var e := at_key(ek); if int(h.tree[ek]) < 1 or seen.has(ek) or e[0] == b and e[1] == i or e[0] == 23 or e[0] % 24 == 3 or e[0] < 96 and e[0] % 24 < 3 and e[1] > 9: continue
 		return leaf_n(leaf(h, e[0], e[1]))
 	return ""
 static func back_cost(h: Dictionary) -> int: return 15 * int(h.l)
@@ -521,6 +543,9 @@ static func stats(h: Dictionary) -> Dictionary:
 				if s.keys.has("n_" + x[1]): s.dmg += 8.0; s.life += 4.0 # two hearts of one kind
 				s.keys["n_" + x[1]] = 1
 			"h": s.dmg += 2.0 * r; s.life += 1.0 * r
+	if s.keys.has("n_m2"): for wn in h.wl: for q in D.STEP: s.dmg += 1.0 if int(h.wl[wn][0]) >= q else 0.0
+	if s.keys.has("n_m4"): for k in 4: for b in 3: s.dmg += 4.0 if [0, 3, 7].any(func(q): return rank(h, k * 24 + b, q) > 0) else 0.0
+	if s.keys.has("n_m1") and s.has("gods"): for q in s.gods: s.dmg += 4.0 if int(q) >= 5 else 0.0
 	if s.keys.has("o_hands"): s.atk += 80.0; s.abl -= 40.0
 	if s.keys.has("o_words"): s.atk -= 50.0; s.abl += 45.0
 	var w: String = h.eq.weapon.w if not (h.eq.get("weapon", {}) as Dictionary).is_empty() else c.w[0]; var ml := wl(h, w); var wb: float = h.eq.weapon.b if not (h.eq.get("weapon", {}) as Dictionary).is_empty() else 3.0

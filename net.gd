@@ -30,7 +30,8 @@ func crown(to: int, v: int) -> void:
 	hi_t = 0.0; lead.emit(leader()); changed.emit()
 signal lead(id: int)
 func before(k: int) -> bool: var a: int = sens.get(k, 0); return a < sen or (a == sen and k < id)
-func hello() -> Dictionary: return {"k": "hi", "v": VER, "n": w.H.n, "l": w.H.l, "w": w.S.get("w", "s"), "c": w.H.cls, "sen": sen, "in": settled, "q": w.own_q(), "u": P.uid()}
+func hello() -> Dictionary: return {"k": "hi", "v": VER, "n": w.H.n, "l": w.H.l, "w": w.S.get("w", "s"), "c": w.H.cls, "sen": sen, "in": settled, "q": w.own_q(), "u": P.uid(), "vc": vc, "vg": vg}
+var vc := 0; var vg := 0 # my voice: off, listening or talking, and how much I have heard
 func send(d: Dictionary) -> void:
 	if closed: return
 	d["f"] = id; raw(pack(d), -1)
@@ -109,6 +110,7 @@ func hear(d: Dictionary) -> void:
 		if not settled and bool(d.get("in", false)) and sen <= int(d.get("sen", 0)): sen = int(d.get("sen", 0)) + 1; settled = true; hi_t = 0.0; changed.emit() # they were already on the road: I follow
 		if not mates.has(f): mates[f] = {"p": Vector2(-50, -50), "net": Vector2(-50, -50), "dir": 0, "an": "i", "ft": 0.0, "atk": 0.0, "hp": 1.0, "mhp": 1.0, "sid": -1, "e": 0, "et": 0.0}
 		mates[f].merge({"u": str(d.get("u", "")).left(24), "n": P.soft(clean(str(d.n))).left(16), "l": d.l, "w": d.w, "c": d.c, "q": w.safe_q(d.get("q"))}, true)
+		if d.has("vc"): mates[f]["vc"] = clampi(int(d.vc), 0, 2); mates[f]["vg"] = int(d.get("vg", 0))
 		if fresh: hi_t = 0.0; changed.emit(); if is_host() and not cur_zone.is_empty(): send(cur_zone)
 		return
 	if not known.has(f): return

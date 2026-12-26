@@ -128,40 +128,44 @@ const TREE := {
 		{"n": "Stormbow", "w": "b", "el": 0, "x": [["s", "split"], ["p", "Strong Draw", "dmg", 10], ["p", "Rapid Nock", "as", 7], ["s", "arain"], ["p", "Hawk Eye", "crit", 3.5], ["k", "skyfall"], ["p", "Second Quiver", "cdr", 7], ["s", "valk"], ["p", "Valkyrie's Gift", "dmg", 13], ["k", "longshot"]]},
 		{"n": "Siegebolt", "w": "x", "el": 2, "x": [["s", "bomb"], ["p", "Black Powder", "e2", 15], ["p", "Wide Blast", "area", 10], ["s", "impale"], ["p", "Heavy Heads", "critd", 23], ["k", "demol"], ["p", "Dug In", "arm", 17], ["s", "mines"], ["p", "Grand Siege", "e2", 20], ["k", "minefield"]]},
 		{"n": "Wildcaller", "w": "bx", "el": 3, "x": [["s", "raven"], ["p", "Old Songs", "dmg", 10], ["p", "Thick Pelt", "life", 10], ["s", "snare"], ["p", "Fleet", "ms", 3.5], ["k", "pack"], ["p", "Moon Hunger", "ls", 1.0], ["s", "fenrir"], ["p", "Alpha", "dmg", 13], ["k", "kinship"]]}]}
-## the web. three paths, and every path splits in two. where each thing sits: x from the start, y up from the foot
+## the web: one round stone, four heroes round it, each growing outward from a start of its own, and a middle that belongs to nobody.
+## where each thing sits on one hero's side, x to the right and y outward from the very middle. the other three are the same, a quarter turn on
 ## 0 to 2 the paths, 3 where they meet, 4 to 21 the rings, 22 the bargains out at the edge, 23 the cornerstone
-const ASHZ := [2440, 1230] # the room it is laid out in, and the start in that room
-const FOOT := [1220, 1150]
+const ASHZ := [3400, 3400] # the stone, and the middle of it
+const FOOT := [1700, 1700]
 const ASH := [
-	[[-262,227],[-435,277],[-608,327],[-780,390],[-915,497],[-975,639],[-502,405],[-518,540],[-488,674],[-578,809],[-315,162],[-237,147],[-745,305],[-820,311],[-603,545],[-601,600]],
-	[[0,305],[0,433],[-93,547],[-150,667],[-138,795],[-90,923],[93,547],[150,667],[138,795],[90,923],[-80,330],[80,330],[-232,637],[-236,692],[232,637],[236,692]],
-	[[262,227],[435,277],[502,405],[518,540],[488,674],[578,809],[608,327],[780,390],[915,497],[975,639],[237,147],[315,162],[603,545],[601,600],[745,305],[820,311]],
-	[[-318,822],[318,822]],
-	[[-480,198],[-473,139],[-537,181],[-531,121]],
-	[[-669,421],[-724,445],[-656,479],[-711,504]],
-	[[-987,422],[-1016,370],[-1044,440],[-1074,388]],
-	[[-840,584],[-847,643],[-783,601],[-789,661]],
-	[[-672,715],[-731,705],[-693,771],[-753,762]],
-	[[-397,468],[-371,522],[-339,454],[-313,508]],
-	[[-157,483],[-214,465],[-186,535],[-244,517]],
-	[[157,483],[186,535],[214,465],[244,517]],
-	[[-220,893],[-278,907],[-218,953],[-276,968]],
-	[[220,893],[218,953],[278,907],[276,968]],
-	[[0,609],[-38,655],[38,655],[0,702]],
-	[[0,774],[-38,820],[38,820],[0,867]],
-	[[480,198],[537,181],[473,139],[531,121]],
-	[[669,421],[656,479],[724,445],[711,504]],
-	[[987,422],[1044,440],[1016,370],[1074,388]],
-	[[840,584],[783,601],[847,643],[789,661]],
-	[[672,715],[693,771],[731,705],[753,762]],
-	[[397,468],[339,454],[371,522],[313,508]],
-	[[-1075,770],[-668,935],[-122,1040],[122,1040],[668,935],[1075,770]],
-	[[0,58]]]
+	[[-140,774],[-245,800],[-358,812],[-482,818],[-618,857],[-741,943],[-324,909],[-381,1032],[-404,1166],[-526,1264],[-83,765],[-131,717],[-487,761],[-539,804],[-407,960],[-457,1033]],
+	[[0,865],[0,993],[-70,1105],[-125,1221],[-128,1349],[-91,1480],[70,1105],[125,1221],[128,1349],[91,1480],[-53,940],[53,940],[-155,1151],[-201,1226],[155,1151],[201,1226]],
+	[[140,774],[245,800],[324,909],[381,1032],[404,1166],[526,1264],[358,812],[482,818],[618,857],[741,943],[131,717],[83,765],[407,960],[457,1033],[487,761],[539,804]],
+	[[-298,1350],[298,1350]],
+	[[-227,853],[-244,897],[-187,878],[-203,925]],
+	[[-378,759],[-363,715],[-419,737],[-406,689]],
+	[[-678,829],[-697,786],[-723,840],[-746,796]],
+	[[-618,913],[-648,950],[-588,949],[-617,989]],
+	[[-353,1190],[-334,1233],[-308,1179],[-285,1223]],
+	[[-314,964],[-337,1005],[-278,994],[-301,1039]],
+	[[54,1008],[81,1047],[97,989],[127,1028]],
+	[[-54,1008],[-97,989],[-81,1047],[-127,1028]],
+	[[-166,1389],[-213,1395],[-169,1436],[-219,1444]],
+	[[166,1389],[169,1436],[213,1395],[219,1444]],
+	[[-37,1157],[-43,1204],[8,1171],[4,1221]],
+	[[-67,1364],[-40,1402],[-25,1343],[6,1382]],
+	[[227,853],[187,878],[244,897],[203,925]],
+	[[378,759],[419,737],[363,715],[406,689]],
+	[[678,829],[723,840],[697,786],[746,796]],
+	[[618,913],[588,949],[648,950],[617,989]],
+	[[353,1190],[308,1179],[334,1233],[285,1223]],
+	[[314,964],[278,994],[337,1005],[301,1039]],
+	[[-891,987],[-659,1342],[-133,1594],[133,1594],[659,1342],[891,987]],
+	[[0,618]]]
+## and the middle, 96: 0 to 3 the way in from each start, 4 to 7 the inner ring, 8 to 11 its four powers, 12 to 27 four rings between two heroes, 28 the very middle, 29 to 36 the long ways out of those rings
+const MID := [[0,430],[430,0],[0,-430],[-430,0],[0,245],[245,0],[0,-245],[-245,0],[173,173],[173,-173],[-173,-173],[-173,173],[272,272],[258,429],[429,258],[417,417],[272,-272],[429,-258],[258,-429],[417,-417],[-272,-272],[-258,-429],[-429,-258],[-417,-417],[-272,272],[-429,258],[-258,429],[-417,417],[0,0],[308,620],[620,308],[620,-308],[308,-620],[-308,-620],[-620,-308],[-620,308],[-308,620]]
 const WAT := [[0, 1], [0, 2], [0, 4], [0, 4], [0, 8], [0, 6], [1, 1], [1, 1], [1, 4], [1, 8], [1, 2], [1, 4], [2, 1], [2, 6], [2, 8], [2, 8], [2, 4], [2, 2]] # which path and which place a ring hangs from
 const OAT := [[0, 5], [0, 9], [1, 5], [1, 9], [2, 5], [2, 9]] # and the bargains
-const SPAN := 2300 # one web, four starts. so far from one to the next, and past the last you are back at the first
 const RING := ["warrior", "rogue", "archer", "sorcerer"]
 const CROSS := [[6, 3], [18, 3]] # where one hero's side reaches the next one's: the left end, and the right end
+const NMID := 6 # points before the middle lets you in
+const MIDC := [["life", 5], ["area", 8], ["cdr", 5], ["as", 5], ["crit", 3], ["ms", 4], ["arm", 18], ["res", 6], ["dmg", 8]] # the small things along its ways
 const PAR := [-1, 0, 1, 2, 3, 4, 1, 6, 7, 8, 0, 0, 3, 3, 7, 7] # what each one comes after
 const NEED := [0, 1, 3, 6, 10, 15, 4, 8, 13, 18, 0, 0, 0, 0, 0, 0] # and how many points must be in the web first
 const NMEET := 20
@@ -191,7 +195,17 @@ const WHEEL := {
 	"hoard": ["Hoard", [["mf", 12], ["gf", 18], ["mf", 12]], "Nose for Gold", "Champions always drop one more thing.", 7],
 	"cup": ["Mead Hall", [["life", 5], ["reg", 3], ["life", 5]], "Strong Mead", "Drinking makes you 30% stronger for 6 seconds.", 2],
 	"twice": ["War Drum", [["abl", 10], ["critd", 15], ["abl", 10]], "Twice Unleashed", "Fury fills 40% faster, and letting it go makes every ability ready.", 5],
-	"tight": ["Loom", [["cdr", 5], ["abl", 10], ["cdr", 5]], "Tight Weave", "Weaving hits 40% harder instead of 25%, and gives back a third of the wait.", 7]}
+	"tight": ["Loom", [["cdr", 5], ["abl", 10], ["cdr", 5]], "Tight Weave", "Weaving hits 40% harder instead of 25%, and gives back a third of the wait.", 7],
+	# the middle belongs to everyone. m: the four on the inner ring and the one inside it. g: the four between two heroes
+	"m0": ["Foreign Tongue", [], "Foreign Tongue", "Abilities you learned from other classes hit 25% harder.", 5],
+	"m1": ["God-Eater", [], "God-Eater", "Every god awake in your gear makes you 4% stronger.", 7],
+	"m2": ["Old Hands", [], "Old Hands", "Every milestone you have reached with any weapon makes you 1% stronger.", 0],
+	"m3": ["Second Thread", [], "Second Thread", "Weaving also heals 3% of your life.", 1],
+	"m4": ["The Well", [], "The Well", "Every path you have an ability on makes you 4% stronger. There are twelve.", 7],
+	"g0": ["Reeds", [["critd", 15], ["atk", 12], ["abl", 12]], "Ambush", "Your first blow on anything at full life hits 40% harder.", 6],
+	"g1": ["Shield Line", [["arm", 18], ["life", 5], ["area", 8]], "Thick of It", "Every enemy close to you adds 4% damage, up to ten of them.", 1],
+	"g2": ["Crossroads", [["atk", 12], ["cdr", 5], ["abl", 12]], "Both Hands", "For 2 seconds after an ability, your held attack hits 40% harder.", 4],
+	"g3": ["High Pass", [["bossd", 16], ["low", 20], ["crit", 3]], "Giant Killer", "Enemies of a higher level than yours take 25% more from you.", 2]}
 const WHEELS := {
 	"warrior": ["e1", "butcher", "wall", "over", "trophy", "wind", "e7", "stone", "kennel", "twice", "cup", "tight", "e4", "verse", "eye", "burst", "passing", "hoard"],
 	"sorcerer": ["e2", "burst", "butcher", "twice", "verse", "cup", "e3", "stone", "over", "trophy", "tight", "eye", "e5", "wall", "kennel", "passing", "hoard", "wind"],
@@ -334,7 +348,9 @@ const QUEST := [
 const QCHAMP := ["Grimnir Gravethief", "Skarde Crowfeeder", "Hrimgerd", "Brand Ashmouth"]
 const GIANT := ["weeper", "larder", "fallen", "kiln"]
 const QMARK := ["gallows", "roost", "prow", "idol"]
-const QUP := [1.0, 1.3, 1.25, 1.5] # the main road alone has to make you strong enough for what is at the end of it
+const QUP := [0.75, 0.62, 0.58, 0.60] # the main road alone does not make you strong enough for what is at the end of it. the hidden dungeons do
+const HOLLOWXP := 0.42 # of a level, for clearing one that is your size
+static func gap(foe: int, you: int) -> int: return maxi(0, foe - you - 1) # levels you are short. the first one is free
 const QXP := {"talk": 0.12, "reach": 0.45, "event": 0.6, "slay": 0.7, "hollow": 0.6, "boss": 1.0, "boss2": 0.9, "go": 0.15, "end": 0.0}
 const MANY := ["draugr", "bone hunters", "dire wolves", "grave shamans", "trolls", "crypt spiders", "barrow wights", "nisse"]
 ## Helgrind, the gate under every camp: the same few halls, never the same rules. [name, what it does]

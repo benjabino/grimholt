@@ -25,9 +25,11 @@ func _process(dt: float) -> void:
 	if vs_ != vox.raw:
 		vox.raw = vs_; var jv = JSON.parse_string(vs_)
 		if jv is Dictionary:
-			vox.on = bool(jv.get("on", false)); vox.talk = {}; for k in jv.get("talk", []): vox.talk[int(k)] = 1
-			var why := str(jv.get("why", "")); if why != "" and why != vox.why: vox.want = false; w.feed.emit(why, UI.GOLD); party_say = why
-			vox.why = why
+			vox.talk = {}; for k in jv.get("talk", []): vox.talk[int(k)] = 1
+			vox.is = int(jv.get("is", 0)); vox.lv = int(jv.get("lv", 0)); vox.sent = int(jv.get("sent", 0)); vox.got = int(jv.get("got", 0)); if vox.lv > 0: vox.heard = Time.get_ticks_msec() * 0.001
+			var why := str(jv.get("why", "")); var tr_ := int(jv.get("try", 0)); if why != "" and (why != vox.why or tr_ != vox.try): vox.mode = int(jv.get("want", 0)); w.feed.emit(why, UI.GOLD); party_say = why
+			vox.why = why; vox.try = tr_
+	voices(dt)
 	var s := OS.get_environment("GH_GC_PARTY")
 	if s != "":
 		var j = JSON.parse_string(s); if j is Dictionary and int(j.get("n", 0)) != last_party: last_party = int(j.n); meeting = false; join("127.0.0.1", int(j.port), int(j.get("players", 2)))
@@ -97,15 +99,43 @@ func party_meet(code: int, say := "") -> void: # the same number on both phones,
 	party_say = "Asking Game Center..."
 	if not await gc.check(): await gc.ask("login"); party_say = "Sign in to Game Center, then try again."; return
 	var r := await gc.ask("meet", {"code": code}); meeting = r.has("shown"); party_say = (say if say != "" else "Looking for whoever typed %04d. Keep this open on both phones." % code) if meeting else "Game Center did not answer. Try again."
-# voices: off until you turn them on, and only ever between the people in the party
-var vox := {"raw": "", "want": false, "mic": true, "on": false, "talk": {}, "why": ""}; var hush := {}
-func voice(on: bool, mic: bool) -> void: vox.want = on; vox.mic = mic; vox.why = ""; tune()
+# voices: you hear your party from the start. your own microphone stays shut until you open it, and it is only ever for the people in the party
+var vox := {"raw": "", "mode": 0, "mic": true, "is": 0, "lv": 0, "heard": -99.0, "talk": {}, "why": "", "try": 0, "sent": 0, "got": 0, "sure": false, "at": 0.0, "s0": 0, "g0": {}, "seen": {}, "begun": false, "tick": 0.0}; var hush := {}
+func voice(mode: int, mic := true) -> void: # 0 off, 1 only listen, 2 talk
+	if mode != vox.mode and mode != 1: P.d.opt["vc"] = 1 if mode == 2 else -1 # and it is like that the next time too
+	vox.mode = mode; vox.mic = mic; vox.s0 = vox.sent; vox.at = 0.0; tune(); if net: net.hi_t = 0.0
+func voices(dt: float) -> void:
+	if w and w.snd: w.snd.talking = net != null and vox.talk.size() > 0
+	if net == null or w == null: return
+	if not vox.begun and net.settled and net.mates.size():
+		vox.begun = true; vox.seen = {}; vox.sure = false; vox.mic = true; var o := int(P.d.opt.get("vc", 0)); vox.mode = 2 if o > 0 else 0 if o < 0 else 1; tune()
+		if o > 0 and gc_ok(): w.feed.emit("Your microphone is on. Your party can hear you", Color("a8d890"))
+	if net.vc != vox.is: net.vc = vox.is; net.hi_t = 0.0
+	net.vg = vox.got; vox.tick -= dt; if vox.tick > 0.0: return
+	vox.tick = 1.0
+	for k in net.mates: # say it when a friend starts talking
+		var c := int(net.mates[k].get("vc", 0)); if c == 2 and int(vox.seen.get(k, 0)) != 2 and not hush.has(k): w.feed.emit("%s turned on voice chat" % net.mates[k].n + (". Tap Talk to answer" if vox.is != 2 and gc_ok() else ""), Color("a8d890")); w.sfx("tick", -4)
+		vox.seen[k] = c
+	if vox.is != 2 or vox.sure: return
+	if vox.at <= 0.0: vox.at = 1.0; vox.s0 = vox.sent; vox.g0 = {}; for k in net.mates: vox.g0[k] = int(net.mates[k].get("vg", 0))
+	else: # I have talked for a while: did any of it get there? if not, send it the slow and certain way
+		vox.at += 1.0; if vox.at < 9.0: return
+		vox.at = 0.0; if vox.sent - vox.s0 < 4: return
+		var who := net.mates.keys().filter(func(k): return int(net.mates[k].get("vc", 0)) > 0 and vox.g0.has(k)); if who.size() and who.all(func(k): return int(net.mates[k].get("vg", 0)) <= int(vox.g0[k])): vox.sure = true; tune()
+func voice_line() -> String: # how it stands, in plain words
+	var o := ""
+	match int(vox.mode):
+		2: o = "Voice chat is starting..." if vox.is != 2 else "Your microphone is muted." if not vox.mic else "Your microphone hears you." if Time.get_ticks_msec() * 0.001 - vox.heard < 4.0 else "Say something. Your microphone has not heard you yet."
+		1: o = "You can hear your party. Turn on voice chat to talk."
+		_: o = "Voice chat is off."
+	if net: for k in net.mates: if net.mates[k].has("vc"): o += "  %s %s." % [net.mates[k].n, "is muted" if hush.has(k) else ["has voice chat off", "can hear you, but can't talk yet", "can talk and hear"][clampi(int(net.mates[k].vc), 0, 2)]]
+	return o
 func tune() -> void:
-	if net: gc.ask("voice", {"on": vox.want, "mic": vox.mic, "id": net.id, "hush": hush.keys()})
+	if net: gc.ask("voice", {"mode": vox.mode, "mic": vox.mic, "id": net.id, "hush": hush.keys(), "sure": vox.sure})
 func mute(id: int) -> void:
 	if hush.has(id): hush.erase(id)
 	else: hush[id] = 1
-	if vox.want: tune()
+	if vox.mode > 0: tune()
 func party_unmeet() -> void: meeting = false; party_say = ""; gc.ask("unmeet")
 func heard(d: Dictionary) -> void: # Game Center said something worth passing on
 	meeting = false; if cloud.open or cloud.joining > 0.0: return # it asks again by itself
@@ -124,7 +154,7 @@ func start_net() -> void:
 	net.zone.connect(follow)
 	net.changed.connect(func(): meeting = false; party_say = "%d players in the party." % w.party(); if net and net.settled and net.is_host() and net.cur_zone.is_empty() and w.L: placed())
 	net.lead.connect(func(k): w.quest_step.emit(); w.feed.emit("You lead the party now" if k == net.id else "%s leads the party now" % net.mates[k].n if net.mates.has(k) else "The party has a new leader", UI.GOLD))
-	net.lost.connect(func(why): party_say = why; w.feed.emit(why, UI.GOLD); w.net = null; net = null; if vox.want: vox.want = false; vox.on = false; gc.ask("voice", {"on": false, "mic": false, "id": 0, "hush": []}))
+	net.lost.connect(func(why): party_say = why; w.feed.emit(why, UI.GOLD); w.net = null; net = null; if vox.begun: vox.begun = false; vox.mode = 0; vox.is = 0; vox.talk = {}; gc.ask("voice", {"mode": 0, "mic": false, "id": 0, "hush": []}))
 func invite_player(id: int) -> void: # someone you met out there
 	if net == null: start_net(); net.dial_ws(shard.url, code(), true)
 	if net.code == "": w.feed.emit("This party came through Game Center. Invite from there.", UI.RED); return

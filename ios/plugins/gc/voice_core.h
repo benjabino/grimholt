@@ -74,6 +74,13 @@ static inline bool unsqueeze(const uint8_t *in, size_t n, uint32_t *who, uint16_
 	return true;
 }
 
+// two friends at once may add up to more than fits. bend, do not break
+static inline int16_t soft(float x) {
+	float a = fabsf(x);
+	if (a > 0.7f) a = 0.7f + 0.3f * tanhf((a - 0.7f) / 0.3f);
+	return (int16_t)lrintf((x < 0.0f ? -a : a) * 32767.0f);
+}
+
 // any rate down to 16 kHz: each new sample is the average of the old ones it covers
 struct Down {
 	double pos = 0.0, acc = 0.0, got = 0.0;
@@ -94,17 +101,17 @@ struct Down {
 
 // is anyone talking, or is it the fridge
 struct Ear {
-	float floor_ = 0.004f;
+	float floor_ = 0.002f;
 	int hang = 0;
 	bool open(const float *f) {
 		float e = 0.0f;
 		for (int i = 0; i < FRAME; i++) e += f[i] * f[i];
 		e = sqrtf(e / FRAME);
 		if (e < floor_) floor_ += (e - floor_) * 0.2f;
-		else floor_ += (e - floor_) * 0.004f;
-		if (floor_ < 0.0008f) floor_ = 0.0008f;
-		if (floor_ > 0.03f) floor_ = 0.03f;
-		if (e > floor_ * 2.6f && e > 0.0035f) hang = 12; // half a second of grace, so words keep their ends
+		else floor_ += (e - floor_) * (hang > 0 ? 0.0008f : 0.01f); // it learns the room between words, never from the words
+		if (floor_ < 0.0006f) floor_ = 0.0006f;
+		if (floor_ > 0.012f) floor_ = 0.012f;
+		if (e > floor_ * 2.2f && e > 0.0022f) hang = 15; // over half a second of grace, so words keep their ends
 		else if (hang > 0) hang--;
 		return hang > 0;
 	}
@@ -118,6 +125,7 @@ struct Seat {
 	double heard = -100.0;
 	float buf[RING];
 	int rd = 0, have = 0;
+	void clear() { who = 0; used = going = false; last = 0; heard = -100.0; rd = have = 0; }
 	void put(const float *f, uint16_t seq, double now) {
 		if (used && now - heard < 2.0) {
 			int gap = (int16_t)(seq - last);

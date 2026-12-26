@@ -290,6 +290,9 @@ func cast(s: String) -> bool: # a thumb on an ability
 		if gap > 0.0 and gap < 3.0: var o: Vector2 = me.p; me.p = L.slide(me.p, ((t.p as Vector2) - o).normalized() * (gap + 0.4), 0.28); ghosttrail(o, me.p, k.el)
 	var rk := P.skill_rank(H, s) + int(S.sk) + P.path_bonus(H, S, s); me.cds[s] = k.cd * S.cd; me["busy"] = 0.16; want = ""; swing(tp, 0.34); var wv := weave(s); if S.keys.has("o_paid"): me.hp = maxf(1.0, me.hp - S.maxhp * 0.05)
 	if wv > 1.0 and S.keys.has("n_tight"): me.cds[s] *= 0.67
+	if wv > 1.0 and S.keys.has("n_m3") and me.hp > 0.0: me.hp = minf(S.maxhp, me.hp + S.maxhp * 0.03)
+	if S.keys.has("n_m0") and P.limb(H, s) > 23: wv *= 1.25
+	both_t = T + 2.0
 	if S.keys.has("n_verse"): verse_n += 1; if verse_n % 5 == 0: me.cds[s] = 0.3; ring(me.p, 90, 2.0); sfx("weave", -6.0)
 	cast_at(s, rk, me.p, tp, aff(s) * wv, -1, true, tw); combat = 4.0; H["cast"] = int(H.get("cast", 0)) + 1; if S.has("gods"): god_cast(s, rk, tp)
 	if S.keys.has("echo") and R.randf() < 0.25: later.append([0.22, func(): if t and mobs.has(t.id): cast_at(s, rk, me.p, t.p, aff(s) * 0.8 * wv, -1, true, tw)])
@@ -309,7 +312,7 @@ func fight(t, wr: float) -> void:
 		later.append([me.adur * (0.42 if fin else 0.30), func(): basic(t, fin)])
 		if t != null: combat = 4.0
 func aff(s: String) -> float: var b := P.skill_branch(H, s); return D.GRIP if b.is_empty() or (b.w as String).contains(S.w) else 1.0
-var wv_say := -9.0; var weave_b := -1; var weave_t := -99.0; var woven := 0.0 # the path you used last, and when
+var both_t := -9.0; var wv_say := -9.0; var weave_b := -1; var weave_t := -99.0; var woven := 0.0 # the path you used last, and when
 func can_weave(s: String) -> bool: return weave_b >= 0 and T - weave_t < 6.0 and P.limb(H, s) != weave_b
 func weave(s: String) -> float: # something else than last time
 	var w8 := can_weave(s); var was := weave_b; weave_b = P.limb(H, s); weave_t = T
@@ -425,7 +428,8 @@ func hurt(dmg: float, el: int, from: Vector2, who = null) -> void:
 	if H.get("cls", "") == "rogue" and el == 0 and R.randf() < 0.24: # quick feet: about one blow in four finds only the cloak
 		if T - evade_t > 0.6: evade_t = T; tasks("dodge", {}); say(me.p, "Slipped", Color("b9a8d8"), 0); sfx("evade", -11.0)
 		return
-	var v = dmg * (1.0 - S.mit) * (1.0 if el <= 0 else 1.0 - clampf(S.res / 100.0, 0.0, 0.7)); v = maxf(v, 1.0)
+	var v = dmg * (1.0 - S.mit) * (1.0 if el <= 0 else 1.0 - clampf(S.res / 100.0, 0.0, 0.7)); if L and L.deep == 0: v *= 1.0 + 0.13 * D.gap(L.lvl if L.kind == "dun" else L.lv_at(me.p), int(H.l))
+	v = maxf(v, 1.0)
 	if still_t > 0.5 and S.keys.has("holdfast"): v *= 0.6
 	if me.hp < S.maxhp * 0.5 and S.keys.has("n_wall"): v *= 0.75
 	if stony and S.keys.has("n_stone") and v > S.maxhp * 0.015: stony = false; last_hit = T; say(me.p, "Stone", Color("c8ccd8"), 0); sfx("clang", -6.0); ring(me.p, 90, 3.0); dust(me.p, 10); return
@@ -471,6 +475,7 @@ func strike(m: Mob, mult: float, el: int, from: Vector2, o := {}) -> void:
 	if S.ail > 0.0 and (m.burn > 0.0 or m.poi > 0.0 or m.slow > 0.0 or m.frz > 0.0): bon += S.ail
 	if not S.keys.is_empty(): bon += tips(m, el, o)
 	v *= 1.0 + bon / 100.0
+	if L.deep == 0: v *= maxf(0.25, 1.0 - 0.09 * D.gap(int(m.l), int(H.l))) # too big for you yet. good enough gear does it anyway
 	if el == 2 and m.boss < 0 and m.el == "" and m.hp < m.mhp * 0.2 and S.keys.has("n_e2"): v = maxf(v, m.hp + 1.0)
 	if T < van_t and not o.has("proc") and not o.has("nocrit"): van_t = -9.0; v *= 3.0; fx(5, 5, m.p, 96, 48, 0.32, 0, 0.8, 0); sfx("cut", -2.0); stop = maxf(stop, 0.05)
 	if cr and S.keys.has("n_eye"):
@@ -498,6 +503,10 @@ func strike(m: Mob, mult: float, el: int, from: Vector2, o := {}) -> void:
 func tips(m: Mob, el: int, o: Dictionary) -> float: # what the far powers add to a blow, in percent
 	var b := 0.0; var k: Dictionary = S.keys
 	if k.has("thinice") and m.frz > 0.0: b += 40.0
+	if k.has("n_g0") and m.hp >= m.mhp * 0.999: b += 40.0
+	if k.has("n_g1"): b += 4.0 * mini(thick3, 10)
+	if k.has("n_g2") and o.has("w") and T < both_t: b += 40.0
+	if k.has("n_g3") and int(m.l) > int(H.l): b += 25.0
 	if k.has("rot") and m.poi > 0.0: b += 20.0
 	if k.has("neverstill"): b += 5.0 * move_t
 	if k.has("longshot"): b += 50.0 * clampf((m.p.distance_to(me.p) - 1.5) / 6.5, 0.0, 1.0)
@@ -797,6 +806,34 @@ func qat() -> Vector2: # where it is, on this ground. INF when it is somewhere e
 		"boss": return near_.call(func(o): return o.k == "door" and int(o.to) == 1)
 		"boss2": return near_.call(func(o): return o.k == "door" and int(o.to) == 2)
 	return Vector2.INF
+func tracked() -> String: return str(H.get("trk", "main")) # what the arrow follows: "main", the number of a task, or "" for nothing
+func track(k: String) -> void: # touch it again and the arrow lets go
+	if k != "main" and tracked() == "main": H["trkm"] = 1
+	elif k == "main": H["trkm"] = 0
+	H["trk"] = "" if tracked() == k else k; P.save()
+func short() -> int: # how many levels you are short of the fight that is next. 0 when you are ready
+	var q := quest(); if q.is_empty() or not q[0] in ["boss", "boss2"]: return 0
+	return maxi(0, qlv() - 1 - int(H.l))
+func tat() -> Vector2: # where the arrow points
+	var k := tracked()
+	if k == "main":
+		if short() > 0 and L and L.kind == "over" and L.area == qarea(): # not ready: the nearest place to grow
+			var b0 := Vector2.INF; for o in L.objs: if o.k == "door" and o.has("hn") and not o.has("gone") and Vector2(o.x, o.y).distance_to(me.p) < b0.distance_to(me.p): b0 = Vector2(o.x, o.y)
+			if b0 != Vector2.INF: return b0
+		return qat()
+	if k == "" or L == null or L.kind == "dun": return Vector2.INF
+	var i := int(k); var ts: Array = D.TASKS[L.area]; var n: int = int((H.tasks.get(str(L.area), {}) as Dictionary).get(k, -1)); if i >= ts.size() or n < 0 or n >= int(ts[i][2]): return Vector2.INF
+	var t: Array = ts[i]; var b := Vector2.INF; var bd := 1e9
+	if t[0] == "bounty": return L.bounty
+	if t[0] == "kill":
+		for m in mobs.values(): if m.t == int(t[1]) and m.boss < 0 and m.hp > 0.0: var d: float = m.p.distance_to(me.p); if d < bd: bd = d; b = m.p
+		if b == Vector2.INF: for q in L.packs: if float(q.t) <= 0.0 and (q.mobs as Array).has(int(t[1])): var d: float = Vector2(q.x, q.y).distance_to(me.p); if d < bd: bd = d; b = Vector2(q.x, q.y)
+		return b
+	for o in L.objs:
+		if o.has("gone"): continue
+		var yes: bool = {"ev": o.k == "ev" and int(o.get("e", -1)) == int(t[1]), "hollow": o.k == "door" and o.has("hn"), "shrine": o.k == "rune", "pot": o.k == "pot"}.get(t[0], false)
+		if yes: var d: float = Vector2(o.x, o.y).distance_to(me.p); if d < bd: bd = d; b = Vector2(o.x, o.y)
+	return b
 func q_is(q: Array, kind: String, pm: int) -> bool: # is this what that step asks for, and are we standing where it asks it
 	var st := step_of(q); if st.is_empty() or st[0] != kind: return false
 	if kind == "end": return true
@@ -885,7 +922,8 @@ func tasks(what: String, e: Dictionary) -> void:
 		if hit:
 			tk[k] += 1; task_step.emit(i)
 			if tk[k] >= t[2]:
-				var g := int((60 + 40 * L.lvl_hi()) * pow(1.045, L.lvl_hi())); P.d.gold += g; drop(owed(L.lvl_hi(), prize(0.010, 0.28)), me.p); banner.emit("Task finished", "%s.  +%s gold" % [P.task_text(t), D.num(g)], Color("e0c080")); sfx("quest"); fx(8, 7, me.p, 200, 100, 1.6, 0, 1.0, 0, 0)
+				var g := int((60 + 40 * L.lvl_hi()) * pow(1.045, L.lvl_hi())); P.d.gold += g; drop(owed(L.lvl_hi(), prize(0.010, 0.28)), me.p); if tracked() == k: H["trk"] = "main" if int(H.get("trkm", 1)) else ""
+				banner.emit("Task finished", "%s.  +%s gold" % [P.task_text(t), D.num(g)], Color("e0c080")); sfx("quest"); fx(8, 7, me.p, 200, 100, 1.6, 0, 1.0, 0, 0)
 				if P.gain_xp(H, D.need(int(H.l)) * 0.18) > 0: levelup() # tasks are for gold and gear. the main road is what makes you strong
 func boss_down(_e: Dictionary) -> void:
 	if L.kind != "dun": return
@@ -1192,6 +1230,7 @@ func think(m: Mob, dt: float, grid: Dictionary) -> void:
 		m.mv = m.wan != Vector2.ZERO; if m.mv: m.p = L.slide(m.p, m.wan * dt, m.rad * 0.6); m.dir = dirof(m.wan)
 		if m.an != "w": m.an = "w"
 		return
+	if bd > 26.0 and m.boss >= 0 and L.deep == 0 and m.hp < m.mhp: m.hp = m.mhp; m.ph = 0; ev("whole", {"b": m.boss}) # nobody wears a king down one death at a time
 	if bd > 26.0: m.awake = false; m.pack["aw"] = false; m.home = m.p; return
 	var d: Dictionary = D.MOB[m.t]; m.cd -= dt
 	if T > m.wt and m.el in ["ward", "ember", "plague", "frost"]:
@@ -1510,7 +1549,7 @@ func apply(k: String, e: Dictionary) -> void:
 		"hollow": # it is only a hole in the ground now, and you are richer
 			var hp_ := Vector2(e.x, e.y); L.set_meta("quiet", 1); hollow_won.emit(); tasks("hollow", {}); banner.emit("%s is quiet" % L.def.n, "Nobody will ever know but you", Color("f0c860")); sfx("quest"); fx(8, 7, hp_, 240, 120, 2.0, 0, 1.1, 0); spill(hp_, 4 + int(L.lvl / 14.0)); drop(owed(L.lvl, prize(0.02, 0.38)), hp_)
 			var o_ := L.boss_at + Vector2(-3.0, 3.0); if not L.clear(o_, 0.6): o_ = L.boss_at + Vector2(0, 2.6)
-			L.objs.append({"k": "exit", "x": o_.x, "y": o_.y, "n": "gate"}); if P.gain_xp(H, D.need(int(H.l)) * 0.12) > 0: levelup()
+			L.objs.append({"k": "exit", "x": o_.x, "y": o_.y, "n": "gate"}); if P.gain_xp(H, D.need(int(H.l)) * D.HOLLOWXP * clampf(1.0 - 0.25 * (int(H.l) - L.lvl - 1), 0.1, 1.0)) > 0: levelup()
 		"rat": banner.emit("Ratatosk", "That is your gold he is running off with", Color("ffb060")); sfx("learn", -2); sfx("quest", -8); buzz(30)
 		"spill": spill(Vector2(e.x, e.y), int(e.n))
 		"ratgone": var gp := Vector2(e.x, e.y); fx(4, 7, gp, 70, 200, 0.7, 0, 1.1, 0); sparks(gp, 7, 20, 3.0); feed.emit("Ratatosk is away up the tree", Color("f0c860")); sfx("evade", -4)
@@ -1519,6 +1558,7 @@ func apply(k: String, e: Dictionary) -> void:
 			var fp := Vector2(e.x, e.y); L.fell(fi); H["crashes"] = int(H.get("crashes", 0)) + 1; tasks("pillar", {}); flow_t = 0.0; sfx("smash", 2.0, fp, 0.72); sfx("boom", -2.0, fp, 0.8); add_shake(7); stop = maxf(stop, 0.06); dust(fp, 18); ring(fp, 170, 5.0)
 			for kk in 12: gib(fp, Vector2.from_angle(R.randf() * TAU), 3, R.randf_range(8, 54))
 			debris(fp, 0, 5); fx(16, 0, fp, 130, 65, 6.0, R.randf(), 1.0, 0)
+		"whole": feed.emit("%s has healed" % (D.BOSSES[clampi(int(e.b), 0, 4)].n as String).get_slice(",", 0), Color("ff9a70"))
 		"stun":
 			if not mobs.has(int(e.id)): return
 			var sm: Mob = mobs[int(e.id)]; sm.stun = e.d; sm.stun0 = e.d; sm.an = "w"; sm.ft = 0.0; sm.mv = false; stop = maxf(stop, 0.07); slowmo = maxf(slowmo, 0.22); add_shake(8); sfx("bigkill", -3.0, sm.p); sfx("b%da" % sm.boss, -4.0, sm.p, 1.12); dust(sm.p, 16); ring(sm.p, 240, 5.0); sparks(sm.p, 7, 26, 5.0, sm.d().h * 0.5); buzz(50); say(sm.p, "Stunned himself" if e.has("own") else "Staggered", Color("ffd860"), 1, sm.d().h + 20.0)

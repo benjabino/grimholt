@@ -55,7 +55,7 @@ Scripts write to `/tmp/grimholt` unless `OUT` says otherwise (`export OUT=...`).
 
 ## The ability web
 
-One web for everybody: four starts in a ring (warrior, rogue, archer, sorcerer), 129 places on each side. Every hero begins at their own start and can cross into the next side. It is cut into stone like the other menus. It must not look like a real tree: no bark, no leaves (Spencer and Ben said so on December 25, 2026). All of it is data:
+One round stone for everybody, 553 places. Four heroes sit around it (warrior, rogue, archer, sorcerer), 129 places each, and every hero grows outward from a start of their own. The middle has 37 places that belong to nobody (`MID`, group 96) and opens every other start. It is cut into the same stone as the other menus. It must not look like a real tree (no bark, no leaves) and it must not look like wood. Both were tried or came close, and Spencer didn't like it.
 
 | What | Where |
 | --- | --- |
@@ -118,3 +118,18 @@ Raise `GEN` in `prog.gd` by one. On first open, each phone copies its old save t
 - `D.RUSH`: kill streaks and the speed they give.
 - `D.STEP` and `D.FEAT`: what the held attack learns at weapon mastery 5, 10, 15 and 20.
 - Past level 60, `par` counts levels that give 2% damage and 1% life each.
+
+## Where the story makes you stop and grow
+
+Spencer asked for points where you have to run dungeons first, unless you bring a stash of great gear.
+
+- `D.QUP`: how much experience the main quest gives in each land. It leaves you about three levels short of each boss on purpose.
+- `D.HOLLOWXP`: what one hidden dungeon of your size is worth, 0.42 of a level.
+- `D.gap`: being more than one level short costs 9% of your damage and adds 13% to theirs for each level. Off in the endless dungeons.
+- A story boss heals fully when everyone has died or left. Before this, dying over and over beat any boss.
+- When you are short, the arrow and the quest line point to the nearest hidden dungeon (`short`, `tat` in `world.gd`).
+- To check: `--test=play --rush=1` goes straight at every boss, and `--twink=22` gives that robot perfect level 22 gear. The first should be slower than playing normally, the second much faster.
+
+## Voice chat
+
+`ios/plugins/gc/vox.h` is the whole of it: one Apple voice unit for the microphone and for friends. 0 is off, 1 is listening, 2 is talking. You hear your party from the start; your own microphone opens only when you tap Talk. The first version used `AVAudioEngine`, which restarted itself about seven times a second on every phone and never sent anything. Don't go back to it. The test that proved it runs on GitHub, on the `voicetest` branch, on a simulated iPhone.

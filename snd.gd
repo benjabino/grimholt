@@ -65,12 +65,13 @@ func ambience(n: String, wet: float) -> void:
 	verb.wet = wet * 0.72; if n == acur or not bank.has("a_" + n): return
 	acur = n; aon = 1 - aon; air[aon].stream = bank["a_" + n][0]; air[aon].play(R.randf() * 20.0)
 func levels() -> void: pass
+var talking := false; var friend := 0.0 # while a friend speaks, the game speaks lower
 func _process(dt: float) -> void:
 	clock += dt * 1000.0
 	quiet = maxf(0.0, quiet - dt); duck = maxf(0.0, duck - dt)
 	while busy_.size() and int(clock) - int(busy_[0]) > 600: busy_.pop_front()
-	crowd = move_toward(crowd, clampf((busy_.size() - 5) / 9.0, 0.0, 1.0), dt * 2.5); var sb := AudioServer.get_bus_index("Sfx"); AudioServer.set_bus_volume_db(sb, -5.0 * crowd) # in a crowd everything steps back, so that one thing can step forward
-	for n in ["Music", "Air"]: var bi := AudioServer.get_bus_index(n); AudioServer.set_bus_volume_db(bi, move_toward(AudioServer.get_bus_volume_db(bi), -24.0 if quiet > 0.0 else -5.0 if duck > 0.0 else 0.0, dt * (320.0 if quiet > 0.0 else 160.0 if duck > 0.0 else 60.0 if AudioServer.get_bus_volume_db(bi) < -6.0 else 14.0)))
+	crowd = move_toward(crowd, clampf((busy_.size() - 5) / 9.0, 0.0, 1.0), dt * 2.5); var sb := AudioServer.get_bus_index("Sfx"); friend = move_toward(friend, 1.0 if talking else 0.0, dt * (6.0 if talking else 1.2)); AudioServer.set_bus_volume_db(sb, -5.0 * crowd - 5.0 * friend) # in a crowd everything steps back, so that one thing can step forward
+	for n in ["Music", "Air"]: var bi := AudioServer.get_bus_index(n); AudioServer.set_bus_volume_db(bi, move_toward(AudioServer.get_bus_volume_db(bi), -24.0 if quiet > 0.0 else minf(-5.0 if duck > 0.0 else 0.0, -8.0 * friend), dt * (320.0 if quiet > 0.0 else 160.0 if duck > 0.0 else 60.0 if AudioServer.get_bus_volume_db(bi) < -6.0 else 14.0)))
 	var mv := linear_to_db(maxf(0.0005, float(P.d.opt.mus))); var sv := linear_to_db(maxf(0.0005, float(P.d.opt.snd)))
 	for i in 2:
 		var o: bool = i == on and cur != ""; mus[i].volume_db = move_toward(mus[i].volume_db, mv + (1.0 if cur.begins_with("boss") else -1.5 + 1.0 * heat) if o else -60.0, dt * (40.0 if o else 16.0)); if not o and mus[i].playing and mus[i].volume_db <= -59.0: mus[i].stop()

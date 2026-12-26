@@ -373,7 +373,13 @@ func hud() -> void:
 			if m.vox.talk.has(id): for z in 3: draw_arc((q + Vector2(nw + 5, -4)) * u, (3.0 + z * 3.2) * u, -0.8, 0.8, 8, Color(0.6, 0.9, 0.5, 0.95 if z == 0 or fmod(t * 4.0, 3.0) > z else 0.25), 1.5 * u)
 			y += 26
 		var cb := Rect2(10 + safe, my + y - 10, 58, 32); if btn(cb, "Chat", true, "btn", 13.0): open("chat"); return
-		if m.vox.want: if btn(Rect2(cb.end.x + 4, cb.position.y, 66, 32), "Mic on" if m.vox.mic else "Mic off", true, "btng" if m.vox.mic else "btnr", 12.0): m.voice(true, not m.vox.mic)
+		if m.gc_ok(): # talk to them. the button says what is true, not what was asked for
+			var vb := Rect2(cb.end.x + 4, cb.position.y, 78, 32); var tk_: bool = m.vox.talk.size() > 0
+			if m.vox.mode == 2 and m.vox.is != 2: btn(vb, "Starting", false, "btn", 12.0)
+			elif m.vox.mode == 2:
+				if btn(vb, "Mic on" if m.vox.mic else "Mic off", true, "btng" if m.vox.mic else "btnr", 13.0): m.voice(2, not m.vox.mic)
+				if m.vox.mic: for z in 5: box(Rect2(vb.position.x + 12 + z * 11, vb.end.y - 7, 9, 2.5), Color("9be070") if z < int(m.vox.lv) else Color(0, 0, 0, 0.45))
+			elif btn(vb, "Talk", true, "btng" if tk_ and fmod(t, 1.0) < 0.6 else "btn", 13.0): m.voice(2)
 		col_y = cb.end.y + 6.0; var ly := cb.end.y + 16.0; var n := 0
 		for k in range(maxi(0, said.size() - 4), said.size()):
 			var c: Array = said[k]; if c[2] > 10.0: continue
@@ -454,12 +460,12 @@ func tracker(p: Vector2) -> void:
 	if w.net and w.net.mates.size():
 		var same: bool = w.own_q() == w.party_q(); tx(Vector2(p.x, y), "Party quest" if same else "%s's quest" % w.net.mates[w.net.leader()].n if w.net.mates.has(w.net.leader()) else "Party quest", 11, Color("9fd0ff"), 0, fs); y += 14
 		if w.capl > 0: tx(Vector2(p.x, y), "Fighting at level %d to help" % w.capl, 11, Color("9fd0ff")); y += 14
-	if q.size(): # the one thing to do next, before anything else
+	if q.size() and w.tracked() == "main": # the one thing to do next, before anything else
 		var here: bool = L.area == w.qarea() or q[0] in ["go", "end"]; var s: String = q[2] if here else "Travel to %s" % D.AREAS[w.qarea()].n; var lv: int = w.qlv() if here else 0
 		if qnew > 0.0: qnew -= get_process_delta_time()
 		tx(Vector2(p.x, y + 2), s, 13.2, gold.lerp(Color.WHITE, 0.6 * clampf(qnew, 0, 1) * (0.5 + 0.5 * sin(t * 9.0))), 0, null, 240); y += 16
 		var at_: Vector2 = w.qat(); var sub := ""
-		if lv > int(H.l) + 1 and w.bosses_alive.values().all(func(b): return not b.awake): sub = "Recommended level: %d" % (lv - 1)
+		if lv > int(H.l) + 1 and w.bosses_alive.values().all(func(b): return not b.awake): sub = "You need level %d. Clear hidden dungeons first" % (lv - 1)
 		elif at_ != Vector2.INF: sub = "%d steps away" % int(at_.distance_to(w.me.p) * 1.4) if at_.distance_to(w.me.p) > 7.0 else "Right here"
 		elif L.kind == "dun" and q[0] in ["boss", "boss2"] and w.bosses_alive.values().all(func(b): return not b.awake): sub = "Somewhere at the far end"
 		if sub != "": tx(Vector2(p.x, y), sub, 12.5, INK if lv <= int(H.l) + 1 else Color("ff9a70"), 0, null, 240); y += 14
@@ -467,16 +473,16 @@ func tracker(p: Vector2) -> void:
 	trk_h = lerpf(trk_h, y, 0.2); if fightv > 0.5 and w.bosses_alive.size(): return # one thing at a time
 	for k in tk: # what you took on for the money
 		var i := int(k); var d: Array = D.TASKS[L.area][i]; if tk[k] < 0 or tk[k] >= d[2]: continue
-		var c := Color(INK, 0.86).lerp(Color("ffd040"), pulse.get(i, 0.0)); tx(Vector2(p.x, y), "%s  %d/%d" % [P.task_text(d), int(tk[k]), d[2]] if int(d[2]) > 1 else P.task_text(d), 11, c, 0, null, 214); col_y = y + 4.0; y += 14; n += 1
+		var c := (gold if w.tracked() == str(k) else Color(INK, 0.86)).lerp(Color("ffd040"), pulse.get(i, 0.0)); tx(Vector2(p.x, y), "%s  %d/%d" % [P.task_text(d), int(tk[k]), d[2]] if int(d[2]) > 1 else P.task_text(d), 11, c, 0, null, 214); col_y = y + 4.0; y += 14; n += 1
 var qnew := 0.0; var fightv := 0.0
 func way() -> void: # a small gold arrow at your shoulder, when the road is not in sight
-	var at_: Vector2 = w.qat(); if at_ == Vector2.INF or w.me.hp <= 0.0 or w.happ.size(): return
+	var at_: Vector2 = w.tat(); if at_ == Vector2.INF or w.me.hp <= 0.0 or w.happ.size(): return
 	var d: float = at_.distance_to(w.me.p); var c: Vector2 = World.iso(w.me.p) - w.camf - Vector2(0, 22); var dv: Vector2 = World.iso(at_ - w.me.p).normalized(); var a := clampf((d - 6.0) / 3.0, 0.0, 1.0) * (0.35 if w.combat > 1.0 else 0.95)
 	if a > 0.02:
 		var q := c + Vector2(dv.x, dv.y * 0.62) * (58.0 + 4.0 * sin(t * 4.0)); var n := Vector2(-dv.y, dv.x)
 		for z in 2: var k := 1.35 if z == 0 else 1.0; draw_colored_polygon(PackedVector2Array([(q + dv * 11.0 * k) * u, (q - dv * 6.0 * k + n * 8.0 * k) * u, (q - dv * 2.0 * k) * u, (q - dv * 6.0 * k - n * 8.0 * k) * u]), Color(0.05, 0.03, 0.01, 0.8 * a) if z == 0 else Color(1.0, 0.84, 0.34, a))
 	var s: Vector2 = World.iso(at_) - w.camf; if d < 18.0 and s.x > 0 and s.x < V.x and s.y > 40 and s.y < V.y: # and a mark over the thing itself
-		var m := s - Vector2(0, 74 + 5.0 * sin(t * 3.0)); if w.quest()[0] in ["reach", "slay"]: m.y -= 34.0
+		var m := s - Vector2(0, 74 + 5.0 * sin(t * 3.0)); if w.tracked() == "main" and w.quest().size() and w.quest()[0] in ["reach", "slay"]: m.y -= 34.0
 		for z in 2: var k := 9.0 if z == 0 else 6.5; draw_colored_polygon(PackedVector2Array([(m + Vector2(0, -k)) * u, (m + Vector2(k * 0.8, 0)) * u, (m + Vector2(0, k)) * u, (m + Vector2(-k * 0.8, 0)) * u]), Color(0.05, 0.03, 0.01, 0.85) if z == 0 else Color(1.0, 0.84, 0.34, 0.95))
 # ------------------------------------------------------------ map
 func newmap() -> void:
@@ -503,7 +509,7 @@ func minimap(r: Rect2) -> void:
 	if w.L.kind == "dun": dot.call(w.L.boss_at, Color("ff5030"), 4.0)
 	for o in w.loot: if o.it.size() and int(o.it.r) >= 3 and r.has_point(to.call(o.p)): dot.call(o.p, D.RCOL[int(o.it.r)], 4.0)
 	for id in w.others: dot.call(w.others[id].p, Color("70b0ff"), 4.0)
-	var qp: Vector2 = w.qat()
+	var qp: Vector2 = w.tat()
 	if qp != Vector2.INF: var qd: Vector2 = to.call(qp); qd = qd.clamp(r.position + Vector2(6, 6), r.end - Vector2(6, 6)); for z in 2: var k2 := (6.0 if z == 0 else 4.4) + 0.8 * sin(t * 5.0); draw_colored_polygon(PackedVector2Array([(qd + Vector2(0, -k2)) * u, (qd + Vector2(k2, 0)) * u, (qd + Vector2(0, k2)) * u, (qd + Vector2(-k2, 0)) * u]), Color(0.05, 0.03, 0.01) if z == 0 else Color(1.0, 0.84, 0.34))
 	dot.call(mp, Color.WHITE, 4.0); nine("mframe", r.grow(5), 10); if w.sh(): tx(Vector2(r.end.x, r.end.y + 17), "%d travelers here" % (w.others.size() + 1), 10, DIM, 2)
 # ------------------------------------------------------------ item card
@@ -1003,6 +1009,8 @@ func s_tasks() -> void: # the road first, and then the odd jobs
 	if a == sa and q0.size() and q0[0] in ["go", "end"]:
 		if btn(Rect2(r.end.x - 212, o.y + 2, 178, 40), "Travel to %s" % D.AREAS[int(q0[1])].n if q0[0] == "go" else "Open the waygate", true, "btng", 14.0): if q0[0] == "go": open(""); m.go_area(int(q0[1])); return
 		else: open("map"); return
+	if a == sa and q0.size(): # not in the mood for it today
+		var on_: bool = w.tracked() == "main"; if btn(Rect2(r.end.x - 212 - (184 if q0[0] in ["go", "end"] else 0), o.y + 2, 178, 40), "Tracking on" if on_ else "Tracking off", true, "btng" if on_ else "btn", 14.0): w.track("main"); w.sfx("tick")
 	box(Rect2(o.x, o.y + 90, r.size.x - 60, 1), Color(0.5, 0.42, 0.3, 0.6)); tx(Vector2(o.x, o.y + 108), "Tasks, for extra gold and loot", 14, GOLD, 0, fs); tx(Vector2(r.end.x - 32, o.y + 108), "%d of 3 taken" % mini(act, 3), 12, DIM, 2)
 	var cw := (r.size.x - 68) / 2; var rh := minf(45.0, (r.end.y - o.y - 130.0) / 4.0)
 	for i in D.TASKS[a].size():
@@ -1011,7 +1019,10 @@ func s_tasks() -> void: # the road first, and then the odd jobs
 		if fin: tx(Vector2(q.end.x - 14, cy), "Done", 14, Color("90c060"), 2, fs)
 		elif v >= 0: tx(Vector2(q.end.x - 14, cy), "%d / %d" % [v, d[2]], 14, GOLD, 2, fs)
 		else: tx(Vector2(q.end.x - 14, cy), "Take" if act < 3 else "", 14, GOLD, 2, fs)
+		if v >= 0 and not fin and w.tracked() == str(i): arrow(Vector2(q.end.x - 74, cy - 5), 6.0, Color("ffd860"), false)
 		if v < 0 and act < 3 and tap(q): tk[str(i)] = 0; w.sfx("quest", -6)
+		elif v >= 0 and not fin and tap(q): w.track(str(i)); w.sfx("tick")
+	if act > 0: tx(Vector2(r.get_center().x, r.end.y - 26), "Touch a task you have taken, and the arrow leads you there. Touch it again to stop.", 13, DIM, 1, null, r.size.x - 80)
 func s_map() -> void:
 	var r := frame_("The waygate"); if close_btn(r): open(""); return
 	for i in D.AREAS.size():
@@ -1057,7 +1068,8 @@ func s_party() -> void:
 		if btn(Rect2(o.x, y1, 236, 38), "Hide bad words:  %s" % ("no" if int(P.d.opt.get("raw", 0)) else "yes"), true, "btn", 13.5): P.d.opt["raw"] = 1 - int(P.d.opt.get("raw", 0))
 		var bn := (P.d.get("block", {}) as Dictionary).size(); if bn > 0 and btn(Rect2(o.x + 246, y1, 200, 38), "Blocked players:  %d" % bn, true, "btn", 13.5): blocks = true; return
 	if n > 1:
-		var vy := o.y + 159; if btn(Rect2(o.x, vy, cw, 36), "Voice chat is on" if m.vox.want else "Turn on voice chat", m.gc_ok(), "btng" if m.vox.want else "btn", 12.5): m.voice(not m.vox.want, true)
+		var vy := o.y + 159; if btn(Rect2(o.x, vy, cw, 36), "Turn off voice chat" if m.vox.mode == 2 else "Turn on voice chat", m.gc_ok(), "btnr" if m.vox.mode == 2 else "btng", 12.5): m.voice(0 if m.vox.mode == 2 else 2)
+		if m.gc_ok(): para(o + Vector2(0, 333), m.voice_line(), 12.5, Color("a8d890"), r.size.x - 90)
 		var qn: String = w.quest()[2] if w.quest().size() else "The story is finished"; tx(o + Vector2(0, 217), "Party quest:  " + qn, 14, Color("ffd860"), 0, fs, r.size.x - 90); tx(o + Vector2(0, 234), "Everyone on the same step moves forward together. To do a friend's quest, make them the leader." + ("  You are fighting at level %d to help." % w.capl if w.capl > 0 else ""), 12, DIM, 0, null, r.size.x - 80)
 	o.y += 10 if n > 1 else 32
 	para(o + Vector2(0, 306), m.party_say, 12.5, GOLD, r.size.x - 90)
@@ -1133,68 +1145,86 @@ func s_chat() -> void: # up top, so the keyboard has the bottom half to itself
 var gtip: Array = []
 # ------------------------------------------------------------ the web
 var web: Texture2D = load("res://art/web.png")
-var FOOT := Vector2(D.FOOT[0], D.FOOT[1]); var ASHZ := Vector2(D.ASHZ[0], D.ASHZ[1])
+var FOOT := Vector2(D.FOOT[0], D.FOOT[1]); var ASHZ := Vector2(D.ASHZ[0], D.ASHZ[1]); var HOME := FOOT + Vector2(0, -815); const ZMIN := 0.118 # all of it at once
 var said_ash := 0.0; var tz := 0.0; var tc := Vector2.ZERO; var tcx := 0.0; var gz := 0.0; var gc_ := Vector2.ZERO; var tprev := {}; var grew := {}; var ways := {}; var fell := {}
-func turn_(k: int) -> float: # how far along the ring that start stands, by the shortest way from where you are looking
-	var x := k * float(D.SPAN); return x + roundf((tc.x - FOOT.x - x) / (4.0 * D.SPAN)) * 4.0 * D.SPAN
-func ta(b: int, i: int) -> Vector2: return Vector2(FOOT.x + D.ASH[b % 24][i][0] + (turn_(b / 24) if tz > 0.0 else 0.0), FOOT.y - D.ASH[b % 24][i][1]) # where it is in the picture
-func ta0(b: int, i: int) -> Vector2: return Vector2(FOOT.x + D.ASH[b][i][0], FOOT.y - D.ASH[b][i][1])
+var spots := {}
+func ta(b: int, i: int) -> Vector2: # where it is in the picture. each hero's side is the first one, turned
+	var k := b * 64 + i; if spots.has(k): return spots[k]
+	var p := Vector2(D.MID[i][0], -D.MID[i][1]) if b == 96 else Vector2(D.ASH[b % 24][i][0], -D.ASH[b % 24][i][1]); if b < 96: for q in b / 24: p = Vector2(-p.y, p.x)
+	spots[k] = FOOT + p; return spots[k]
 func ts(p: Vector2) -> Vector2: return (p - tc) * tz + Vector2(tcx, V.y * 0.5) # and where that is on the glass
 func bend(b: int, i: int, side := 0) -> PackedVector2Array: # the line that was cut for it
-	var k := b * 100 + i * 4 + side; if ways.has(k): return ways[k]
-	var z := ta0(b, i); var a: Vector2; var o := PackedVector2Array()
-	if b == 3: a = ta0(i + side, 8 if side == 0 else 4)
-	elif b == 22: a = ta0(D.OAT[i][0], D.OAT[i][1])
-	elif b > 3 and i == 0: a = ta0(D.WAT[b - 4][0], D.WAT[b - 4][1])
-	elif b > 3: # the rings are the only thing that bends
-		a = ta0(b, 0) if i < 3 else ta0(b, 1 + side); var c9 := (ta0(b, 1) + ta0(b, 2)) * 0.5; var u9 := (z - a).normalized(); var ou := ((a + z) * 0.5 - c9).normalized(); var l := a.distance_to(z); var c1 := a + (u9 + ou * 0.55).normalized() * l * 0.38; var c2 := z - (u9 - ou * 0.55).normalized() * l * 0.38
+	var k := b * 200 + i * 4 + side; if ways.has(k): return ways[k]
+	var z := ta(b, i); var a: Vector2; var o := PackedVector2Array(); var k0 := b / 24 * 24; var lb := b % 24
+	if lb == 3: a = ta(k0 + i + side, 8 if side == 0 else 4)
+	elif lb == 22: a = ta(k0 + D.OAT[i][0], D.OAT[i][1])
+	elif lb > 3 and i == 0: a = ta(k0 + D.WAT[lb - 4][0], D.WAT[lb - 4][1])
+	elif lb > 3: # the rings are the only thing that bends
+		a = ta(b, 0) if i < 3 else ta(b, 1 + side); var c9 := (ta(b, 1) + ta(b, 2)) * 0.5; var u9 := (z - a).normalized(); var ou := ((a + z) * 0.5 - c9).normalized(); var l := a.distance_to(z); var c1 := a + (u9 + ou * 0.55).normalized() * l * 0.38; var c2 := z - (u9 - ou * 0.55).normalized() * l * 0.38
 		for q in 9: var f := q / 8.0; var g := 1.0 - f; o.append(a * g * g * g + c1 * 3.0 * f * g * g + c2 * 3.0 * f * f * g + z * f * f * f)
-	else: a = ta0(23, 0) if i == 0 else ta0(b, D.PAR[i])
+	else: a = ta(k0 + 23, 0) if i == 0 else ta(b, D.PAR[i])
 	if o.is_empty(): o = PackedVector2Array([a, z])
 	ways[k] = o; return o
-func sap(b: int, i: int, el: int, rk: float, side := 0) -> void: # what you spend runs down the cut and fills it with light
-	var c := bend(b % 24, i, side); var ox := Vector2(turn_(b / 24), 0); var ag: float = t - float(grew.get("%d_%d" % [b, i], -99.0)); var f := clampf(ag / 0.45, 0.0, 1.0); f = 1.0 - pow(1.0 - f, 2.0); var ps := PackedVector2Array(); var n := c.size() - 1; var upto := f * n
-	for q in n + 1: if q <= upto: ps.append(ts(c[q] + ox) * u)
-	if ps.size() <= n: var q := int(upto); ps.append(ts(c[q].lerp(c[q + 1], upto - q) + ox) * u)
+func span_(a: Vector2, z: Vector2, round_: bool) -> PackedVector2Array: # a line of the middle, from here to there
+	if not round_: return PackedVector2Array([a, z])
+	var r := a.distance_to(FOOT); var p := (a - FOOT).angle(); var d := wrapf((z - FOOT).angle() - p, -PI, PI); var o := PackedVector2Array(); for q in 9: o.append(FOOT + Vector2.from_angle(p + d * q / 8.0) * r)
+	return o
+func sap(b: int, i: int, el: int, rk: float, side := 0) -> void: run(bend(b, i, side), "%d_%d" % [b, i], el, rk, (1.0 if b % 24 < 3 and i < 10 else 0.66), i * 1.7 + b)
+func run(c: PackedVector2Array, key: String, el: int, rk: float, w0: float, ph: float, back := false) -> void: # what you spend runs down the cut and fills it with light
+	var ag: float = t - float(grew.get(key, -99.0)); var f := clampf(ag / 0.45, 0.0, 1.0); f = 1.0 - pow(1.0 - f, 2.0); var ps := PackedVector2Array(); var n := c.size() - 1; var upto := f * n
+	if back: c = c.duplicate(); c.reverse()
+	for q in n + 1: if q <= upto: ps.append(ts(c[q]) * u)
+	if ps.size() <= n: var q := int(upto); ps.append(ts(c[q].lerp(c[q + 1], upto - q)) * u)
 	if ps.size() < 2: return
-	var lb := b % 24; var ec: Color = (D.ECOL[el] as Color).lerp(Color.WHITE, 0.10 if el else 0.0); var br := 0.88 + 0.12 * sin(t * 2.0 + i * 1.7 + b); var w8 := (1.0 if lb < 3 and i < 10 else 0.66) * maxf(tz, 0.42) * (0.8 + 0.2 * rk)
-	for q in 4: draw_polyline(ps, Color(ec.r, ec.g, ec.b, [0.10, 0.22, 0.62, 0.95][q] * br) if q < 3 else ec.lerp(Color.WHITE, 0.55), [22.0, 13.0, 6.0, 2.0][q] * w8 * u, true)
+	var ec: Color = (D.ECOL[el] as Color).lerp(Color.WHITE, 0.10 if el else 0.0); var br := 0.88 + 0.12 * sin(t * 2.0 + ph); var w8 := w0 * maxf(tz, 0.30) * (0.8 + 0.2 * rk)
+	for q in 4: draw_polyline(ps, Color(ec.r, ec.g, ec.b, [0.10, 0.22, 0.62, 0.95][q] * br) if q < 3 else ec.lerp(Color.WHITE, 0.55), maxf([22.0, 13.0, 6.0, 2.0][q] * w8, 1.0) * u, true)
 func ic_of(e: Array) -> String: return "k_p_" + e[2] if e[0] in ["p", "c"] else "k_n_" + e[1] if e[0] == "n" else "k_o_" + e[1] if e[0] == "o" else "k_heart" if e[0] == "h" else "k_t_" + D.TW[e[1]][e[2]][1] if e[0] == "t" else "k_" + e[1]
-func el_of(H: Dictionary, b: int, i: int) -> int: var c := P.cls_at(H, b); b %= 24; return D.TREE[c][b].el if b < 3 else D.TREE[c][i + 1].el if b == 3 else D.WHEEL[D.WHEELS[c][b - 4]][4] if b < 22 else 1 if b == 22 else 7
+func el_of(H: Dictionary, b: int, i: int) -> int:
+	if b == 96: var e := P.leaf(H, b, i); return 7 if i < 8 or i > 28 else D.WHEEL[e[1]][4] if e[0] == "n" else D.WHEEL[P.leaf(H, b, 15 + (i - 12) / 4 * 4)[1]][4]
+	var c := P.cls_at(H, b); b %= 24; return D.TREE[c][b].el if b < 3 else D.TREE[c][i + 1].el if b == 3 else D.WHEEL[D.WHEELS[c][b - 4]][4] if b < 22 else 1 if b == 22 else 7
 func s_tree() -> void:
-	var H: Dictionary = w.H; var dt := get_process_delta_time(); scroll = 0.0; var zf := minf(V.x / (ASHZ.x * 0.92), V.y / ASHZ.y); var none: bool = node[0] < 0; var cw := 250.0; var cr := Rect2(V.x - cw - maxf(8.0, safe), 52, cw, V.y - 60)
+	var H: Dictionary = w.H; var dt := get_process_delta_time(); scroll = 0.0; var zf := V.y / 1650.0; var none: bool = node[0] < 0; var cw := 250.0; var cr := Rect2(V.x - cw - maxf(8.0, safe), 52, cw, V.y - 60)
 	var fresh_: bool = tz <= 0.0 or opened < 0.02
-	if fresh_: tz = zf * 1.16; gz = zf; gc_ = Vector2(FOOT.x, ASHZ.y - V.y * 0.5 / zf); tc = gc_ - Vector2(0, 40); tcx = V.x * 0.5; tprev = {}; node = [-1, -1]; none = true
-	if fresh_ and H.tree.is_empty(): gz = 0.90; tz = 0.66; gc_ = FOOT + Vector2(0, -218); tc = gc_ # the very first time, stand at the foot of it
+	if fresh_: tz = zf * 1.16; gz = zf; gc_ = HOME; tc = HOME + Vector2(0, 60); tcx = V.x * 0.5; tprev = {}; node = [-1, -1]; none = true
+	if fresh_ and H.tree.is_empty(): gz = 0.90; tz = 0.66; gc_ = ta(23, 0) + Vector2(0, -150); tc = gc_ # the very first time, stand at the start of it
 	# fingers: one drags, two stretch
 	var now := {}; for k in touch: now[k] = touch[k][1]
 	var ks := now.keys().filter(func(k): return tprev.has(k) and not (not none and cr.has_point(touch[k][0])))
 	if ks.size() == 1:
 		var mv: Vector2 = now[ks[0]] - tprev[ks[0]]
 		if (touch[ks[0]][0] as Vector2).distance_to(now[ks[0]]) > 7.0: tc -= mv / tz; gc_ = tc
-	elif ks.size() >= 2: var d1: float = (now[ks[0]] as Vector2).distance_to(now[ks[1]]); var d0: float = (tprev[ks[0]] as Vector2).distance_to(tprev[ks[1]]); if d0 > 10.0: gz = clampf(gz * d1 / d0, 0.21, 1.5); tz = clampf(tz * d1 / d0, 0.21, 1.5); tc -= ((now[ks[0]] + now[ks[1]]) - (tprev[ks[0]] + tprev[ks[1]])) * 0.5 / tz; gc_ = tc
-	tprev = now; var hw := V.x * 0.5 / gz; var hh := V.y * 0.5 / gz; gc_.y = clampf(gc_.y, hh - 60.0 * float(gz > zf * 1.05), ASHZ.y - hh) if hh * 2.0 <= ASHZ.y + 1.0 else ASHZ.y * 0.5
-	var lap := roundf((tc.x - FOOT.x) / (4.0 * D.SPAN)) * 4.0 * D.SPAN; tc.x -= lap; gc_.x -= lap # round the ring and home again
+	elif ks.size() >= 2: var d1: float = (now[ks[0]] as Vector2).distance_to(now[ks[1]]); var d0: float = (tprev[ks[0]] as Vector2).distance_to(tprev[ks[1]]); if d0 > 10.0: gz = clampf(gz * d1 / d0, ZMIN, 1.5); tz = clampf(tz * d1 / d0, ZMIN, 1.5); tc -= ((now[ks[0]] + now[ks[1]]) - (tprev[ks[0]] + tprev[ks[1]])) * 0.5 / tz; gc_ = tc
+	tprev = now; gc_ = FOOT + (gc_ - FOOT).limit_length(maxf(0.0, 1700.0 - minf(V.y * 0.42 / gz, 1700.0))) # the stone never leaves the glass
 	var e8 := 1.0 - exp(-dt * 9.0); tz = lerpf(tz, gz, e8); tc = tc.lerp(gc_, e8); tcx = lerpf(tcx, V.x * 0.5 if none else (V.x - cw) * 0.5, e8)
 	# the stone it is all cut into
-	box(Rect2(Vector2.ZERO, V), Color(0.051, 0.047, 0.043)); var trees: Array = range(4).filter(func(k): return absf(ts(Vector2(FOOT.x + turn_(k), 0)).x - V.x * 0.5) < V.x * 0.5 + ASHZ.x * 0.5 * tz)
-	for k in trees: var p8 := (ts(Vector2(FOOT.x - D.SPAN * 0.5 + turn_(k), 0)) * u).round(); draw_texture_rect(web, Rect2(p8, (ts(Vector2(FOOT.x + D.SPAN * 0.5 + turn_(k), ASHZ.y)) * u).round() - p8), false)
+	box(Rect2(Vector2.ZERO, V), Color(0.024, 0.022, 0.020)); var p8 := (ts(Vector2.ZERO) * u).round(); draw_texture_rect(web, Rect2(p8, (ts(ASHZ) * u).round() - p8), false)
+	var in_ := func(k: int) -> bool: return P.rank(H, 96, k) > 0 # you came in by the road from the middle
 	var lit_: Array = []; for tk in H.tree: if int(H.tree[tk]) > 0: lit_.append(P.at_key(tk))
 	for e in lit_: # only what is alive has to be drawn twice
-		var b: int = e[0]; var i: int = e[1]; var lb := b % 24; if not trees.has(b / 24): continue
+		var b: int = e[0]; var i: int = e[1]; var lb := b % 24
+		if b == 96: continue
 		if lb > 3 and lb < 23:
 			if lb < 22 and i == 3: for q in 2: if P.rank(H, b, 1 + q) > 0: sap(b, 3, el_of(H, b, i), 1.0, q)
 			if lb == 22 or i == 0 and P.rank(H, b - lb + int(D.WAT[lb - 4][0]), D.WAT[lb - 4][1]) > 0 or i in [1, 2] and P.rank(H, b, 0) > 0: sap(b, i, el_of(H, b, i), 1.0)
 			if [lb, i] == D.CROSS[1] and P.rank(H, (b + 24) / 24 * 24 % 96 + D.CROSS[0][0], 3) > 0: # hand in hand with the next one
-				var p0 := ts(ta(b, i)); var p2 := p0 + Vector2(D.SPAN + D.ASH[D.CROSS[0][0]][3][0] - D.ASH[lb][3][0], 0) * tz; for q in 3: draw_line(p0 * u, p2 * u, Color(1.0, 0.88, 0.58, [0.14, 0.34, 0.95][q]), [11.0, 5.0, 1.7][q] * tz * u, true)
-		elif lb < 3 and (b < 24 if i == 0 else i > 9 or P.rank(H, b, D.PAR[i]) > 0): sap(b, i, el_of(H, b, i), int(H.tree["%d_%d" % [b, i]]) / float(D.RMAX[P.leaf(H, b, i)[0]]))
+				var p0 := ts(ta(b, i)); var p2 := ts(ta((b + 24) / 24 * 24 % 96 + D.CROSS[0][0], 3)); for q in 3: draw_line(p0 * u, p2 * u, Color(1.0, 0.88, 0.58, [0.14, 0.34, 0.95][q]), [11.0, 5.0, 1.7][q] * tz * u, true)
+		elif lb < 3 and ((b < 24 or in_.call(b / 24)) if i == 0 else i > 9 or P.rank(H, b, D.PAR[i]) > 0): sap(b, i, el_of(H, b, i), int(H.tree["%d_%d" % [b, i]]) / float(D.RMAX[P.leaf(H, b, i)[0]]))
 		elif lb == 3: sap(b, i, D.TREE[P.cls_at(H, b)][i].el, 1.0, 0); sap(b, i, D.TREE[P.cls_at(H, b)][i + 1].el, 1.0, 1)
+	for e in P.mids(): if P.rank(H, 96, e[0]) > 0 and P.rank(H, 96, e[1]) > 0: # and the middle, whichever way you came through it
+		var g0: float = grew.get("96_%d" % e[0], -99.0); var bk: bool = g0 > float(grew.get("96_%d" % e[1], -99.0)); var k8: int = e[0] if bk else e[1]; run(span_(ta(96, e[0]), ta(96, e[1]), e[2] == 1), "96_%d" % k8, el_of(H, 96, k8), 1.0, 0.9 if e[0] < 12 and e[1] < 12 else 0.7, e[0], bk)
+	for k in 4:
+		if P.rank(H, 96, k) > 0 and (k == 0 or [0, 1, 2].any(func(q): return P.rank(H, k * 24 + q, 0) > 0)): run(PackedVector2Array([ta(k * 24 + 23, 0), ta(96, k)]), "96_%d" % k, 7, 1.0, 0.9, k)
+		if P.rank(H, 96, 29 + 2 * k) > 0 and P.rank(H, k * 24 + 2, 6) > 0: run(PackedVector2Array([ta(k * 24 + 2, 6), ta(96, 29 + 2 * k)]), "96_%d" % (29 + 2 * k), 7, 1.0, 0.7, k)
+		if P.rank(H, 96, 30 + 2 * k) > 0 and P.rank(H, (k + 1) % 4 * 24, 2) > 0: run(PackedVector2Array([ta((k + 1) % 4 * 24, 2), ta(96, 30 + 2 * k)]), "96_%d" % (30 + 2 * k), 7, 1.0, 0.7, k)
 	var near_ := clampf((tz - 0.72) / 0.16, 0.0, 1.0); var pickd := [-1, -1]; var pd := 30.0; var tp := Vector2(-999, -999)
 	var sg8 := hash([H.tree.hash(), int(H.sp), H.cls]); if sg8 != asked_s: asked_s = sg8; asked.clear()
-	for k in trees: for lb in 24: for i in P.bough(lb): node_(H, k * 24 + lb, i, near_)
+	names.clear(); for b in 97: for i in P.bough(b): node_(H, b, i, near_)
+	for q in names: tx(q[0], q[1], q[2], q[3], q[4], null, 140.0) # names last, so nothing lies on top of them
 	if near_ < 1.0: # from far off you see the paths, not the places
-		for k in trees: for b in 3: var tr: Dictionary = D.TREE[P.cls_at(H, k * 24)][b]; var lp := ts(FOOT + Vector2(turn_(k), 0) + [Vector2(-880, -900), Vector2(0, -985), Vector2(880, -900)][b]); var a8 := 1.0 - near_; tx(lp, tr.n, 18.0 if b != 1 else 13.5, Color((D.ECOL[tr.el] as Color).lightened(0.3), a8), 1, ft if b != 1 else fs, 130.0 if b != 1 else 84.0); if b != 1 and tz > 0.3: tx(lp + Vector2(0, 17), wpn(tr) + (",  %d in it" % P.spent(H, k * 24 + b) if P.spent(H, k * 24 + b) else ""), 12.0, Color(INK, 0.8 * a8), 1)
-		for k in trees: if k != 0 or gz < zf * 0.95: var hp9 := ts(FOOT + Vector2(turn_(k), 16)); tx(hp9 + Vector2(0, 4), "You begin here" if k == 0 else "The %s begins here" % D.CLS[P.cls_at(H, k * 24)].n, 13.0, Color(GOLD if k == 0 else INK, 1.0 - near_), 1, fs)
+		for k in 4: for b in 3: var tr: Dictionary = D.TREE[P.cls_at(H, k * 24)][b]; var lp := ts(FOOT + ([Vector2(-640, -1130), Vector2(0, -1490), Vector2(640, -1130)][b] as Vector2).rotated(k * PI * 0.5)); var a8 := (1.0 - near_) * clampf((tz - 0.17) / 0.06, 0.0, 1.0); tx(lp, tr.n, 18.0 if b != 1 else 13.5, Color((D.ECOL[tr.el] as Color).lightened(0.3), a8), 1, ft if b != 1 else fs, 130.0 if b != 1 else 84.0); if b != 1 and tz > 0.3: tx(lp + Vector2(0, 17), wpn(tr) + (",  %d in it" % P.spent(H, k * 24 + b) if P.spent(H, k * 24 + b) else ""), 12.0, Color(INK, 0.8 * a8), 1)
+		var far_ := 1.0 - clampf((tz - 0.15) / 0.05, 0.0, 1.0); for k in 4: # and from further still, whose side is whose
+			var cn: String = D.CLS[P.cls_at(H, k * 24)].n; var hp9 := ts(ta(k * 24 + 23, 0)) + Vector2(0, 14.0 + 30.0 * tz); if far_ < 1.0: tx(hp9, "You begin here" if k == 0 else "The %s begins here" % cn, 13.0, Color(GOLD if k == 0 else INK, (1.0 - near_) * (1.0 - far_)), 1, fs)
+			if far_ > 0.0: var hp8 := ts(FOOT + Vector2(0, -1120).rotated(k * PI * 0.5)); soft(Rect2(hp8 - Vector2(80, 26), Vector2(160, 44)), 0.8 * far_); tx(hp8, cn, 21.0, Color(GOLD if k == 0 else INK, far_), 1, ft)
 	# the head of the page
 	if near_ > 0.0: for q in 14: box(Rect2(0, q * 5.0, V.x, 5.0), Color(0.02, 0.025, 0.04, 0.86 * near_ * pow(1.0 - q / 14.0, 1.3)))
 	var x0 := maxf(14.0, safe); if near_ < 1.0: tx(Vector2(x0, 31), "Abilities", 21, Color(GOLD, 1.0 - near_), 0, ft)
@@ -1202,13 +1232,15 @@ func s_tree() -> void:
 	var n8: int = int(H.sp); tx(Vector2(x0, 51), "%d point%s to spend" % [n8, "" if n8 == 1 else "s"] if n8 else "Next point at level %d" % (int(H.l) + 1) if int(H.l) < 60 else "%d points spent" % P.fed(H), 14, Color("ffd040") if n8 else DIM, 0, fs)
 	if none and (H.tree.is_empty() or gz <= zf * 1.05 and gz > zf * 0.95): tx(Vector2(V.x * 0.5, V.y - 9), "Three paths, three ways to fight. Tap one that glows." if H.tree.is_empty() else "Use an ability from another path than your last one and it hits 25% harder.", 13.0, INK, 1)
 	if btn_x(Rect2(V.x - 52 - maxf(0.0, safe - 6.0), 4, 48, 46)): open(""); return
-	if (gz > zf * 1.05 or gz < zf * 0.95 or absf(gc_.x - FOOT.x) > 700.0) and btn(Rect2(x0, V.y - 48, 116, 40), "Your start"): gz = zf; gc_ = Vector2(FOOT.x, ASHZ.y - V.y * 0.5 / zf); node = [-1, -1]; return
+	if (gz > zf * 1.05 or gz < zf * 0.95 or gc_.distance_to(HOME) > 420.0) and btn(Rect2(x0, V.y - 48, 116, 40), "Your start"): gz = zf; gc_ = HOME; node = [-1, -1]; return
+	if gz > ZMIN * 1.1 and btn(Rect2(x0, V.y - 92, 116, 40), "See it all"): gz = ZMIN; gc_ = FOOT; node = [-1, -1]; return
 	if not none: leafcard(H, cr); if scr != "tree": return
 	for q in taps: if none or not cr.has_point(q): tp = q
 	if tp.x > -900.0:
 		taps.clear()
+		if none and gz < 0.2: gz = zf; gc_ = (tp - Vector2(tcx, V.y * 0.5)) / tz + tc; gc_ = FOOT + (gc_ - FOOT).normalized() * 815.0 if gc_.distance_to(FOOT) > 330.0 else FOOT; w.sfx("tick", -8); return
 		if none and gz < 0.6: gz = 0.92; gc_ = (tp - Vector2(tcx, V.y * 0.5)) / tz + tc; w.sfx("tick", -8); return # first come closer, then choose
-		for k in trees: for lb in 24: for i in P.bough(lb): var d := ts(ta(k * 24 + lb, i)).distance_to(tp); if d < pd: pd = d; pickd = [k * 24 + lb, i]
+		for b in 97: for i in P.bough(b): var d := ts(ta(b, i)).distance_to(tp); if d < pd: pd = d; pickd = [b, i]
 		if pickd[0] < 0: node = [-1, -1]
 		elif pickd == node and P.why_not(H, node[0], node[1]) == "": buy()
 		else: node = pickd; gz = maxf(gz, 1.0); gc_ = ta(node[0], node[1]) + Vector2(0, 8); w.sfx("tick", -8)
@@ -1229,8 +1261,9 @@ func edge_(c: Vector2, rad: float, kind: String, col: Color, wd: float) -> void:
 	draw_polyline(ps, col, wd * u, true)
 func node_(H: Dictionary, b: int, i: int, near_: float) -> void:
 	var c := ts(ta(b, i)); if c.x < -60.0 or c.x > V.x + 60.0 or c.y < -60.0 or c.y > V.y + 60.0: return
-	var e := P.leaf(H, b, i); var rk := P.rank(H, b, i); var wn := why(H, b, i); var can := wn == ""; var lb := b % 24; var tw: bool = e[0] == "t"; var gone_: bool = tw and P.rank(H, b, i ^ 1) > 0; var ec: Color = D.ECOL[el_of(H, b, i)]; var small: bool = e[0] == "c"
-	var kind: String = "s" if e[0] in ["s", "t"] else "d" if e[0] in ["k", "o"] else "o"; var rad := (14.0 if tw else 21.5 if kind == "s" else 19.5 if kind == "d" else 26.5 if lb == 23 else 12.2 if small else 20.0 if e[0] == "n" else 21.0) * tz
+	var rk := P.rank(H, b, i); var wn := why(H, b, i); var can := wn == ""; if rk == 0 and not can and tz < 0.19: return # from there it is only a hole in the stone
+	var e := P.leaf(H, b, i); var lb := b % 24; var tw: bool = e[0] == "t"; var gone_: bool = tw and P.rank(H, b, i ^ 1) > 0; var ec: Color = D.ECOL[el_of(H, b, i)]; var small: bool = e[0] == "c"
+	var kind: String = "s" if e[0] in ["s", "t"] else "d" if e[0] in ["k", "o"] else "o"; var rad := (14.0 if tw else 21.5 if kind == "s" else 19.5 if kind == "d" else 26.5 if lb == 23 or b == 96 and i == 28 else 12.2 if small else 20.0 if e[0] == "n" else 21.0) * tz
 	var ag: float = t - float(grew.get("%d_%d" % [b, i], -99.0)); var pop := 1.0 + 0.24 * maxf(0.0, 1.0 - absf(ag - 0.52) * 5.0); var lit8 := Color(1.14, 1.12, 1.08) if rk > 0 else Color(0.92, 0.90, 0.86) if can else Color(0.22, 0.21, 0.22) if gone_ else Color(0.50, 0.48, 0.47)
 	if rk > 0: for q in 3: draw_circle(c * u, rad * (1.35 + q * 0.35) * u, Color(ec.r, ec.g, ec.b, 0.10 - q * 0.028))
 	if kind == "s": im(ic_of(e), c, rad * 2.0 * pop / 44.0, lit8)
@@ -1246,11 +1279,26 @@ func node_(H: Dictionary, b: int, i: int, near_: float) -> void:
 	if gone_: var d := Vector2(1, -1).normalized() * rad * 0.9; draw_line((c - d) * u, (c + d) * u, Color("0b0908"), 4.0 * tz * u); draw_line((c - d) * u, (c + d) * u, Color("7a4a3a"), 2.0 * tz * u)
 	if e[0] in ["s", "p"] and tz > 0.3: var mx: int = D.RMAX[e[0]]; for q in mx: var p := c + Vector2((q - (mx - 1) * 0.5) * 8.0, 0) * tz + Vector2(0, rad + 9.5 * tz); draw_circle(p * u, 3.7 * tz * u, Color("0b0908")); draw_circle(p * u, 2.5 * tz * u, ec.lerp(Color.WHITE, 0.45) if q < rk else Color("4a4238"))
 	if near_ > 0.02 and not gone_ and not small:
-		var nc := Color("ffe2a8") if rk > 0 else INK if can else Color("a89e88"); nc.a = near_; tx(c + Vector2(0, rad * (1.41 if kind == "d" else 1.0) + (27.0 if e[0] in ["s", "p"] else 16.0)), P.leaf_n(e) + ("  %d" % rk if lb == 23 and rk > 0 else ""), 12.5 if not tw else 11.0, nc, 1, null, 112.0 if not tw else 74.0)
+		var nc := Color("ffe2a8") if rk > 0 else INK if can else Color("a89e88"); nc.a = near_; var sd := side_(H, b, i, e); var r8 := rad * (1.41 if kind == "d" else 1.0); var low := 27.0 if e[0] in ["s", "p"] else 16.0
+		names.append([c + [Vector2(0, r8 + low), Vector2(0, -r8 - 8.0), Vector2(r8 + 8.0, 4.0), Vector2(-r8 - 8.0, 4.0)][sd], P.leaf_n(e) + ("  %d" % rk if lb == 23 and rk > 0 else ""), 12.5 if not tw else 11.0, nc, [1, 1, 0, 2][sd]])
+var names: Array = []; var sides := {}; var taken: Array = []; var sides_c := ""
+const RADS := {"s": 25.0, "p": 23.0, "k": 29.0, "o": 29.0, "t": 17.0, "c": 14.0, "n": 23.0, "h": 31.0}
+func side_(H: Dictionary, b: int, i: int, e: Array) -> int: # under it, over it, or beside it: wherever its name lies on nobody. worked out once
+	if sides_c != H.cls: sides_c = H.cls; sides.clear(); taken.clear()
+	var k := b * 64 + i; if sides.has(k): return sides[k]
+	var c := ta(b, i); var z := 12.5 if e[0] != "t" else 11.0; var wd: float = fb.get_string_size(P.leaf_n(e), HORIZONTAL_ALIGNMENT_LEFT, -1, int(z * 1.1 * u)).x / u + 6.0; var r8: float = RADS[e[0]]; var low := 27.0 if e[0] in ["s", "p"] else 16.0
+	var rs := [Rect2(c.x - wd * 0.5, c.y + r8 + low - 13.0, wd, 16), Rect2(c.x - wd * 0.5, c.y - r8 - 20.0, wd, 16), Rect2(c.x + r8 + 5.0, c.y - 8.0, wd, 16), Rect2(c.x - r8 - 5.0 - wd, c.y - 8.0, wd, 16)]; var best := 0; var bc := 1e9
+	for q in 4:
+		var r: Rect2 = rs[q]; var cost: float = [0.0, 0.7, 0.8, 0.8][q]
+		for b2 in (range(b / 24 * 24, b / 24 * 24 + 24) if b < 96 else range(97)):
+			for i2 in P.bough(b2): if b2 != b or i2 != i: var p := ta(b2, i2); if absf(p.x - c.x) < 170.0 and absf(p.y - c.y) < 90.0: var rr: float = RADS[P.leaf(H, b2, i2)[0]]; var g := r.grow(rr - 3.0); if g.has_point(p): cost += 2.0
+		for o in taken: if r.intersects(o): cost += 1.5
+		if cost < bc: bc = cost; best = q
+	taken.append(rs[best]); sides[k] = best; return best
 func leafcard(H: Dictionary, cr: Rect2) -> void:
 	var b: int = node[0]; var i: int = node[1]; var lb := b % 24; var own := P.cls_at(H, b); var e := P.leaf(H, b, i); var rk := P.rank(H, b, i); var ec: Color = D.ECOL[el_of(H, b, i)]; nine("panel", cr, 22); var x := cr.position.x + 16; var mw := cr.size.x - 32; var y := cr.position.y + 34; var bot := cr.end.y - 14
 	disc(ic_of(e), Vector2(cr.end.x - 40, y + 6), 21.0, Color(1.12, 1.1, 1.06)); draw_arc(Vector2(cr.end.x - 40, y + 6) * u, 21.0 * u, 0, TAU, 44, ec.lerp(Color("ffe2a0"), 0.4), 1.8 * u, true)
-	tx(Vector2(x, y), P.leaf_n(e), 17, GOLD, 0, fs, mw - 50); y += 18; tx(Vector2(x, y), {"s": "Ability,  rank %d of 5" % rk, "p": "Always on,  rank %d of 3" % rk, "k": "Keystone", "t": "Changes %s" % (D.SK[e[1]].n if e[0] == "t" else ""), "c": "Always on", "n": "The heart of %s" % (D.WHEEL[e[1]][0] if e[0] == "n" else ""), "o": "A bargain. It cuts both ways", "h": "Rank %d,  no limit" % rk}[e[0]] if lb != 3 else "Where two paths meet", 12.5, Color(ec.lightened(0.35)), 0, null, mw - 50); y += 28
+	tx(Vector2(x, y), P.leaf_n(e), 17, GOLD, 0, fs, mw - 50); y += 18; tx(Vector2(x, y), {"s": "Ability,  rank %d of 5" % rk, "p": "Always on,  rank %d of 3" % rk, "k": "Keystone", "t": "Changes %s" % (D.SK[e[1]].n if e[0] == "t" else ""), "c": "Always on", "n": ("The very middle" if b == 96 and i == 28 else "On the inner ring" if b == 96 and i < 12 else "The heart of %s" % D.WHEEL[e[1]][0]) if e[0] == "n" else "", "o": "A bargain. It cuts both ways", "h": "Rank %d,  no limit" % rk}[e[0]] if lb != 3 else "Where two paths meet", 12.5, Color(ec.lightened(0.35)), 0, null, mw - 50); y += 28
 	if e[0] == "s":
 		var tw := P.twist(H, e[1]); var k: Dictionary = P.skt(e[1], tw); var tr: Dictionary = P.branch(H, b); y = para(Vector2(x, y), k.d if tw == 0 else D.TW[e[1]][tw - 1][2], 13.5, INK, mw) + 6
 		var f := func(q: int) -> String: return "%d%% %s damage" % [int(k.m * P.rkm(q) * 100), D.EL[k.el]]
@@ -1268,7 +1316,10 @@ func leafcard(H: Dictionary, cr: Rect2) -> void:
 		for q in rows: if q[1] != q[2]: tx(Vector2(x, y), q[0], 13, DIM); tx(Vector2(x + mw * 0.60, y), q[1], 13, DIM, 2); arrow_(Vector2(x + mw * 0.70, y - 4.5)); tx(Vector2(x + mw, y), q[2], 13.5, Color("ffe2a8"), 2); y += 18
 		y += 6; if rk == 0: para(Vector2(x, y), "The other road is %s. You can only take one." % D.TW[e[1]][1 - int(e[2])][0], 13, DIM, mw)
 	elif e[0] == "c":
-		tx(Vector2(x, y), (D.AFF[e[2]][0] as String) % str(e[3]).trim_suffix(".0"), 14.5, INK, 0, null, mw); y += 30; var wd: String = D.WHEELS[own][lb - 4]; var wh: Array = D.WHEEL[wd]; tx(Vector2(x, y), "Leads to", 12.5, DIM); y += 19; disc("k_n_" + wd, Vector2(x + 13, y + 1), 13.0, Color(1.1, 1.08, 1.04)); tx(Vector2(x + 32, y + 5), wh[2], 14.5, Color("ffe2a8"), 0, fs, mw - 34); y += 27; para(Vector2(x, y), wh[3], 13, INK, mw)
+		tx(Vector2(x, y), (D.AFF[e[2]][0] as String) % str(e[3]).trim_suffix(".0"), 14.5, INK, 0, null, mw); y += 30
+		if b == 96 and (i < 12 or i > 28): para(Vector2(x, y), "The middle belongs to nobody. Go through it and you can come out at any hero's start, and learn what they learn." if i < 8 else "A long way round, between the middle and the outer paths.", 13, DIM, mw)
+		var wd: String = D.WHEELS[own][lb - 4] if b < 96 else str(P.leaf(H, b, 15 + (i - 12) / 4 * 4)[1]) if i > 11 and i < 28 else ""; if wd != "":
+			var wh: Array = D.WHEEL[wd]; tx(Vector2(x, y), "Leads to", 12.5, DIM); y += 19; disc("k_n_" + wd, Vector2(x + 13, y + 1), 13.0, Color(1.1, 1.08, 1.04)); tx(Vector2(x + 32, y + 5), wh[2], 14.5, Color("ffe2a8"), 0, fs, mw - 34); y += 27; para(Vector2(x, y), wh[3], 13, INK, mw)
 	elif e[0] == "n":
 		y = para(Vector2(x, y), D.WHEEL[e[1]][3], 14.5, INK, mw) + 8
 		var twin: bool = H.tree.keys().any(func(q): var a: Array = P.at_key(q); return a[1] == 3 and a[0] % 24 > 3 and a[0] % 24 < 22 and not (a[0] == b) and P.leaf(H, a[0], a[1])[1] == e[1]); if twin: para(Vector2(x, y), "You have one of these. A second gives 8% damage and 4% life.", 13, DIM, mw)
