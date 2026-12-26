@@ -39,7 +39,7 @@
 	// from the microphone's thread to ours: one writes, one reads
 	int16_t ring[32768];
 	std::atomic<uint32_t> wr, rd;
-	std::atomic<int> ins, outs, loud; // how often each side has been called, and the loudest sample since we looked
+	std::atomic<int> ins, outs, loud, played; // how often each side has been called, and the loudest sample in and out since we looked
 	int16_t shelf[8192];
 	dispatch_queue_t line_;
 	dispatch_source_t tick;
@@ -88,7 +88,12 @@ static OSStatus gv_play(void *me, AudioUnitRenderActionFlags *fl, const AudioTim
 			for (int k = 0; k < grim::SEATS; k++) if (v->seats[k].used) v->seats[k].mix(w, m, now);
 			os_unfair_lock_unlock(&v->lock);
 		}
-		for (int i = 0; i < m; i++) p[at + i] = grim::soft(w[i]);
+		int top = 0;
+		for (int i = 0; i < m; i++) {
+			p[at + i] = grim::soft(w[i]);
+			if (abs((int)p[at + i]) > top) top = abs((int)p[at + i]);
+		}
+		if (top > v->played.load(std::memory_order_relaxed)) v->played.store(top, std::memory_order_relaxed);
 	}
 	v->outs.fetch_add(1, std::memory_order_relaxed);
 	return noErr;
@@ -220,7 +225,7 @@ static OSStatus gv_play(void *me, AudioUnitRenderActionFlags *fl, const AudioTim
 	if (e == noErr) e = AudioUnitInitialize(unit);
 	alive = e == noErr;
 	if (e == noErr) {
-		wr = 0; rd = 0; ins = 0; outs = 0; loud = 0;
+		wr = 0; rd = 0; ins = 0; outs = 0; loud = 0; played = 0;
 		e = AudioOutputUnitStart(unit);
 	}
 	if (e != noErr) [self shut];
@@ -394,7 +399,7 @@ static OSStatus gv_play(void *me, AudioUnitRenderActionFlags *fl, const AudioTim
 	os_unfair_lock_lock(&lock);
 	for (int k = 0; k < grim::SEATS; k++) if (seats[k].used && now - seats[k].heard < 0.35) [a addObject:@(seats[k].who)];
 	os_unfair_lock_unlock(&lock);
-	NSDictionary *o = @{@"is" : @(self.is), @"want" : @(self.want), @"lv" : @(self.is == 2 && self.mic ? level : 0), @"talk" : a, @"me" : @(self.is == 2 && now - spoke < 0.35), @"sent" : @(sent / 25), @"got" : @(got / 25), @"plain" : @(plain), @"heals" : @(heals), @"try" : @(self.tries), @"why" : self.why ?: @""};
+	NSDictionary *o = @{@"is" : @(self.is), @"want" : @(self.want), @"lv" : @(self.is == 2 && self.mic ? level : 0), @"talk" : a, @"out" : @(played.exchange(0) > 200), @"me" : @(self.is == 2 && now - spoke < 0.35), @"sent" : @(sent / 25), @"got" : @(got / 25), @"plain" : @(plain), @"heals" : @(heals), @"try" : @(self.tries), @"why" : self.why ?: @""};
 	NSData *j = [NSJSONSerialization dataWithJSONObject:o options:NSJSONWritingSortedKeys error:nil];
 	NSString *s = j ? [[NSString alloc] initWithData:j encoding:NSUTF8StringEncoding] : @"";
 	if ([s isEqualToString:self.was]) return;
