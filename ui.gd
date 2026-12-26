@@ -186,7 +186,7 @@ func _process(dt: float) -> void:
 		trade.t += dt; if trade.t > 25.0: tsend(trade.id, {"k": "tr", "s": "no"}); trade_end("No answer from %s" % trade.n)
 	for a in [bans, feeds]: for i in range(a.size() - 1, -1, -1): a[i][-1] += dt; if a[i][-1] > (3.0 if a == bans else 4.0): a.remove_at(i)
 	for k in pulse: pulse[k] = maxf(0.0, pulse[k] - dt)
-	if said_ash > 0.0 and scr == "": said_ash -= dt; if said_ash <= 0.0: say_big("The ash has grown", "Abilities are one tree now. Your points are back in your hand.", Color("ffe2a0"))
+	if said_ash > 0.0 and scr == "": said_ash -= dt; if said_ash <= 0.0: say_big("The old stone is carved anew", "Every class shares one web of abilities now. Your points are back.", Color("ffe2a0"))
 	if scr == "" and w.L:
 		if stick_id >= 0: w.stick = ((stick_p - stick_o) / 40.0).limit_length(1.0)
 		else:
@@ -314,12 +314,12 @@ func hud() -> void:
 	if gtip.size():
 		gtip[1] -= dt; var g: Array = gtip[0]; var nm_: String = (H.eq.get(g[2], {}) as Dictionary).get("n", ""); var t_ := "%s casts %s by itself every %.1f seconds" % [nm_.get_slice(",", 0), D.SK[g[0]].n, P.grant_wait(w.S, g[0])]; var ww := fb.get_string_size(t_, HORIZONTAL_ALIGNMENT_LEFT, -1, int(12 * u)).x / u * 1.08 + 26.0; var tr_ := Rect2(cx - ww / 2, V.y - 118, ww, 20); slate(tr_, D.ECOL[D.SK[g[0]].el]); tx(tr_.get_center() + Vector2(0, 4.4), t_, 11, INK, 1); if gtip[1] <= 0.0: gtip = []
 	for i in 2:
-		var c := Vector2(cx + (-131 if i == 0 else 131), by - 3); var o: ColorRect = orbs[i]; var z := Vector2(57, 49); o.position = ((c - z) * u).round(); o.size = z * 2 * u; var sm: ShaderMaterial = o.material; sm.set_shader_parameter("lv", shown_hp if i == 0 else shown_fu); sm.set_shader_parameter("t", t * (1.0 if i == 0 else 1.0 + w.fury * 2.0)); sm.set_shader_parameter("px", z * 2); sm.set_shader_parameter("hit", clampf(w.me.hit * 6.0, 0, 1) if i == 0 else (0.5 + 0.5 * sin(t * 8.0) if w.fury >= 1.0 else 0.0))
+		var c := Vector2(cx + (-131 if i == 0 else 131), by - 3); var o: ColorRect = orbs[i]; var z := Vector2(51, 44); o.position = ((c - z) * u).round(); o.size = z * 2 * u; var sm: ShaderMaterial = o.material; sm.set_shader_parameter("lv", shown_hp if i == 0 else shown_fu); sm.set_shader_parameter("t", t * (1.0 if i == 0 else 1.0 + w.fury * 2.0)); sm.set_shader_parameter("px", z * 2); sm.set_shader_parameter("hit", clampf(w.me.hit * 6.0, 0, 1) if i == 0 else (0.5 + 0.5 * sin(t * 8.0) if w.fury >= 1.0 else 0.0))
 		sloshv[i] += ((clampf((w.me.mv.x - w.me.mv.y) * 0.05, -0.24, 0.24) - slosh[i]) * 70.0 - sloshv[i] * 4.5) * dt; slosh[i] += sloshv[i] * dt; sm.set_shader_parameter("tilt", slosh[i] * (1.0 if i == 0 else -1.0)) # it is only drink. it goes where you go
 		hot.append(Rect2(c - Vector2(46, 42), Vector2(92, 84)))
 	tx(Vector2(cx - 146, by - 11), D.num(ceilf(w.me.hp)), 13, INK, 1, fs); if w.shl >= 1.0: tx(Vector2(cx - 146, by - 25), "+" + D.num(ceilf(w.shl)), 12.5, Color("a8d0ff"), 1, fs)
 	if w.boon_t > 0.0: tx(Vector2(cx, V.y - 92), "%s  %d" % [D.BOON[w.boon][0], int(ceilf(w.boon_t))], 13, Color("9fd0ff"), 1, fs)
-	if w.fury >= 1.0: tx(Vector2(cx + 146, by - 11), "Unleash", 15, Color("fff8e4").lerp(Color("ffd878"), 0.5 + 0.5 * sin(t * 8)), 1, fs)
+	if w.fury >= 1.0: soft(Rect2(cx + 92, by - 34, 108, 36), 0.95); soft(Rect2(cx + 104, by - 30, 84, 28), 0.9); tx(Vector2(cx + 146, by - 11), "Unleash", 15.5, Color("ffffff").lerp(Color("ffe39a"), 0.5 + 0.5 * sin(t * 8)), 1, fs)
 	if down(Rect2(cx + 82, by - 42, 92, 86)): w.unleash()
 	# right thumb
 	var A0 := thumb(); var arc := func(rad: float, deg: float) -> Vector2: return A0 + Vector2(cos(deg_to_rad(deg)), sin(deg_to_rad(deg))) * rad
@@ -338,7 +338,7 @@ func hud() -> void:
 		was[s] = cd; var pr: float = pressed.get(s, 0.0); pressed[s] = maxf(0.0, pr - dt * 6.0); var sc := 1.0 - 0.12 * pr
 		disc("k_" + s, c, 25.0 * sc, Color(1.12, 1.10, 1.06, ha) if on else Color(0.34, 0.34, 0.38, ha))
 		if on: draw_arc(c * u, 26.0 * u * sc, 0, TAU, 48, Color(col.r, col.g, col.b, ha * 0.8), 1.6 * u)
-		if on and w.can_weave(s): # another limb than the last one: two threads run round it
+		if on and w.can_weave(s): # another path than the last one: two threads run round it
 			for q in 2: var a8 := t * 3.2 + q * PI; draw_arc(c * u, 28.5 * u * sc, a8, a8 + 1.5, 16, Color(1.0, 0.90, 0.58, ha), 2.4 * u, true)
 		else:
 			var f := cd / full; draw_arc(c * u, 26.0 * u, 0, TAU, 48, Color(0, 0, 0, 0.45 * ha), 2.0 * u); draw_arc(c * u, 26.0 * u, -PI / 2, -PI / 2 + TAU * (1.0 - f), 48, Color(col.r, col.g, col.b, ha), 2.2 * u); tx(c + Vector2(0, 7), str(int(ceilf(cd))) if cd >= 1.0 else "%.1f" % maxf(cd, 0.1), 19, Color(1, 1, 1, ha), 1, fb)
@@ -1131,69 +1131,54 @@ func s_chat() -> void: # up top, so the keyboard has the bottom half to itself
 	var qw := (r.size.x - 20) / 3
 	for i in QUICK.size(): if btn(Rect2(r.position.x + (i % 3) * (qw + 10), r.end.y + 12 + (i / 3) * 52, qw, 44), QUICK[i], true, "btn", 16.0): speak(QUICK[i]); open(""); return
 var gtip: Array = []
-# ------------------------------------------------------------ the ash
-var ash: Texture2D = load("res://art/ash.png"); var ashbg: Texture2D = load("res://art/ashbg.png"); var ashleaf: Texture2D = load("res://art/ashleaf.png")
+# ------------------------------------------------------------ the web
+var web: Texture2D = load("res://art/web.png")
 var FOOT := Vector2(D.FOOT[0], D.FOOT[1]); var ASHZ := Vector2(D.ASHZ[0], D.ASHZ[1])
 var said_ash := 0.0; var tz := 0.0; var tc := Vector2.ZERO; var tcx := 0.0; var gz := 0.0; var gc_ := Vector2.ZERO; var tprev := {}; var grew := {}; var ways := {}; var fell := {}
-func turn_(k: int) -> float: # how far along the ring that trunk stands, by the shortest way from where you are looking
+func turn_(k: int) -> float: # how far along the ring that start stands, by the shortest way from where you are looking
 	var x := k * float(D.SPAN); return x + roundf((tc.x - FOOT.x - x) / (4.0 * D.SPAN)) * 4.0 * D.SPAN
 func ta(b: int, i: int) -> Vector2: return Vector2(FOOT.x + D.ASH[b % 24][i][0] + (turn_(b / 24) if tz > 0.0 else 0.0), FOOT.y - D.ASH[b % 24][i][1]) # where it is in the picture
 func ta0(b: int, i: int) -> Vector2: return Vector2(FOOT.x + D.ASH[b][i][0], FOOT.y - D.ASH[b][i][1])
 func ts(p: Vector2) -> Vector2: return (p - tc) * tz + Vector2(tcx, V.y * 0.5) # and where that is on the glass
-func grain(b: int, i: int) -> Vector2:
-	if b >= 3: return Vector2(0, -1)
-	return (ta0(b, i) - (ta0(b, D.PAR[i]) if D.PAR[i] >= 0 else FOOT - Vector2(0, 135))).normalized()
-func bend(b: int, i: int, side := 0) -> PackedVector2Array: # the same curve the wood was grown along
+func bend(b: int, i: int, side := 0) -> PackedVector2Array: # the line that was cut for it
 	var k := b * 100 + i * 4 + side; if ways.has(k): return ways[k]
-	var z := ta0(b, i); var a: Vector2; var da: Vector2; var db := grain(b, i)
-	if b == 3:
-		var pb := i + side; var pi_ := 8 if side == 0 else 4; a = ta0(pb, pi_); da = (grain(pb, pi_) * 0.8 + (z - a).normalized() * 0.8).normalized(); db = Vector2(0.75 if side == 0 else -0.75, -0.55).normalized()
-	elif b == 22: var o9: Array = D.OAT[i]; a = ta0(o9[0], o9[1]); da = grain(o9[0], o9[1]); db = (z - a).normalized()
-	elif b > 3 and i == 0: var o9: Array = D.WAT[b - 4]; a = ta0(o9[0], o9[1]); db = (z - a).normalized(); da = (grain(o9[0], o9[1]) * 0.5 + db).normalized()
-	elif b > 3:
-		a = ta0(b, 0) if i < 3 else ta0(b, 1 + side); var c9 := (ta0(b, 1) + ta0(b, 2)) * 0.5; var u9 := (z - a).normalized(); var ou := ((a + z) * 0.5 - c9).normalized(); da = (u9 + ou * 0.55).normalized(); db = (u9 - ou * 0.55).normalized()
-	elif i == 0: var sd: float = [-1.0, 0.0, 1.0][b]; a = FOOT + Vector2(sd * 20.0, -(100.0 if sd != 0.0 else 150.0)); da = Vector2(sd * 0.75, -1.0).normalized()
-	else: a = ta0(b, D.PAR[i]); da = grain(b, D.PAR[i]) if i < 10 else (z - a).normalized()
-	var l := a.distance_to(z); var c1 := a + da * l * 0.38; var c2 := z - db * l * 0.38; var o := PackedVector2Array()
-	for q in 25: var f := q / 24.0; var g := 1.0 - f; o.append(a * g * g * g + c1 * 3.0 * f * g * g + c2 * 3.0 * f * f * g + z * f * f * f)
+	var z := ta0(b, i); var a: Vector2; var o := PackedVector2Array()
+	if b == 3: a = ta0(i + side, 8 if side == 0 else 4)
+	elif b == 22: a = ta0(D.OAT[i][0], D.OAT[i][1])
+	elif b > 3 and i == 0: a = ta0(D.WAT[b - 4][0], D.WAT[b - 4][1])
+	elif b > 3: # the rings are the only thing that bends
+		a = ta0(b, 0) if i < 3 else ta0(b, 1 + side); var c9 := (ta0(b, 1) + ta0(b, 2)) * 0.5; var u9 := (z - a).normalized(); var ou := ((a + z) * 0.5 - c9).normalized(); var l := a.distance_to(z); var c1 := a + (u9 + ou * 0.55).normalized() * l * 0.38; var c2 := z - (u9 - ou * 0.55).normalized() * l * 0.38
+		for q in 9: var f := q / 8.0; var g := 1.0 - f; o.append(a * g * g * g + c1 * 3.0 * f * g * g + c2 * 3.0 * f * f * g + z * f * f * f)
+	else: a = ta0(23, 0) if i == 0 else ta0(b, D.PAR[i])
+	if o.is_empty(): o = PackedVector2Array([a, z])
 	ways[k] = o; return o
-func sap(b: int, i: int, el: int, rk: float, side := 0) -> void: # what you have fed it runs in the wood, and the wood answers
-	var ox := Vector2(turn_(b / 24), 0); var c := bend(b % 24, i, side).duplicate(); for q in c.size(): c[q] += ox
-	var key := "%d_%d" % [b, i]; var ag: float = t - float(grew.get(key, -99.0)); var f := clampf(ag / 0.75, 0.0, 1.0); f = 1.0 - pow(1.0 - f, 2.0); var n := maxi(2, int(ceilf(f * 24.0)) + 1); var ps := PackedVector2Array()
-	for q in n: var w8 := sin(q * 0.9 + i * 2.0 + b) * 1.6 + sin(q * 2.3 + i) * 0.8; var tg := (c[mini(q + 1, 24)] - c[maxi(q - 1, 0)]).normalized(); ps.append(ts(c[q] + tg.orthogonal() * w8) * u)
-	var ec: Color = (D.ECOL[el] as Color).lerp(Color.WHITE, 0.10 if el else 0.0); b %= 24; var br := 0.85 + 0.15 * sin(t * 2.0 + i * 1.7 + b); var thin := 0.6 if i >= 10 or b == 3 else 0.55 if b > 3 and b < 22 else 0.8 if b == 22 else 1.25
-	for q in 4: draw_polyline(ps, Color(ec.r, ec.g, ec.b, [0.10, 0.17, 0.50, 0.95][q] * br) if q < 3 else ec.lerp(Color.WHITE, 0.45), [17.0, 10.0, 4.6, 1.7][q] * tz * thin * (0.75 + 0.25 * rk) * u, true)
-	var m8 := fposmod(t * 0.30 + i * 0.37 + b * 0.21, 1.0) * (n - 1); var a := ps[int(m8)].lerp(ps[mini(int(m8) + 1, n - 1)], m8 - int(m8)); draw_circle(a, 3.4 * tz * u, Color(ec.r, ec.g, ec.b, 0.35)); draw_circle(a, 1.8 * tz * u, Color(1, 1, 1, 0.9))
-	var wide: float = 11.0 if b > 3 else (38.0 - i * 1.6 if i < 10 else 9.0) * (0.5 if b == 3 else 1.0); var nl := (3 if i == 0 or b == 22 else 1) if b > 3 else int((4.0 + 6.0 * rk) * (0.6 if i >= 10 else 1.0)); var rg := RandomNumberGenerator.new(); rg.seed = b * 977 + i * 131 + side
-	for q in nl:
-		var at := rg.randf_range(0.12, 0.88); var sg := 1.0 if rg.randf() < 0.5 else -1.0; var far := rg.randf_range(0.75, 1.5); var kd := rg.randi() % 4; var sh := rg.randf_range(0.70, 1.08); var big := rg.randf_range(0.85, 1.25); if at > f: continue
-		var j := int(at * 24.0); var tg := (c[mini(j + 1, 24)] - c[maxi(j - 1, 0)]).normalized(); leafy(c[j] + tg.orthogonal() * sg * wide * far * 0.62, tg.orthogonal() * sg + tg * 0.7, kd, ec, sh, big * clampf((ag - 0.25 - at * 0.5) * 3.5, 0.0, 1.0), q + i * 3.0)
-	if i in [5, 9] and b < 3 or b == 3 or b == 22 or b > 3 and i == 3: # and at the very end of it, a crown
-		if side == 0: for q in (20 if b <= 3 or b == 22 else 9): var an := rg.randf() * TAU; var rr := rg.randf_range(31.0, 58.0) if b <= 3 or b == 22 else rg.randf_range(27.0, 40.0); leafy(ta0(b, i) + ox + Vector2.from_angle(an) * rr, Vector2.from_angle(an), rg.randi() % 4, ec, rg.randf_range(0.70, 1.1), rg.randf_range(0.9, 1.35) * clampf((ag - 0.6 - rg.randf() * 0.5) * 3.0, 0.0, 1.0), q * 1.3)
-func leafy(p: Vector2, d: Vector2, kd: int, ec: Color, sh: float, z: float, s: float) -> void:
-	if z <= 0.02: return
-	var a := posmod(int(roundf((d.angle() + PI / 2.0 + 0.10 * sin(t * 1.3 + s)) / (PI / 4.0))), 8); var q := ts(p + Vector2(sin(t * 1.1 + s) * 0.9, cos(t * 0.9 + s * 1.7) * 0.6)); if q.x < -20.0 or q.x > V.x + 20.0 or q.y < -20.0 or q.y > V.y + 20.0: return
-	var w8 := 22.0 * tz * z; draw_texture_rect_region(ashleaf, Rect2((q - Vector2(w8, w8) * 0.5) * u, Vector2(w8, w8) * u), Rect2(a * 22, kd * 22, 22, 22), Color(ec.r * sh, ec.g * sh, ec.b * sh, 1.0))
+func sap(b: int, i: int, el: int, rk: float, side := 0) -> void: # what you spend runs down the cut and fills it with light
+	var c := bend(b % 24, i, side); var ox := Vector2(turn_(b / 24), 0); var ag: float = t - float(grew.get("%d_%d" % [b, i], -99.0)); var f := clampf(ag / 0.45, 0.0, 1.0); f = 1.0 - pow(1.0 - f, 2.0); var ps := PackedVector2Array(); var n := c.size() - 1; var upto := f * n
+	for q in n + 1: if q <= upto: ps.append(ts(c[q] + ox) * u)
+	if ps.size() <= n: var q := int(upto); ps.append(ts(c[q].lerp(c[q + 1], upto - q) + ox) * u)
+	if ps.size() < 2: return
+	var lb := b % 24; var ec: Color = (D.ECOL[el] as Color).lerp(Color.WHITE, 0.10 if el else 0.0); var br := 0.88 + 0.12 * sin(t * 2.0 + i * 1.7 + b); var w8 := (1.0 if lb < 3 and i < 10 else 0.66) * maxf(tz, 0.42) * (0.8 + 0.2 * rk)
+	for q in 4: draw_polyline(ps, Color(ec.r, ec.g, ec.b, [0.10, 0.22, 0.62, 0.95][q] * br) if q < 3 else ec.lerp(Color.WHITE, 0.55), [22.0, 13.0, 6.0, 2.0][q] * w8 * u, true)
 func ic_of(e: Array) -> String: return "k_p_" + e[2] if e[0] in ["p", "c"] else "k_n_" + e[1] if e[0] == "n" else "k_o_" + e[1] if e[0] == "o" else "k_heart" if e[0] == "h" else "k_t_" + D.TW[e[1]][e[2]][1] if e[0] == "t" else "k_" + e[1]
 func el_of(H: Dictionary, b: int, i: int) -> int: var c := P.cls_at(H, b); b %= 24; return D.TREE[c][b].el if b < 3 else D.TREE[c][i + 1].el if b == 3 else D.WHEEL[D.WHEELS[c][b - 4]][4] if b < 22 else 1 if b == 22 else 7
 func s_tree() -> void:
 	var H: Dictionary = w.H; var dt := get_process_delta_time(); scroll = 0.0; var zf := minf(V.x / (ASHZ.x * 0.92), V.y / ASHZ.y); var none: bool = node[0] < 0; var cw := 250.0; var cr := Rect2(V.x - cw - maxf(8.0, safe), 52, cw, V.y - 60)
-	if tz <= 0.0 or opened < 0.02: tz = zf * 1.16; gz = zf; gc_ = Vector2(FOOT.x, ASHZ.y - V.y * 0.5 / zf); tc = gc_ - Vector2(0, 40); tcx = V.x * 0.5; tprev = {}; node = [-1, -1]; none = true
+	var fresh_: bool = tz <= 0.0 or opened < 0.02
+	if fresh_: tz = zf * 1.16; gz = zf; gc_ = Vector2(FOOT.x, ASHZ.y - V.y * 0.5 / zf); tc = gc_ - Vector2(0, 40); tcx = V.x * 0.5; tprev = {}; node = [-1, -1]; none = true
+	if fresh_ and H.tree.is_empty(): gz = 0.90; tz = 0.66; gc_ = FOOT + Vector2(0, -218); tc = gc_ # the very first time, stand at the foot of it
 	# fingers: one drags, two stretch
 	var now := {}; for k in touch: now[k] = touch[k][1]
 	var ks := now.keys().filter(func(k): return tprev.has(k) and not (not none and cr.has_point(touch[k][0])))
 	if ks.size() == 1:
 		var mv: Vector2 = now[ks[0]] - tprev[ks[0]]
 		if (touch[ks[0]][0] as Vector2).distance_to(now[ks[0]]) > 7.0: tc -= mv / tz; gc_ = tc
-	elif ks.size() >= 2: var d1: float = (now[ks[0]] as Vector2).distance_to(now[ks[1]]); var d0: float = (tprev[ks[0]] as Vector2).distance_to(tprev[ks[1]]); if d0 > 10.0: gz = clampf(gz * d1 / d0, 0.17, 1.5); tz = clampf(tz * d1 / d0, 0.17, 1.5); tc -= ((now[ks[0]] + now[ks[1]]) - (tprev[ks[0]] + tprev[ks[1]])) * 0.5 / tz; gc_ = tc
-	tprev = now; var hw := V.x * 0.5 / gz; var hh := V.y * 0.5 / gz; gc_.y = clampf(gc_.y, hh - 60.0 * float(gz > zf * 1.05), ASHZ.y - hh) if hh * 2.0 <= ASHZ.y + 1.0 else ASHZ.y - hh * (1.0 if gz > zf * 0.98 else 0.90)
+	elif ks.size() >= 2: var d1: float = (now[ks[0]] as Vector2).distance_to(now[ks[1]]); var d0: float = (tprev[ks[0]] as Vector2).distance_to(tprev[ks[1]]); if d0 > 10.0: gz = clampf(gz * d1 / d0, 0.21, 1.5); tz = clampf(tz * d1 / d0, 0.21, 1.5); tc -= ((now[ks[0]] + now[ks[1]]) - (tprev[ks[0]] + tprev[ks[1]])) * 0.5 / tz; gc_ = tc
+	tprev = now; var hw := V.x * 0.5 / gz; var hh := V.y * 0.5 / gz; gc_.y = clampf(gc_.y, hh - 60.0 * float(gz > zf * 1.05), ASHZ.y - hh) if hh * 2.0 <= ASHZ.y + 1.0 else ASHZ.y * 0.5
 	var lap := roundf((tc.x - FOOT.x) / (4.0 * D.SPAN)) * 4.0 * D.SPAN; tc.x -= lap; gc_.x -= lap # round the ring and home again
 	var e8 := 1.0 - exp(-dt * 9.0); tz = lerpf(tz, gz, e8); tc = tc.lerp(gc_, e8); tcx = lerpf(tcx, V.x * 0.5 if none else (V.x - cw) * 0.5, e8)
-	# the night, and the tree in it
-	var bs := maxf(V.x * 1.12 / 600.0, V.y * 1.10 / 276.0); var bo := Vector2(sin((FOOT.x - tc.x) * TAU / (4.0 * D.SPAN)) * V.x * 0.055, clampf((ASHZ.y * 0.55 - tc.y) * 0.05, -V.y * 0.045, V.y * 0.045)); draw_texture_rect(ashbg, R4(Rect2(V * 0.5 + bo - Vector2(300, 138) * bs, Vector2(600, 276) * bs)), false)
-	var trees: Array = range(4).filter(func(k): return absf(ts(Vector2(FOOT.x + turn_(k), 0)).x - V.x * 0.5) < V.x * 0.5 + ASHZ.x * 0.5 * tz)
-	for k in trees: draw_texture_rect(ash, Rect2(ts(Vector2(turn_(k), 0)) * u, ASHZ * tz * u), false)
-	var gy := ts(Vector2(0, ASHZ.y)).y; if gy < V.y: box(Rect2(0, gy, V.x, V.y - gy), Color("0c0d10"))
+	# the stone it is all cut into
+	box(Rect2(Vector2.ZERO, V), Color(0.051, 0.047, 0.043)); var trees: Array = range(4).filter(func(k): return absf(ts(Vector2(FOOT.x + turn_(k), 0)).x - V.x * 0.5) < V.x * 0.5 + ASHZ.x * 0.5 * tz)
+	for k in trees: var p8 := (ts(Vector2(FOOT.x - D.SPAN * 0.5 + turn_(k), 0)) * u).round(); draw_texture_rect(web, Rect2(p8, (ts(Vector2(FOOT.x + D.SPAN * 0.5 + turn_(k), ASHZ.y)) * u).round() - p8), false)
 	var lit_: Array = []; for tk in H.tree: if int(H.tree[tk]) > 0: lit_.append(P.at_key(tk))
 	for e in lit_: # only what is alive has to be drawn twice
 		var b: int = e[0]; var i: int = e[1]; var lb := b % 24; if not trees.has(b / 24): continue
@@ -1207,17 +1192,17 @@ func s_tree() -> void:
 	var near_ := clampf((tz - 0.72) / 0.16, 0.0, 1.0); var pickd := [-1, -1]; var pd := 30.0; var tp := Vector2(-999, -999)
 	var sg8 := hash([H.tree.hash(), int(H.sp), H.cls]); if sg8 != asked_s: asked_s = sg8; asked.clear()
 	for k in trees: for lb in 24: for i in P.bough(lb): node_(H, k * 24 + lb, i, near_)
-	if near_ < 1.0: # from far off you see the limbs, not the leaves
+	if near_ < 1.0: # from far off you see the paths, not the places
 		for k in trees: for b in 3: var tr: Dictionary = D.TREE[P.cls_at(H, k * 24)][b]; var lp := ts(FOOT + Vector2(turn_(k), 0) + [Vector2(-880, -900), Vector2(0, -985), Vector2(880, -900)][b]); var a8 := 1.0 - near_; tx(lp, tr.n, 18.0 if b != 1 else 13.5, Color((D.ECOL[tr.el] as Color).lightened(0.3), a8), 1, ft if b != 1 else fs, 130.0 if b != 1 else 84.0); if b != 1 and tz > 0.3: tx(lp + Vector2(0, 17), wpn(tr) + (",  %d in it" % P.spent(H, k * 24 + b) if P.spent(H, k * 24 + b) else ""), 12.0, Color(INK, 0.8 * a8), 1)
-		for k in trees: var hp9 := ts(FOOT + Vector2(turn_(k), 16)); tx(hp9 + Vector2(0, 4), "You begin here" if k == 0 else "The %s begins here" % D.CLS[P.cls_at(H, k * 24)].n, 13.0, Color(GOLD if k == 0 else INK, 1.0 - near_), 1, fs)
+		for k in trees: if k != 0 or gz < zf * 0.95: var hp9 := ts(FOOT + Vector2(turn_(k), 16)); tx(hp9 + Vector2(0, 4), "You begin here" if k == 0 else "The %s begins here" % D.CLS[P.cls_at(H, k * 24)].n, 13.0, Color(GOLD if k == 0 else INK, 1.0 - near_), 1, fs)
 	# the head of the page
 	if near_ > 0.0: for q in 14: box(Rect2(0, q * 5.0, V.x, 5.0), Color(0.02, 0.025, 0.04, 0.86 * near_ * pow(1.0 - q / 14.0, 1.3)))
 	var x0 := maxf(14.0, safe); if near_ < 1.0: tx(Vector2(x0, 31), "Abilities", 21, Color(GOLD, 1.0 - near_), 0, ft)
 	if near_ > 0.0: soft(Rect2(-30, -20, x0 + 190, 84), 0.9 * near_)
-	var n8: int = int(H.sp); tx(Vector2(x0, 51), "%d point%s to spend" % [n8, "" if n8 == 1 else "s"] if n8 else "Next point at level %d" % (int(H.l) + 1) if int(H.l) < 60 else "%d points in the tree" % P.fed(H), 14, Color("ffd040") if n8 else DIM, 0, fs)
-	if none and gz <= zf * 1.05 and gz > zf * 0.95: tx(Vector2(V.x * 0.5, V.y - 9), "Three limbs, three ways to fight. Tap one that glows." if H.tree.is_empty() else "Use an ability from another limb than your last one and it hits 25% harder.", 13.0, INK, 1)
+	var n8: int = int(H.sp); tx(Vector2(x0, 51), "%d point%s to spend" % [n8, "" if n8 == 1 else "s"] if n8 else "Next point at level %d" % (int(H.l) + 1) if int(H.l) < 60 else "%d points spent" % P.fed(H), 14, Color("ffd040") if n8 else DIM, 0, fs)
+	if none and (H.tree.is_empty() or gz <= zf * 1.05 and gz > zf * 0.95): tx(Vector2(V.x * 0.5, V.y - 9), "Three paths, three ways to fight. Tap one that glows." if H.tree.is_empty() else "Use an ability from another path than your last one and it hits 25% harder.", 13.0, INK, 1)
 	if btn_x(Rect2(V.x - 52 - maxf(0.0, safe - 6.0), 4, 48, 46)): open(""); return
-	if (gz > zf * 1.05 or gz < zf * 0.95 or absf(gc_.x - FOOT.x) > 700.0) and btn(Rect2(x0, V.y - 48, 116, 40), "Your trunk"): gz = zf; gc_ = Vector2(FOOT.x, ASHZ.y - V.y * 0.5 / zf); node = [-1, -1]; return
+	if (gz > zf * 1.05 or gz < zf * 0.95 or absf(gc_.x - FOOT.x) > 700.0) and btn(Rect2(x0, V.y - 48, 116, 40), "Your start"): gz = zf; gc_ = Vector2(FOOT.x, ASHZ.y - V.y * 0.5 / zf); node = [-1, -1]; return
 	if not none: leafcard(H, cr); if scr != "tree": return
 	for q in taps: if none or not cr.has_point(q): tp = q
 	if tp.x > -900.0:
@@ -1233,33 +1218,46 @@ var asked := {}; var asked_s := 0
 func why(H: Dictionary, b: int, i: int) -> String: # asked once for each change, not sixty times a second
 	var k := b * 100 + i; if not asked.has(k): asked[k] = P.why_not(H, b, i)
 	return asked[k]
+func gem(n: String, c: Vector2, rad: float, col: Color) -> void: # an icon cut to a diamond
+	var e = A.get(n); if e == null: return
+	var tz8: Vector2 = (e[0] as Texture2D).get_size(); var m8: Vector2 = e[1].get_center(); var h: Vector2 = e[1].size * 0.5; var pts := PackedVector2Array(); var uv := PackedVector2Array()
+	for d in [Vector2(0, -1), Vector2(1, 0), Vector2(0, 1), Vector2(-1, 0)]: pts.append((c + d * rad) * u); uv.append((m8 + d * h) / tz8)
+	draw_polygon(pts, PackedColorArray([col]), uv, e[0])
+func edge_(c: Vector2, rad: float, kind: String, col: Color, wd: float) -> void: # the line round a place, in the shape of its socket
+	if kind == "o": draw_arc(c * u, rad * u, 0, TAU, 44, col, wd * u, true); return
+	var l: Array = [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)] if kind == "s" else [Vector2(0, -1.4142), Vector2(1.4142, 0), Vector2(0, 1.4142), Vector2(-1.4142, 0)]; var ps := PackedVector2Array(); for q in 6: ps.append((c + (l[q % 4] as Vector2) * rad) * u)
+	draw_polyline(ps, col, wd * u, true)
 func node_(H: Dictionary, b: int, i: int, near_: float) -> void:
 	var c := ts(ta(b, i)); if c.x < -60.0 or c.x > V.x + 60.0 or c.y < -60.0 or c.y > V.y + 60.0: return
-	var e := P.leaf(H, b, i); var rk := P.rank(H, b, i); var wn := why(H, b, i); var can := wn == ""; var lb := b % 24; var tw: bool = e[0] == "t"; var gone_: bool = tw and P.rank(H, b, i ^ 1) > 0; var ec: Color = D.ECOL[el_of(H, b, i)]; var small: bool = e[0] == "c"; var rad := (14.8 if tw else 23.6 if lb in [3, 22] else 24.5 if lb == 23 else 21.4 if lb < 3 else 12.0 if small else 19.6) * tz; if small and tz < 0.5: rad *= 1.15
-	if lb == 23 and rk > 0: for q in 4: draw_circle(c * u, rad * (1.35 + q * 0.42) * u, Color(1.0, 0.78, 0.36, 0.10 - q * 0.02))
-	var ag: float = t - float(grew.get("%d_%d" % [b, i], -99.0)); var pop := 1.0 + 0.28 * maxf(0.0, 1.0 - absf(ag - 0.80) * 4.5)
-	disc(ic_of(e), c, rad * pop, Color(1.14, 1.12, 1.08) if rk > 0 else Color(0.92, 0.90, 0.86) if can else Color(0.24, 0.23, 0.24) if gone_ else Color(0.52, 0.50, 0.50))
-	var rc: Color = ec.lerp(Color("ffe2a0"), 0.45) if rk > 0 else Color("8a7a5c") if can else Color("3c352e")
-	draw_arc(c * u, rad * pop * u, 0, TAU, 44, Color("0b0908"), 3.4 * tz * u, true); draw_arc(c * u, rad * pop * u, 0, TAU, 44, rc, (2.6 if rk > 0 else 1.6) * tz * u, true)
-	if e[0] in ["k", "o"]: for q in 4: var d := Vector2.from_angle(q * PI / 2.0 + PI / 4.0); var m8 := c + d * rad * 1.16; draw_colored_polygon(PackedVector2Array([(m8 + d * 6.0 * tz) * u, (m8 + d.orthogonal() * 3.6 * tz) * u, (m8 - d * 3.0 * tz) * u, (m8 - d.orthogonal() * 3.6 * tz) * u]), rc.lightened(0.15))
-	if can and H.sp > 0: var pu := 0.5 + 0.5 * sin(t * 4.0 + i); draw_arc(c * u, (rad + (3.0 + 2.0 * pu) * tz) * u, 0, TAU, 44, Color(1.0, 0.84, 0.38, 0.35 + 0.5 * pu), 1.8 * maxf(tz, 0.7) * u, true)
-	if node[0] == b and node[1] == i: draw_arc(c * u, (rad + 6.0 * tz) * u, 0, TAU, 44, Color("fff0c8"), 2.0 * tz * u, true)
-	if ag > 0.7 and ag < 1.4: var f := (ag - 0.7) / 0.7; for q in 2: draw_arc(c * u, (rad + (26.0 + 18.0 * q) * f * tz) * u, 0, TAU, 44, Color(ec.lightened(0.4), 0.9 * (1.0 - f)), (3.0 - 2.0 * f) * u, true)
-	if gone_: var d := Vector2(1, -1).normalized() * rad * 0.72; draw_line((c - d) * u, (c + d) * u, Color("0b0908"), 4.0 * tz * u); draw_line((c - d) * u, (c + d) * u, Color("7a4a3a"), 2.0 * tz * u)
-	if e[0] in ["s", "p"]: var mx: int = D.RMAX[e[0]]; for q in mx: var p := c + Vector2.from_angle(PI / 2.0 - (q - (mx - 1) * 0.5) * 0.36) * (rad + 5.5 * tz); draw_circle(p * u, 3.5 * tz * u, Color("0b0908")); draw_circle(p * u, 2.3 * tz * u, ec.lerp(Color.WHITE, 0.45) if q < rk else Color("4a4238"))
+	var e := P.leaf(H, b, i); var rk := P.rank(H, b, i); var wn := why(H, b, i); var can := wn == ""; var lb := b % 24; var tw: bool = e[0] == "t"; var gone_: bool = tw and P.rank(H, b, i ^ 1) > 0; var ec: Color = D.ECOL[el_of(H, b, i)]; var small: bool = e[0] == "c"
+	var kind: String = "s" if e[0] in ["s", "t"] else "d" if e[0] in ["k", "o"] else "o"; var rad := (14.0 if tw else 21.5 if kind == "s" else 19.5 if kind == "d" else 26.5 if lb == 23 else 12.2 if small else 20.0 if e[0] == "n" else 21.0) * tz
+	var ag: float = t - float(grew.get("%d_%d" % [b, i], -99.0)); var pop := 1.0 + 0.24 * maxf(0.0, 1.0 - absf(ag - 0.52) * 5.0); var lit8 := Color(1.14, 1.12, 1.08) if rk > 0 else Color(0.92, 0.90, 0.86) if can else Color(0.22, 0.21, 0.22) if gone_ else Color(0.50, 0.48, 0.47)
+	if rk > 0: for q in 3: draw_circle(c * u, rad * (1.35 + q * 0.35) * u, Color(ec.r, ec.g, ec.b, 0.10 - q * 0.028))
+	if kind == "s": im(ic_of(e), c, rad * 2.0 * pop / 44.0, lit8)
+	elif kind == "d": gem(ic_of(e), c, rad * 1.4142 * pop, lit8)
+	else: disc(ic_of(e), c, rad * pop, lit8)
+	if rk > 0: edge_(c, rad * pop, kind, ec.lerp(Color("ffe2a0"), 0.45), 2.2 * maxf(tz, 0.5))
+	elif can: edge_(c, rad, kind, Color("a08c62"), 1.4 * maxf(tz, 0.5))
+	if can and H.sp > 0: var pu := 0.5 + 0.5 * sin(t * 4.0 + i); edge_(c, rad + (3.5 + 2.0 * pu) * tz, kind, Color(1.0, 0.84, 0.38, 0.35 + 0.55 * pu), 1.9 * maxf(tz, 0.6))
+	if node[0] == b and node[1] == i: edge_(c, rad + 7.0 * tz, kind, Color("fff0c8"), 2.2 * tz)
+	if ag > 0.42 and ag < 1.1: # it takes
+		var f := (ag - 0.42) / 0.68; for q in 2: edge_(c, rad + (26.0 + 16.0 * q) * f * tz, kind, Color(ec.lightened(0.4), 0.9 * (1.0 - f)), 3.0 - 2.0 * f)
+		for q in 10: var d := Vector2.from_angle(q * TAU / 10.0 + i); draw_line((c + d * (rad + 34.0 * f * tz)) * u, (c + d * (rad + (34.0 * f + 9.0 * (1.0 - f)) * tz)) * u, Color(1.0, 0.92, 0.72, 1.0 - f), 1.6 * u, true)
+	if gone_: var d := Vector2(1, -1).normalized() * rad * 0.9; draw_line((c - d) * u, (c + d) * u, Color("0b0908"), 4.0 * tz * u); draw_line((c - d) * u, (c + d) * u, Color("7a4a3a"), 2.0 * tz * u)
+	if e[0] in ["s", "p"] and tz > 0.3: var mx: int = D.RMAX[e[0]]; for q in mx: var p := c + Vector2((q - (mx - 1) * 0.5) * 8.0, 0) * tz + Vector2(0, rad + 9.5 * tz); draw_circle(p * u, 3.7 * tz * u, Color("0b0908")); draw_circle(p * u, 2.5 * tz * u, ec.lerp(Color.WHITE, 0.45) if q < rk else Color("4a4238"))
 	if near_ > 0.02 and not gone_ and not small:
-		var nc := Color("ffe2a8") if rk > 0 else INK if can else Color("a89e88"); nc.a = near_; tx(c + Vector2(0, rad + (21.0 if not tw else 15.0)), P.leaf_n(e) + ("  %d" % rk if lb == 23 and rk > 0 else ""), 12.5 if not tw else 11.0, nc, 1, null, 112.0 if not tw else 74.0)
+		var nc := Color("ffe2a8") if rk > 0 else INK if can else Color("a89e88"); nc.a = near_; tx(c + Vector2(0, rad * (1.41 if kind == "d" else 1.0) + (27.0 if e[0] in ["s", "p"] else 16.0)), P.leaf_n(e) + ("  %d" % rk if lb == 23 and rk > 0 else ""), 12.5 if not tw else 11.0, nc, 1, null, 112.0 if not tw else 74.0)
 func leafcard(H: Dictionary, cr: Rect2) -> void:
 	var b: int = node[0]; var i: int = node[1]; var lb := b % 24; var own := P.cls_at(H, b); var e := P.leaf(H, b, i); var rk := P.rank(H, b, i); var ec: Color = D.ECOL[el_of(H, b, i)]; nine("panel", cr, 22); var x := cr.position.x + 16; var mw := cr.size.x - 32; var y := cr.position.y + 34; var bot := cr.end.y - 14
 	disc(ic_of(e), Vector2(cr.end.x - 40, y + 6), 21.0, Color(1.12, 1.1, 1.06)); draw_arc(Vector2(cr.end.x - 40, y + 6) * u, 21.0 * u, 0, TAU, 44, ec.lerp(Color("ffe2a0"), 0.4), 1.8 * u, true)
-	tx(Vector2(x, y), P.leaf_n(e), 17, GOLD, 0, fs, mw - 50); y += 18; tx(Vector2(x, y), {"s": "Ability,  rank %d of 5" % rk, "p": "Always on,  rank %d of 3" % rk, "k": "Keystone", "t": "Changes %s" % (D.SK[e[1]].n if e[0] == "t" else ""), "c": "Always on", "n": "The heart of %s" % (D.WHEEL[e[1]][0] if e[0] == "n" else ""), "o": "A bargain. It cuts both ways", "h": "Rank %d,  no limit" % rk}[e[0]] if lb != 3 else "Where two limbs touch", 12.5, Color(ec.lightened(0.35)), 0, null, mw - 50); y += 28
+	tx(Vector2(x, y), P.leaf_n(e), 17, GOLD, 0, fs, mw - 50); y += 18; tx(Vector2(x, y), {"s": "Ability,  rank %d of 5" % rk, "p": "Always on,  rank %d of 3" % rk, "k": "Keystone", "t": "Changes %s" % (D.SK[e[1]].n if e[0] == "t" else ""), "c": "Always on", "n": "The heart of %s" % (D.WHEEL[e[1]][0] if e[0] == "n" else ""), "o": "A bargain. It cuts both ways", "h": "Rank %d,  no limit" % rk}[e[0]] if lb != 3 else "Where two paths meet", 12.5, Color(ec.lightened(0.35)), 0, null, mw - 50); y += 28
 	if e[0] == "s":
 		var tw := P.twist(H, e[1]); var k: Dictionary = P.skt(e[1], tw); var tr: Dictionary = P.branch(H, b); y = para(Vector2(x, y), k.d if tw == 0 else D.TW[e[1]][tw - 1][2], 13.5, INK, mw) + 6
 		var f := func(q: int) -> String: return "%d%% %s damage" % [int(k.m * P.rkm(q) * 100), D.EL[k.el]]
 		tx(Vector2(x, y), f.call(maxi(rk, 1)), 13.5, (D.ECOL[k.el] as Color).lightened(0.3)); y += 17; if rk > 0 and rk < 5: tx(Vector2(x, y), "Next rank: %d%%" % int(k.m * P.rkm(rk + 1) * 100), 13, DIM); y += 17
 		tx(Vector2(x, y), "Ready again in %.1f seconds" % (k.cd * w.S.cd), 13, INK); y += 17; tx(Vector2(x, y), "12%% stronger with %s %s" % ["an" if wpn(tr).left(1) == "a" else "a", wpn(tr)], 13, Color("90c060") if (tr.w as String).contains(w.S.w) else DIM, 0, null, mw); y += 24
 		if tw == 0: y = para(Vector2(x, y), "At rank 3 it splits two ways: %s, or %s." % [D.TW[e[1]][0][0], D.TW[e[1]][1][0]], 13, Color("ffe2a8") if rk >= 3 else DIM, mw)
-		else: tx(Vector2(x, y), "Grown as %s" % D.TW[e[1]][tw - 1][0], 13, Color("ffe2a8"), 0, null, mw)
+		else: tx(Vector2(x, y), "You chose %s" % D.TW[e[1]][tw - 1][0], 13, Color("ffe2a8"), 0, null, mw)
 	elif e[0] == "p":
 		var f := func(q: int) -> String: return (D.AFF[e[2]][0] as String) % str(snappedf(e[3] * q, 0.1)).trim_suffix(".0")
 		tx(Vector2(x, y), f.call(maxi(rk, 1)), 14.5, INK, 0, null, mw); y += 19; if rk > 0 and rk < 3: tx(Vector2(x, y), "Next rank: " + f.call(rk + 1), 13, DIM, 0, null, mw)
@@ -1276,14 +1274,14 @@ func leafcard(H: Dictionary, cr: Rect2) -> void:
 		var twin: bool = H.tree.keys().any(func(q): var a: Array = P.at_key(q); return a[1] == 3 and a[0] % 24 > 3 and a[0] % 24 < 22 and not (a[0] == b) and P.leaf(H, a[0], a[1])[1] == e[1]); if twin: para(Vector2(x, y), "You have one of these. A second gives 8% damage and 4% life.", 13, DIM, mw)
 	elif e[0] == "o": para(Vector2(x, y), D.PACT[e[1]][1], 14.5, INK, mw)
 	elif e[0] == "h": para(Vector2(x, y), D.HEART[1], 14.5, INK, mw)
-	else: y = para(Vector2(x, y), D.KEY[e[1]][1], 14.5, INK, mw) + 6; if lb == 3 and rk == 0: para(Vector2(x, y), "Only grows once %s and %s have both reached it." % [D.TREE[own][i].n, D.TREE[own][i + 1].n], 13, DIM, mw)
+	else: y = para(Vector2(x, y), D.KEY[e[1]][1], 14.5, INK, mw) + 6; if lb == 3 and rk == 0: para(Vector2(x, y), "Opens once %s and %s have both reached it." % [D.TREE[own][i].n, D.TREE[own][i + 1].n], 13, DIM, mw)
 	var wn := P.why_not(H, b, i); var y2 := bot - 46.0
 	if wn != "Mastered":
 		if btn(Rect2(x - 4, y2, mw + 8, 44), "Learn" if wn == "" else wn, wn == "", "btng", 16.0 if wn == "" else 13.0): buy(); return
-	else: tx(Vector2(x + mw * 0.5, y2 + 27), "Fully grown", 14.5, Color("90c060"), 1, fs)
+	else: tx(Vector2(x + mw * 0.5, y2 + 27), "Mastered", 14.5, Color("90c060"), 1, fs)
 	if rk > 0:
 		var st := P.stuck(H, b, i); var c8 := P.back_cost(H); var ok: bool = st == "" and P.d.gold >= c8; y2 -= 38.0
-		if btn(Rect2(x - 4, y2, mw + 8, 34), "Take a point back,  %s gold" % D.num(c8) if st == "" else "%s grows from this" % st, ok, "btn", 13.0): if P.unlearn(H, b, i): P.d.gold -= c8; w.refresh(); w.sfx("sleaf", 4); grew.erase("%d_%d" % [b, i]); if e[1] == "pack": w.pets = w.pets.filter(func(q): return not (q.k == "wolf" and q.mine))
+		if btn(Rect2(x - 4, y2, mw + 8, 34), "Take a point back,  %s gold" % D.num(c8) if st == "" else "%s hangs on this" % st, ok, "btn", 13.0): if P.unlearn(H, b, i): P.d.gold -= c8; w.refresh(); w.sfx("sleaf", 4); grew.erase("%d_%d" % [b, i]); if e[1] == "pack": w.pets = w.pets.filter(func(q): return not (q.k == "wolf" and q.mine))
 		if e[0] == "s":
 			var on: bool = H.bar.has(e[1]); y2 -= 38.0
 			if btn(Rect2(x - 4, y2, mw + 8, 34), "Take off the hotbar" if on else "Put on the hotbar" if H.bar.size() < 5 else "All five slots are full", on or H.bar.size() < 5, "btn", 13.0):
@@ -1418,7 +1416,7 @@ func title() -> void:
 	backdrop(); var cx := V.x / 2; im("logo", Vector2(cx, 62), minf(1.0, V.x * 0.55 / 420.0)); soft(Rect2(cx - 170, 94, 340, 42), 0.85); tx(Vector2(cx, 118), "The dead do not keep their oaths", 14, Color("b8a888"), 1); var hs: Array = P.d.heroes; var n := hs.size(); var y := V.y - 60
 	for i in mini(w.guests.size(), hs.size()):
 		var g: Dictionary = w.guests[i]; var c: Vector2 = World.iso(g.p) - w.camf; g.on = int(P.d.cur) == i; g.an = "a" if g.on and fmod(t, 3.2) < 0.5 else "i"; var h: Dictionary = hs[i]; var nr := Rect2(c.x - 34, c.y + 4, 68, 18); var free: bool = g.on or not w.guests.any(func(o): var oc: Vector2 = World.iso(o.p) - w.camf; return o != g and Rect2(oc.x - 17, oc.y - 58, 34, 62).intersects(nr)); if free: tx(c + Vector2(0, 17), h.n, 13.5, GOLD if g.on else Color("a89c84"), 1, fs)
-		if g.on: tx(c + Vector2(0, 30), "Level %d %s" % [int(h.l), D.CLS[h.cls].n], 11.5, INK, 1)
+		if g.on: tx(c + Vector2(0, 30), "Level %d %s" % [int(h.l), D.CLS[h.cls].n], 11.5, INK, 1, null, 88.0)
 		if tap(Rect2(c - Vector2(46, 74), Vector2(92, 108))): P.d.cur = i; confirm = ""; w.sfx("tick")
 	if n == 0 and P.d.has("again"): slate(Rect2(cx - 214, y - 44, 428, 26), GOLD); tx(Vector2(cx, y - 26), "The road was rebuilt, so everyone starts again. Your old heroes are kept on this phone.", 12.5, INK, 1, null, 412)
 	if n > 0 and int(P.d.cur) >= 0: if btn(Rect2(cx - 100, y, 200, 50), "Play", true, "btng", 21): m.start_game(); return

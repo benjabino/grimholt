@@ -128,9 +128,9 @@ const TREE := {
 		{"n": "Stormbow", "w": "b", "el": 0, "x": [["s", "split"], ["p", "Strong Draw", "dmg", 10], ["p", "Rapid Nock", "as", 7], ["s", "arain"], ["p", "Hawk Eye", "crit", 3.5], ["k", "skyfall"], ["p", "Second Quiver", "cdr", 7], ["s", "valk"], ["p", "Valkyrie's Gift", "dmg", 13], ["k", "longshot"]]},
 		{"n": "Siegebolt", "w": "x", "el": 2, "x": [["s", "bomb"], ["p", "Black Powder", "e2", 15], ["p", "Wide Blast", "area", 10], ["s", "impale"], ["p", "Heavy Heads", "critd", 23], ["k", "demol"], ["p", "Dug In", "arm", 17], ["s", "mines"], ["p", "Grand Siege", "e2", 20], ["k", "minefield"]]},
 		{"n": "Wildcaller", "w": "bx", "el": 3, "x": [["s", "raven"], ["p", "Old Songs", "dmg", 10], ["p", "Thick Pelt", "life", 10], ["s", "snare"], ["p", "Fleet", "ms", 3.5], ["k", "pack"], ["p", "Moon Hunger", "ls", 1.0], ["s", "fenrir"], ["p", "Alpha", "dmg", 13], ["k", "kinship"]]}]}
-## the ash. one tree, three limbs, and every limb splits in two. where each thing sits: x from the trunk, y up from the ground
-## 0 to 2 the limbs, 3 where they touch, 4 to 21 the wheels, 22 the bargains out at the edge, 23 the heartwood
-const ASHZ := [2440, 1230] # the picture, and the foot of the trunk in it
+## the web. three paths, and every path splits in two. where each thing sits: x from the start, y up from the foot
+## 0 to 2 the paths, 3 where they meet, 4 to 21 the rings, 22 the bargains out at the edge, 23 the cornerstone
+const ASHZ := [2440, 1230] # the room it is laid out in, and the start in that room
 const FOOT := [1220, 1150]
 const ASH := [
 	[[-262,227],[-435,277],[-608,327],[-780,390],[-915,497],[-975,639],[-502,405],[-518,540],[-488,674],[-578,809],[-315,162],[-237,147],[-745,305],[-820,311],[-603,545],[-601,600]],
@@ -157,17 +157,17 @@ const ASH := [
 	[[397,468],[339,454],[371,522],[313,508]],
 	[[-1075,770],[-668,935],[-122,1040],[122,1040],[668,935],[1075,770]],
 	[[0,58]]]
-const WAT := [[0, 1], [0, 2], [0, 4], [0, 4], [0, 8], [0, 6], [1, 1], [1, 1], [1, 4], [1, 8], [1, 2], [1, 4], [2, 1], [2, 6], [2, 8], [2, 8], [2, 4], [2, 2]] # which limb and which place a wheel grows from
+const WAT := [[0, 1], [0, 2], [0, 4], [0, 4], [0, 8], [0, 6], [1, 1], [1, 1], [1, 4], [1, 8], [1, 2], [1, 4], [2, 1], [2, 6], [2, 8], [2, 8], [2, 4], [2, 2]] # which path and which place a ring hangs from
 const OAT := [[0, 5], [0, 9], [1, 5], [1, 9], [2, 5], [2, 9]] # and the bargains
-const SPAN := 2300 # one great ash, four trunks. so far from one to the next, and past the last you are back at the first
+const SPAN := 2300 # one web, four starts. so far from one to the next, and past the last you are back at the first
 const RING := ["warrior", "rogue", "archer", "sorcerer"]
-const CROSS := [[6, 3], [18, 3]] # where one hero's side reaches the next one's: the left end of a tree, and the right end
-const PAR := [-1, 0, 1, 2, 3, 4, 1, 6, 7, 8, 0, 0, 3, 3, 7, 7] # what each one grows from
-const NEED := [0, 1, 3, 6, 10, 15, 4, 8, 13, 18, 0, 0, 0, 0, 0, 0] # and how much the whole tree must have been fed first
+const CROSS := [[6, 3], [18, 3]] # where one hero's side reaches the next one's: the left end, and the right end
+const PAR := [-1, 0, 1, 2, 3, 4, 1, 6, 7, 8, 0, 0, 3, 3, 7, 7] # what each one comes after
+const NEED := [0, 1, 3, 6, 10, 15, 4, 8, 13, 18, 0, 0, 0, 0, 0, 0] # and how many points must be in the web first
 const NMEET := 20
-const MEET := {"warrior": ["redoath", "answer"], "sorcerer": ["meltwater", "blackcurse"], "rogue": ["helkiss", "greensteel"], "archer": ["firearrow", "hounds"]} # what only grows where two limbs touch
+const MEET := {"warrior": ["redoath", "answer"], "sorcerer": ["meltwater", "blackcurse"], "rogue": ["helkiss", "greensteel"], "archer": ["firearrow", "hounds"]} # what only opens where two paths meet
 const RMAX := {"s": 5, "p": 3, "k": 1, "t": 1, "c": 1, "n": 1, "o": 1, "h": 99999}
-## the wheels: three small things and one large one. any hero can use any of them. [name, small ones, the large one, what it does, colour]
+## the rings: three small things and one large one. any hero can use any of them. [name, small ones, the large one, what it does, colour]
 const WHEEL := {
 	"e0": ["Whetstone", [["dmg", 10], ["critd", 15], ["dmg", 10]], "Cold Steel", "Every steel hit opens them up: 3% more from everything you do, up to eight times.", 0],
 	"e1": ["Slaughter", [["e1", 14], ["ls", 0.8], ["e1", 14]], "Open Vein", "Blood does 40% more to anything below half life.", 1],
@@ -203,9 +203,9 @@ const PACT := {
 	"paid": ["Paid in Blood", "Your abilities come back twice as fast. Each one costs 5% of your life."], "words": ["Words Over Hands", "Your abilities do 45% more. Your held attack does half."], "dry": ["Dry Horn", "You can never drink again. You heal 3% of your life every second."]}
 const PACTS := ["hands", "glass", "blunt", "paid", "words", "dry"]
 const NPACT := 25
-const HEART := ["Heartwood", "2% more damage and 1% more life, every time. There is no end to it."]
-const WEAVE := 1.25 # an ability from another limb than the last one
-const GRIP := 1.12 # the weapon a limb likes best
+const HEART := ["Cornerstone", "2% more damage and 1% more life, every time. There is no end to it."]
+const WEAVE := 1.25 # an ability from another path than the last one
+const GRIP := 1.12 # the weapon a path likes best
 ## every ability splits. you take one road and the other one closes: [name, sign, words, what changes]. x_ times, a_ plus, the rest is simply so
 const TW := {
 	"harvest": [["Wide Harvest", "wide", "Spins 40% wider and drags them in.", {"x_r": 1.4, "pull": 1, "x_m": 0.85}], ["Long Harvest", "long", "Spins almost twice as long. In a crowd every turn heals you 1%.", {"x_dur": 1.9, "x_m": 0.8, "leech": 0.01}]],

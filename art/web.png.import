@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bsyrw3y7it2jk"
-path="res://.godot/imported/ashbg.png-ab54962c4ab26ecb782b9559213ef295.ctex"
+uid="uid://14iawypgpewf"
+path="res://.godot/imported/web.png-76c1a640fcac0832e73ec9df480ed994.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/ashbg.png"
-dest_files=["res://.godot/imported/ashbg.png-ab54962c4ab26ecb782b9559213ef295.ctex"]
+source_file="res://art/web.png"
+dest_files=["res://.godot/imported/web.png-76c1a640fcac0832e73ec9df480ed994.ctex"]
 
 [params]
 

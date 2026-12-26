@@ -2,51 +2,52 @@
 
 December 25, 2026
 
-**Update, 4:30 PM the same day.** The newest score is **73%**, from 75. The last three totals were 75, 75 and 73, which is inside the noise. All models are frozen, so every "draw" item below is off the table.
+**Update, 6:45 PM the same day.** The newest score is **78%**, the best so far. The one before was 73. All models are frozen, so every "draw" item below is off the table.
 
-What changed before that score: endgame crowds of up to a hundred, weapons that learn new attacks at mastery 5, 10, 15 and 20, kill streaks that speed you up, all five bosses in the story, a floor of its own for every boss hall, fewer repeated stones, shorter kill counts, fuller menus.
+What changed before that score:
 
-Fixed after it, not scored yet:
+- one shared ability web for all four classes, with its own start for each and 516 places (drawn as a tree when it was scored, now cut into stone like the other menus)
+- a three-blow combo with a heavy third hit
+- drinking horns instead of the two round globes
+- room floors that say what is in the room, and boss floors that light up before the biggest attack
+- standing stones that give a minute of power
+- a sound mix with room for the big hits, and dungeons that finally have their own air and echo
 
-- gear keeps its color when you flash or get outlined, and dyed metal looks like metal
-- your own rings are never red
-- the fire land's ground is cool and dark, so its monsters stand out
-- in a crowd only the first heavy blow of a burst is loud
-- damage numbers stay out of the quest text and the boss's words
+Fixed after it, not scored yet: every enemy shot is red, the warrior's own slashes never are, "Unleash" can be read, the horns are smaller, and the view leaves more room on the right.
 
 ## The short answer
 
-The latest score is **73%**, and four parts hold it there: Originality 66, Sound 66, Music 67 and Movement 68.
+The latest score is **78%**, and three parts hold it there: Movement 69, Music 70 and Sound 71.
 
-- **The four stuck parts are not enough on their own.** If all four rose to 85, the total would be about 78.
+- **The three stuck parts are not enough on their own.** If all three rose to 85, the total would be about 81.
 - **99 is not a realistic number on this scale.** The critic’s 100 means level with the genre’s very best, and 85 means a really good commercial release. An average of 99 would need all 14 parts to match games made by large teams over years.
-- **Three of the four share one cause.** Every sound, tune and movement is made by code. Nobody has performed, recorded or animated anything, and the critic can tell.
+- **All three share one cause.** Every sound, tune and movement is made by code. Nobody has performed, recorded or animated anything, and the critic can tell.
 - **Low 80s is a fair next target.** Going well past that most likely needs recorded sound or music, hand animation, or both.
 
 ## Every score, part by part
 
 | Part | Latest | Lowest | Highest |
 | --- | --- | --- | --- |
-| Items and loot | 81 | 80 | 84 |
-| Depth | 78 | 78 | 84 |
-| World art | 78 | 74 | 78 |
-| Monsters and bosses | 77 | 73 | 79 |
-| Menus and readability | 76 | 71 | 77 |
-| Lighting and colour | 74 | 74 | 78 |
-| Combat effects | 74 | 71 | 78 |
-| Hit feedback | 73 | 72 | 78 |
-| Characters | 72 | 70 | 78 |
-| Pacing | 72 | 64 | 75 |
-| **Movement and animation** | 68 | 66 | 69 |
-| **Music** | 67 | 60 | 68 |
-| **Sound effects** | 66 | 62 | 68 |
-| **Originality** | 66 | 66 | 71 |
+| Items and loot | 84 | 80 | 84 |
+| Depth | 88 | 78 | 88 |
+| World art | 80 | 74 | 80 |
+| Monsters and bosses | 80 | 73 | 80 |
+| Menus and readability | 78 | 71 | 78 |
+| Lighting and colour | 78 | 74 | 78 |
+| Combat effects | 79 | 71 | 79 |
+| Hit feedback | 76 | 72 | 78 |
+| Characters | 76 | 70 | 78 |
+| Pacing | 77 | 64 | 77 |
+| **Movement and animation** | 69 | 66 | 69 |
+| **Music** | 70 | 60 | 70 |
+| **Sound effects** | 71 | 62 | 71 |
+| Originality | 79 | 66 | 79 |
 
-The total over those six scorings was 74, 71, 71, 75, 75 and 73. Two scorings of almost the same build can differ by 2 to 4 points, so a one-point rise means nothing.
+The total over those seven scorings was 74, 71, 71, 75, 75, 73 and 78. Two scorings of almost the same build can differ by 2 to 4 points, so a one-point rise means nothing.
 
-## The four stuck percentages
+## The stuck percentages
 
-### Music: 67, between 60 and 68
+### Music: 70, between 60 and 70
 
 **Why it is stuck**
 
@@ -65,7 +66,7 @@ The total over those six scorings was 74, 71, 71, 75, 75 and 73. Two scorings of
 
 **Files:** `tools/music.py`, `snd.gd`
 
-### Sound effects: 66, between 62 and 68
+### Sound effects: 71, between 62 and 71
 
 **Why it is stuck**
 
@@ -84,7 +85,7 @@ The total over those six scorings was 74, 71, 71, 75, 75 and 73. Two scorings of
 
 **Files:** `tools/sound.py`, `tools/tight.py`, `snd.gd`
 
-### Movement and animation: 68, between 66 and 69
+### Movement and animation: 69, between 66 and 69
 
 **Why it is stuck**
 
@@ -105,7 +106,9 @@ The total over those six scorings was 74, 71, 71, 75, 75 and 73. Two scorings of
 
 **Files:** `tools/gore.py`, `tools/builds.py`, `tools/bake.py`, `Mob.key` and the body drawing in `world.gd`
 
-### Originality: 66, between 66 and 71
+### Originality: 79, between 66 and 79
+
+This one came unstuck with the shared tree, the horns and the floors that mean something. The notes below are from before that.
 
 **Why it is stuck**
 

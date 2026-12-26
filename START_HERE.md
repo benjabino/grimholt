@@ -53,23 +53,23 @@ What is holding the score down, and what was already tried, is in `WHY_NOT_99.md
 
 Scripts write to `/tmp/grimholt` unless `OUT` says otherwise (`export OUT=...`).
 
-## The ability tree (the ash)
+## The ability web
 
-One tree for everybody: four trunks in a ring (warrior, rogue, archer, sorcerer), 129 places on each side. Every hero starts at their own trunk and can grow across into the next one. All of it is data:
+One web for everybody: four starts in a ring (warrior, rogue, archer, sorcerer), 129 places on each side. Every hero begins at their own start and can cross into the next side. It is cut into stone like the other menus. It must not look like a real tree: no bark, no leaves (Spencer and Ben said so on December 25, 2026). All of it is data:
 
 | What | Where |
 | --- | --- |
-| What sits on each limb | `TREE` in `data.gd`. Places 0 to 9: ability, 2 passives, ability, passive, keystone, then the second branch: passive, ability, passive, keystone |
+| What sits on each path | `TREE` in `data.gd`. Places 0 to 9: ability, 2 passives, ability, passive, keystone, then the second branch: passive, ability, passive, keystone |
 | How each ability splits | `TW` in `data.gd`. `x_` multiplies a number, `a_` adds to it, anything else replaces it |
-| Powers where two limbs touch | `MEET` in `data.gd` |
+| Powers where two paths meet | `MEET` in `data.gd` |
 | The rings: three small bonuses and a large one | `WHEEL` (what they are) and `WHEELS` (which ones each side has) in `data.gd` |
 | The bargains at the edges | `PACT` in `data.gd` |
-| The endless one in the trunk | `HEART` in `data.gd`, 2% damage and 1% life a rank in `stats` in `prog.gd` |
-| Where things sit and what grows from what | `ASH`, `PAR`, `WAT`, `OAT`, `CROSS`, `NEED` in `data.gd` |
+| The endless one at the start (Cornerstone) | `HEART` in `data.gd`, 2% damage and 1% life a rank in `stats` in `prog.gd` |
+| Where things sit and what comes after what | `ASH`, `PAR`, `WAT`, `OAT`, `CROSS`, `NEED` in `data.gd` |
 | The rules | `leaf`, `beside`, `why_not`, `learn`, `stuck`, `unlearn`, `skt` in `prog.gd`. In a node's `b`, 24 more is the next hero's side |
 | What the large bonuses do in a fight | `tips` and every `S.keys.has(...)` in `world.gd` |
-| The weave (25% for using another limb than last time) | `weave` in `world.gd`, `WEAVE` in `data.gd` |
-| The picture | `python3 tools/ash.py` after moving anything in `ASH`. Icons: `python3 tools/icons2.py` |
+| The weave (25% for using another path than last time) | `weave` in `world.gd`, `WEAVE` in `data.gd` |
+| The picture | `python3 tools/web.py` after moving anything in `ASH`. Icons: `python3 tools/icons2.py` |
 
 Tests: `--test=climb` works it with fingers alone, `--test=ash` takes pictures, `--test=tips` (add `--wheels=1`) tries every power against the same crowd, `--test=moves --tw=1` films every split. The robots spend points by `--build=pure`, `two`, `wide` or `far`.
 

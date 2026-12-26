@@ -142,7 +142,7 @@ func _process(dt: float) -> void:
 	effects(dt if sd > 0 else 0.0)
 	var lean := Vector2.ZERO
 	for b in bosses_alive.values(): if b.awake and b.hp > 0.0 and (b.p as Vector2).distance_to(me.p) < 11.0: var to_: Vector2 = iso(b.p) - iso(me.p); lean = Vector2(clampf(to_.x * 0.35, -105.0, 105.0), clampf(to_.y * 0.5 - 0.34 * float(b.d().h), -88.0, 20.0)); break
-	camlean = camlean.lerp(lean, 1.0 - exp(-dt * 2.6)); var want := iso(me.p) - vs / 2.0 + Vector2(0 if attract else 18, 8) + camlean; camf = camf.lerp(want, 1.0 - exp(-dt * 11.0)); shake = maxf(0.0, shake - dt * (14.0 + shake * 4.0))
+	camlean = camlean.lerp(lean, 1.0 - exp(-dt * 2.6)); var want := iso(me.p) - vs / 2.0 + Vector2(0 if attract else 34, 8) + camlean; camf = camf.lerp(want, 1.0 - exp(-dt * 11.0)); shake = maxf(0.0, shake - dt * (14.0 + shake * 4.0))
 	kickv += (-kick * 430.0 - kickv * 27.0) * dt; kick += kickv * dt; punch_t -= dt; cht -= dt; dimh -= dt
 	if dimh <= 0.0: dim = maxf(0.0, dim - dt * 3.4)
 	var c := camf + (Vector2(R.randf_range(-1, 1), R.randf_range(-1, 1)) * shake * 0.6 + kick) * float(P.d.opt.get("shake", 1.0)); cam = c.floor(); post(dt)
@@ -194,7 +194,7 @@ func sim(dt: float) -> void:
 		if dq < 12.0: thick3 += 1
 		if mobs[id].stun > 0.0: mobs[id].stun -= dt
 	for id in mobs.keys(): if mobs.has(id): think(mobs[id], dt, grid)
-	roots_and_leaves(dt); projectiles(dt); telegraphs(dt); aoe(dt); companions(dt); pickups(dt)
+	tips_tick(dt); projectiles(dt); telegraphs(dt); aoe(dt); companions(dt); pickups(dt)
 	for id in others: var o: Dictionary = others[id]; o.p = (o.p as Vector2).lerp(o.net, 1.0 - exp(-dt * 12.0)); o.ft += dt; o.atk = maxf(0.0, o.atk - dt)
 	streak_t -= dt; boon_t = maxf(0.0, boon_t - dt)
 	if streak_t <= 0.0: streak = 0
@@ -309,12 +309,12 @@ func fight(t, wr: float) -> void:
 		later.append([me.adur * (0.42 if fin else 0.30), func(): basic(t, fin)])
 		if t != null: combat = 4.0
 func aff(s: String) -> float: var b := P.skill_branch(H, s); return D.GRIP if b.is_empty() or (b.w as String).contains(S.w) else 1.0
-var weave_b := -1; var weave_t := -99.0; var woven := 0.0 # the limb you used last, and when
+var wv_say := -9.0; var weave_b := -1; var weave_t := -99.0; var woven := 0.0 # the path you used last, and when
 func can_weave(s: String) -> bool: return weave_b >= 0 and T - weave_t < 6.0 and P.limb(H, s) != weave_b
-func weave(s: String) -> float: # something else than last time. the ash likes that
+func weave(s: String) -> float: # something else than last time
 	var w8 := can_weave(s); var was := weave_b; weave_b = P.limb(H, s); weave_t = T
 	if not w8 or weave_b < 0: return 1.0
-	woven = 0.5; var a_: int = P.branch(H, was).el; var b_: int = P.branch(H, weave_b).el; fx(8, a_, me.p, 96, 48, 0.34, 0, 0.7, 0); fx(8, b_, me.p, 62, 31, 0.42, 0, 0.9, 0); sfx("weave", -9.0); if int(H.get("wv", 0)) < 4: H["wv"] = int(H.get("wv", 0)) + 1; say(me.p, "Woven: %d%% harder" % (40 if S.keys.has("n_tight") else 25), Color("ffe29a"), 0)
+	woven = 0.5; var a_: int = P.branch(H, was).el; var b_: int = P.branch(H, weave_b).el; fx(8, a_, me.p, 96, 48, 0.34, 0, 0.7, 0); fx(8, b_, me.p, 62, 31, 0.42, 0, 0.9, 0); sfx("weave", -9.0); if int(H.get("wv", 0)) < 4 and T - wv_say > 3.0: wv_say = T; H["wv"] = int(H.get("wv", 0)) + 1; say(me.p, "Woven: %d%% harder" % (40 if S.keys.has("n_tight") else 25), Color("ffe29a"), 0)
 	return 1.4 if S.keys.has("n_tight") else D.WEAVE
 func thunder(n: int) -> void:
 	var l: Array = mobs.values().filter(func(m): return m.p.distance_to(me.p) < 7.5 and m.hp > 0.0); l.sort_custom(func(a, b): return a.p.distance_squared_to(me.p) < b.p.distance_squared_to(me.p))
@@ -325,7 +325,7 @@ func heal(v: float) -> void:
 	if me.hp <= 0.0: return
 	var o: float = me.hp + v - S.maxhp; me.hp = minf(S.maxhp, me.hp + v); if o > 0.0 and S.keys.has("n_over"): shield(o)
 var still_t := 0.0; var move_t := 0.0; var van_t := -9.0; var phx_t := -99.0; var oath_n := 0; var oath_t := -9.0; var ans_t := -9.0; var kin := 0; var grave_n := 0
-func roots_and_leaves(dt: float) -> void: # what the tips of the ash ask of you, kept up to date
+func tips_tick(dt: float) -> void: # what the far powers ask of you, kept up to date
 	var going: bool = stick.length() > 0.12 or me.roll > 0.0 or not me.dash.is_empty()
 	if going: move_t = minf(8.0, move_t + dt); still_t = 0.0
 	else:
@@ -347,7 +347,7 @@ func basic(t, fin := false) -> void:
 	var up := D.step_at(int(S.ml)); shotn += 1 if d.arc > 0.0 else 0
 	if d.arc > 0.0:
 		var rr: float = d.r * (1.18 if up >= 1 else 1.0) * (1.16 if fin else 1.0); var ac_: float = TAU if up >= 2 and w == "a" else d.arc * (1.5 if up >= 2 else 1.0) * (1.25 if fin else 1.0); var hd: float = d.m * (1.72 if fin else 0.92) * (1.6 if fin and S.keys.has("n_butcher") else 1.0)
-		if fin and S.keys.has("reaper"): boom(me.p, 2.3 * S.ar, 1.2, 1, 0.9, {"cut": 1, "proc": 1}); for h8 in 2: fx(1, 1, me.p, 200.0 * S.ar, 200.0 * S.ar, 0.24, an + 1.3 + PI * h8, 0.9, 18)
+		if fin and S.keys.has("reaper"): boom(me.p, 2.3 * S.ar, 1.2, 1, 0.9, {"cut": 1, "proc": 1}); for h8 in 2: fx(1, 0, me.p, 200.0 * S.ar, 200.0 * S.ar, 0.24, an + 1.3 + PI * h8, 0.9, 18)
 		if fin: # everything he has, straight down
 			var hp_: Vector2 = me.p + to.normalized() * minf(to.length(), rr * 0.7); fx(2, d.el, hp_, 128 if w in ["s", "a"] else 92, 64 if w in ["s", "a"] else 46, 0.34, 0, 0.95, 0); dust(hp_, 12 if w in ["s", "a"] else 6); add_shake(3.0 if w in ["s", "a"] else 1.4); punch(to, 4.0); sfx("heavy", -5.0 if w in ["s", "a"] else -11.0, hp_); if w in ["s", "a"]: ring(hp_, 90, 2.4)
 		if up >= 4 or up == 3 and fin: var wv := to.normalized(); shoot(me.p + wv * 0.6, wv * 12.0, {"k": "wave", "el": d.el, "m": d.m * 0.55, "pierce": 99, "boom": 0.0, "mine": true, "slow": 0.0, "life": 0.42, "home": false, "kb": 0.5, "cut": 1, "wave": 1, "r": 0.9, "w2": 1.0, "w": 1})
@@ -495,7 +495,7 @@ func strike(m: Mob, mult: float, el: int, from: Vector2, o := {}) -> void:
 		var d := {"k": "d", "e": m.id, "v": v, "x": from.x, "y": from.y, "kb": kb, "st": st}
 		if sh(): shard.to(m.own, d)
 		else: net.send(d)
-func tips(m: Mob, el: int, o: Dictionary) -> float: # what the far ends of the ash add to a blow, in percent
+func tips(m: Mob, el: int, o: Dictionary) -> float: # what the far powers add to a blow, in percent
 	var b := 0.0; var k: Dictionary = S.keys
 	if k.has("thinice") and m.frz > 0.0: b += 40.0
 	if k.has("rot") and m.poi > 0.0: b += 20.0
@@ -631,7 +631,7 @@ func on_kill(e: Dictionary, mine: bool, credit := true) -> void:
 		many_n += 1; tasks("burst", {"n": many_n})
 	if e.b >= 0: boss_down(e)
 func levelup() -> void:
-	refresh(); me.hp = S.maxhp if me.hp > 0.0 else 0.0; flask = 3.0; banner.emit("Level %d" % int(H.l) + ("  +%d" % int(H.par) if int(H.get("par", 0)) > 0 else ""), "A point for the tree", Color("f0c860")); fx(4, 7, me.p, 110, 260, 1.1, 0, 1.4, 0); fx(2, 7, me.p, 300, 150, 0.8, 0, 1.2, 0); fx(8, 7, me.p, 170, 85, 1.6, 0, 1.0, 0, 0); sparks(me.p, 7, 40, 4.0); add_shake(5); sfx("level"); buzz(70); leveled.emit(); boom(me.p, 4.0, 0.8, 7, 2.5, {"nocrit": 1})
+	refresh(); me.hp = S.maxhp if me.hp > 0.0 else 0.0; flask = 3.0; banner.emit("Level %d" % int(H.l) + ("  +%d" % int(H.par) if int(H.get("par", 0)) > 0 else ""), "Ability point earned", Color("f0c860")); fx(4, 7, me.p, 110, 260, 1.1, 0, 1.4, 0); fx(2, 7, me.p, 300, 150, 0.8, 0, 1.2, 0); fx(8, 7, me.p, 170, 85, 1.6, 0, 1.0, 0, 0); sparks(me.p, 7, 40, 4.0); add_shake(5); sfx("level"); buzz(70); leveled.emit(); boom(me.p, 4.0, 0.8, 7, 2.5, {"nocrit": 1})
 # ------------------------------------------------------------ loot
 func drop_from(e: Dictionary, p: Vector2, df: Dictionary) -> void:
 	var luck := 1.0; var n := 0; var mf := mf_total()
@@ -1639,7 +1639,7 @@ func do_skill(s: String, rk: int, p: Vector2, tp: Vector2, mult: float, elo: int
 		"cleave":
 			var one: bool = not k.has("n_"); if one and mine: dark(0.55, 0.12); me.adur = 0.46; me.atk = 0.46 # the arm goes back, the world holds still
 			for i in k.get("n_", 1): later.append([0.13 if one else i * 0.085, func():
-				var c: Vector2 = me.p if mine else p; var a := v.rotated((i % 2 * 2 - 1) * 0.25 if not one else 0.0); fx(1, el, c, r * 84, r * 84, 0.26 if one else 0.20, iso(a).angle(), 1.05 if one else 0.85, 20)
+				var c: Vector2 = me.p if mine else p; var a := v.rotated((i % 2 * 2 - 1) * 0.25 if not one else 0.0); fx(1, 0 if el == 1 else el, c, r * 84, r * 84, 0.26 if one else 0.20, iso(a).angle(), 1.05 if one else 0.85, 20)
 				if mine: me.ov += iso(a).normalized() * (330.0 if one else 210.0)
 				if one: add_shake(3.5); stop = maxf(stop, 0.075); ring(c + a * r * 0.55, 120, 4.0); fx(16, el, c + a * r * 0.6, 150, 75, 2.6, R.randf(), 1.0, 0); dust(c + a * r * 0.6, 10); sfx("swing", 1); sfx("heavy", -3); punch(a, 8.0 if mine else 0.0)
 				elif snd: snd.play("slash", -4, 1.0 + i * 0.09)
@@ -2319,7 +2319,7 @@ func stand_draw(ci: Node2D, k: int, o, q: Vector2) -> void:
 					ci.draw_polyline(ps, sc, 4.0); ci.draw_polyline(ps, Color(1, 1, 1, 0.95), 1.5)
 			elif o.k in ["orb", "bolt", "lance"]:
 				if o.foe: # theirs: a black heart in a hard red rim. yours never look like that
-					var fe: Color = D.ECOL[1 if o.el in [0, 1, 2] else o.el]; q8(ci, 0, 1 if o.el in [0, 1, 2] else o.el, Rect2(s.x - 21, s.y - 21, 42, 42), 0, 0, 1.5); ci.draw_circle(s, 8.0, fe.lightened(0.25)); ci.draw_circle(s, 5.4, Color(0.10, 0.02, 0.02)); ci.draw_circle(s + Vector2(-1.5, -1.5), 1.7, Color(1, 0.93, 0.85)); return
+					var fe: Color = D.ECOL[1]; q8(ci, 0, 1, Rect2(s.x - 21, s.y - 21, 42, 42), 0, 0, 1.5); ci.draw_circle(s, 8.0, fe.lightened(0.25)); ci.draw_circle(s, 5.4, Color(0.10, 0.02, 0.02)); ci.draw_circle(s + Vector2(-1.0, -1.0), 2.4, (D.ECOL[o.el] as Color).lightened(0.35) if o.el > 2 else Color(1, 0.93, 0.85)); return # whatever it is made of, red means it is coming for you
 				var w := 34.0 if o.k == "orb" else 26.0 if o.k == "bolt" else 44.0; q8(ci, 0, o.el, Rect2(s.x - w / 2, s.y - w / 2, w, w), 0, 0, 1.9)
 				if o.k != "orb": ci.draw_set_transform(s, iso(o.v).angle()); q8(ci, 11, o.el, Rect2(-46, -10, 58, 20), 0.5, 0, 1.2); ci.draw_set_transform(Vector2.ZERO, 0)
 		28: wear(ci, o.w, o.get("lk", LK1), hero_frame("", o.w, o.an, o.dir, T + o.p.x, 0.5), q, Color.WHITE if o.on else Color(0.62, 0.6, 0.62))

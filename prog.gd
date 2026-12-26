@@ -61,7 +61,7 @@ static func fix(h: Dictionary) -> void:
 		for a2 in 4:
 			var t2: Dictionary = h.get("tasks", {}).get(str(a2), {})
 			for i2 in D.TASK2[a2]: if t2.has(str(i2)) and int(t2[str(i2)]) >= 0: t2[str(i2)] = 9999 if int(t2[str(i2)]) >= int(D.TASK2[a2][i2]) else 0
-	if int(h.get("tv", 0)) < 3: # the three ladders are gone. one ash grows there now, and every point is back in the hand
+	if int(h.get("tv", 0)) < 3: # the three ladders are gone. there is one web now, and every point is back in the hand
 		h["tv"] = 3; var got := 0; for k3 in h.get("tree", {}): got += int(h.tree[k3])
 		h["sp"] = int(h.get("sp", 0)) + got + int(h.get("par", 0)); h["tree"] = {}; h["bar"] = []; if got > 0: h["ash"] = 1
 	if not h.has("q"): # they set out before there was a road
@@ -370,7 +370,7 @@ static func need_of(h: Dictionary) -> int: return D.need(int(h.l)) if int(h.l) <
 static func gain_xp(h: Dictionary, v: float) -> int:
 	h.xp += v; var up := 0
 	while h.xp >= D.need(int(h.l)) and h.l < 60: h.xp -= D.need(int(h.l)); h.l += 1; h.sp += 1; up += 1
-	while h.l >= 60 and h.xp >= need_of(h): h.xp -= need_of(h); h["par"] = int(h.get("par", 0)) + 1; h.sp += 1; up += 1 # and past sixty the ash goes on growing
+	while h.l >= 60 and h.xp >= need_of(h): h.xp -= need_of(h); h["par"] = int(h.get("par", 0)) + 1; h.sp += 1; up += 1 # and past sixty there is always more stone to carve
 	return up
 static func gain_w(h: Dictionary, w: String, v: float) -> int:
 	if not h.wl.has(w): h.wl[w] = [1, 0.0]
@@ -378,11 +378,11 @@ static func gain_w(h: Dictionary, w: String, v: float) -> int:
 	while e[1] >= D.wneed(int(e[0])) and e[0] < 60: e[1] -= D.wneed(int(e[0])); e[0] += 1; up += 1
 	return up
 static func wl(h: Dictionary, w: String) -> int: return int(h.wl[w][0]) if h.wl.has(w) else 1
-## the ash. inside one tree: b 0 to 2 the limbs, 3 where they touch, 4 to 21 the wheels, 22 the bargains, 23 the heartwood.
-## i 0 to 9 along a limb, 10 to 15 the six ways its abilities split. 24 more to b is the next hero's tree along the ring, and so on round
+## the web. inside one hero's side: b 0 to 2 the limbs, 3 where they touch, 4 to 21 the wheels, 22 the bargains, 23 the heartwood.
+## i 0 to 9 along a limb, 10 to 15 the six ways its abilities split. 24 more to b is the next hero's side along the ring, and so on round
 static func bough(b: int) -> int: b %= 24; return 16 if b < 3 else 2 if b == 3 else 4 if b < 22 else 6 if b == 22 else 1
 static func cls_at(h: Dictionary, b: int) -> String: return D.RING[(D.RING.find(h.cls) + b / 24) % 4]
-static func leaf(h: Dictionary, b: int, i: int) -> Array: # what grows there
+static func leaf(h: Dictionary, b: int, i: int) -> Array: # what is cut there
 	var c := cls_at(h, b); b %= 24
 	if b == 3: return ["k", D.MEET[c][i]]
 	if b == 23: return ["h", "heart"]
@@ -391,14 +391,14 @@ static func leaf(h: Dictionary, b: int, i: int) -> Array: # what grows there
 	if i < 10: return D.TREE[c][b].x[i]
 	return ["t", D.TREE[c][b].x[D.PAR[i]][1], i % 2]
 static func leaf_n(e: Array) -> String: return e[1] if e[0] == "c" else D.WHEEL[e[1]][2] if e[0] == "n" else D.PACT[e[1]][0] if e[0] == "o" else D.HEART[0] if e[0] == "h" else D.SK[e[1]].n if e[0] == "s" else e[1] if e[0] == "p" else D.TW[e[1]][e[2]][0] if e[0] == "t" else D.KEY[e[1]][0]
-static func roots(b: int, i: int) -> Array: # what it hangs from, inside its own tree
+static func roots(b: int, i: int) -> Array: # what it hangs frominside its own tree
 	if b == 3: return [[i, 8], [i + 1, 4]]
 	if b == 23: return []
 	if b == 22: return [D.OAT[i]]
 	if b > 3: return [D.WAT[b - 4]] if i == 0 else [[b, 0]] if i < 3 else [[b, 1], [b, 2]]
 	return [] if i == 0 else [[b, D.PAR[i]]]
 static var adj := {}
-static func beside(b: int, i: int) -> Array: # everything it touches. wood carries both ways
+static func beside(b: int, i: int) -> Array: # everything it touches. a line runs both ways
 	if adj.is_empty():
 		for b2 in 24: for i2 in bough(b2): adj[b2 * 100 + i2] = []
 		for b2 in 24:
@@ -427,11 +427,11 @@ static func why_not(h: Dictionary, b: int, i: int) -> String:
 		if rank(h, b, i ^ 1) > 0: return "You took the other road"
 		if rank(h, b, D.PAR[i]) < 3: return "Needs %s at rank 3" % D.SK[x[1]].n
 	elif lb == 3:
-		for r in roots(3, i): if rank(h, k + r[0], r[1]) < 1: return "Grows from %s" % leaf_n(leaf(h, k + r[0], r[1]))
+		for r in roots(3, i): if rank(h, k + r[0], r[1]) < 1: return "Comes after %s" % leaf_n(leaf(h, k + r[0], r[1]))
 	elif rank(h, b, i) == 0 and not seed_at(b, i) and not beside(b, i).any(func(r): return rank(h, r[0], r[1]) > 0):
-		return "Grow this far first" if b > 23 else "Grows from the ring below it" if x[0] == "n" else "Grows from %s" % leaf_n(leaf(h, int(roots(b, i)[0][0]), int(roots(b, i)[0][1])))
-	var need: int = D.NMEET if lb == 3 else D.NPACT if lb == 22 else D.NEED[i] if b < 3 else 0
-	if fed(h) < need: return "Grows after %d points" % need
+		return "Carve your way here first" if b > 23 else "Comes after its ring" if x[0] == "n" else "Comes after %s" % leaf_n(leaf(h, int(roots(b, i)[0][0]), int(roots(b, i)[0][1])))
+	var need: int = D.NMEET if lb == 3 else D.NPACT if lb == 22 else D.NEED[i] if b < 3 else 5 if b == 23 else 0
+	if fed(h) < need: return "Opens after %d points" % need
 	if int(h.sp) <= 0: return "No points to spend"
 	return ""
 static func learn(h: Dictionary, b: int, i: int) -> bool:
@@ -446,7 +446,7 @@ static func stuck(h: Dictionary, b: int, i: int) -> String: # what would fall if
 	if x[0] == "s" and r <= 3: for q in [10, 11, 12, 13, 14, 15]: if D.PAR[q] == i and rank(h, b, q) > 0: return leaf_n(leaf(h, b, q))
 	if r > 1 or x[0] in ["t", "h", "o"] or b % 24 == 3: return ""
 	for q in 2: if roots(3, q).has([b % 24, i]) and rank(h, k + 3, q) > 0: return leaf_n(leaf(h, k + 3, q))
-	var seen := {}; var todo: Array = [] # walk the living wood from the trunk, and see what the walk no longer finds
+	var seen := {}; var todo: Array = [] # walk the lit lines from the start, and see what the walk no longer finds
 	for q in 3: if rank(h, q, 0) > 0 and not (q == b and i == 0): todo.append([q, 0]); seen["%d_0" % q] = 1
 	while todo.size():
 		var n: Array = todo.pop_back()
@@ -462,7 +462,7 @@ static func unlearn(h: Dictionary, b: int, i: int) -> bool: # one point back in 
 	if int(h.tree[k]) <= 0: h.tree.erase(k); if x[0] == "s": h.bar.erase(x[1])
 	return true
 static var twc := {}
-static func skt(s: String, tw: int) -> Dictionary: # an ability, the way you have grown it
+static func skt(s: String, tw: int) -> Dictionary: # an ability, the way you have shaped it
 	if tw <= 0 or not D.TW.has(s): return D.SK[s]
 	var c := s + str(tw); if twc.has(c): return twc[c]
 	var k: Dictionary = (D.SK[s] as Dictionary).duplicate(); var m: Dictionary = D.TW[s][clampi(tw, 1, 2) - 1][3]
@@ -472,10 +472,10 @@ static func skt(s: String, tw: int) -> Dictionary: # an ability, the way you hav
 		else: k[q] = m[q]
 	twc[c] = k; return k
 static var skat := {}
-static func home_of(s: String) -> Array: # whose it is, and where it grows: [hero, limb, place]
+static func home_of(s: String) -> Array: # whose it is, and where it sits: [hero, path, place]
 	if skat.is_empty(): for c in D.TREE: for b in 3: for i in 10: if D.TREE[c][b].x[i][0] == "s": skat[D.TREE[c][b].x[i][1]] = [c, b, i]
 	return skat.get(s, [])
-static func spot(h: Dictionary, s: String) -> Array: # the same, counted from your own trunk
+static func spot(h: Dictionary, s: String) -> Array: # the same, counted from your own start
 	var o := home_of(s); return [] if o.is_empty() or not D.RING.has(h.get("cls", "")) else [(D.RING.find(o[0]) - D.RING.find(h.cls) + 4) % 4 * 24 + int(o[1]), int(o[2])]
 static func twist(h: Dictionary, s: String) -> int: # 0 as it was, 1 or 2 for the road you took
 	var o := spot(h, s); if o.is_empty(): return 0

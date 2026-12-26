@@ -69,8 +69,8 @@ func climb_test() -> void: # the tree, worked by fingers alone
 	var poke := func(p: Vector2) -> void: touch(1, p, true); await get_tree().create_timer(0.06).timeout; touch(1, p, false); await get_tree().create_timer(0.9).timeout
 	var say8 := func(n: String, ok: bool) -> void: print("CLIMB ", n, " ", "ok" if ok else "BAD"); set_meta("bad8", int(get_meta("bad8", 0)) + int(not ok))
 	ui.open("tree"); await get_tree().create_timer(1.0).timeout; var z0: float = ui.tz
-	await poke.call(ui.ts(ui.ta(0, 0))); say8.call("the first tap comes closer", ui.node[0] < 0 and ui.tz > z0 * 1.5)
-	await poke.call(ui.ts(ui.ta(0, 0))); say8.call("the next one picks it", ui.node == [0, 0])
+	say8.call("a new hero stands at the foot of the tree", ui.gz > 0.8 and P.why_not(w.H, 23, 0) != "")
+	await poke.call(ui.ts(ui.ta(0, 0))); say8.call("a tap picks a place", ui.node == [0, 0])
 	var cr := Rect2(ui.V.x - 250 - maxf(8.0, ui.safe), 52, 250, ui.V.y - 60); var learn := Vector2(cr.get_center().x, cr.end.y - 38)
 	for k in 3: await poke.call(learn)
 	say8.call("learn three ranks", P.rank(w.H, 0, 0) == 3 and w.H.bar.has("lances"))
@@ -87,6 +87,7 @@ func climb_test() -> void: # the tree, worked by fingers alone
 		await get_tree().process_frame; await get_tree().process_frame
 	touch(3, Vector2(299, 200), false); touch(4, Vector2(401, 200), false); await get_tree().create_timer(0.4).timeout; say8.call("two fingers squeeze it smaller", ui.gz < zz * 0.8)
 	ui.node = [1, 0]; ui.gz = 1.0; await get_tree().create_timer(0.6).timeout; await poke.call(Vector2(maxf(14.0, ui.safe) + 58, ui.V.y - 28)); say8.call("whole tree", ui.gz < 0.7 and ui.node[0] < 0)
+	z0 = ui.tz; await poke.call(ui.ts(ui.ta(1, 3))); say8.call("from far off a tap comes closer first", ui.node[0] < 0 and ui.tz > z0 * 1.5)
 	await poke.call(Vector2(ui.V.x - 28 - maxf(0.0, ui.safe - 6.0), 27)); say8.call("close", ui.scr == "")
 	w.H.tv = 2; w.H.sp = 0; w.H.tree = {"0_0": 5, "1_3": 2}; w.H.bar = ["lances", "nova"]; P.fix(w.H); say8.call("an old hero gets every point back", int(w.H.sp) == 7 and w.H.tree.is_empty() and w.H.bar.is_empty() and w.H.has("ash"))
 	w.H.sp = 40; w.H.tree = {}; w.H.bar = []; for q in [[0, 0], [0, 1], [4, 0], [4, 1], [4, 3]]: P.learn(w.H, q[0], q[1])

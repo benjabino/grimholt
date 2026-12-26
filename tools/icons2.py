@@ -1,4 +1,4 @@
-"""The icons for the ash: the powers at the tips, the ones between two limbs, and the small signs that say how an ability splits."""
+"""The icons for the web: the powers at the ends, the ones between two paths, and the small signs that say how an ability splits."""
 import os,sys
 H=os.path.dirname(os.path.abspath(__file__))
 exec(open(H+'/icons.py').read().split("A=bake.At(1024,'ico')")[0])
@@ -80,7 +80,7 @@ K2=dict(
  o_paid=(1,lambda s:(s.push((0,-2,0),sc=1),hand(s,'#b89a84'),s.pop(),s.cyl(4.6,1,s.mat('#e0a830',spec=1,emis=.15),(0,-6,4),rx=88),drop(s,-7,-15,.9,'#d02018'),drop(s,7,-13,.8,'#d02018'))),
  o_words=(5,lambda s:(s.ell((10,5,5),s.mat('#a83a30','fur',2,.4),(0,-2,0)),s.ell((7.4,2,3),s.mat('#180808'),(0,-2,4)),[s.arc(6+i*4.4,1.3,.8,.1,s.mat('#d890ff',emis=.8),(0,3,0)) for i in range(3)])),
  o_dry=(6,lambda s:(s.arc(12,4,1.25,.02,s.mat('#8a8074','crack',3,1),(6,8,0),rz=128),s.tor(4,1,s.mat('#6a5a48'),(9,8,2),rx=70),X_heart(s,'#b02a22') if 0 else s.ell((2.6,2.8,2.4),s.mat('#c02820',emis=.4,spec=1),(-7,-9,5)),s.limb((-14,-14,6),(14,14,6),1.1,1.1,s.mat('#c0b090',emis=.3)))),
- heart=(7,lambda s:([s.tor(3+i*3.6,1.0,s.mat('#c89a58' if i%2 else '#8a6238',emis=.12),(0,0,-i*.4),rx=90) for i in range(5)],s.ell(2.6,s.mat('#ffe080',emis=1),(0,0,1)))),
+ heart=(7,lambda s:(s.box((13,11,6),s.mat('#77736a','crack',4,1),(0,0,-3),rd=2),s.box((14.4,2.2,7),s.mat('#5e5a54','crack',4,1),(0,-12,-3),rd=1),[s.limb(a,b,1.5,1.5,s.mat('#ffc850',emis=.95)) for a,b in(((0,-8,4),(0,8,4)),((0,8,4),(-6,2,4)),((0,8,4),(6,2,4)),((-6,-8,4),(6,-8,4)))])),
  # how it splits: a few plain signs
  t_many=(0,lambda s:dots(s,((-10,-8),(0,-10),(10,-8),(-6,2),(6,2),(0,12),(-13,9),(13,9)),GC,2.7)),
  t_one=(0,lambda s:(s.ell((8,8,6),s.mat(GC,'none',emis=.4,spec=1)),s.tor(14,1.3,s.mat(GC,emis=.35),rx=90))),
@@ -94,7 +94,7 @@ K2=dict(
  t_guard=(0,lambda s:shieldi(s,0,0,1.35,'#8a7a50')),
  t_pierce=(0,lambda s:(s.limb((0,-16,0),(0,12,0),1.5,1.5,s.mat(GC,emis=.45)),s.cry(4,8,2,s.mat(GC,emis=.5),(0,14,0),n=4),[s.limb((-10,y,0),(-3.4,y,0),1.3,1.3,s.mat(GC,emis=.35)) for y in(-6,3)],[s.limb((3.4,y,0),(10,y,0),1.3,1.3,s.mat(GC,emis=.35)) for y in(-6,3)])),
  t_cold=(0,lambda s:[s.limb((-14*sin(a),-14*cos(a),0),(14*sin(a),14*cos(a),0),1.4,1.4,s.mat(GC,emis=.5)) for a in(0,1.047,2.094)]+[s.limb((9*sin(a),9*cos(a),0),(9*sin(a)+5*sin(a+q),9*cos(a)+5*cos(a+q),0),1.1,.9,s.mat(GC,emis=.5)) for a in np.arange(0,6.2,1.047) for q in(-.9,.9)]),
- w_wood=(0,lambda s:tree_(s,'#a08a60')))
+)
 EL2=dict(t_=0)
 A=bake.At(1024,'ico2')
 for k,(e,f) in K2.items():A.L.append(('k_'+k,ico(e,f),22,22));print(k,flush=True)
