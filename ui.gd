@@ -2,16 +2,16 @@ class_name UI extends Control
 ## Every screen and the fight HUD, drawn by hand each frame. All sizes are in game pixels, times u.
 var w: World; var m; var u := 3.0; var V := Vector2(956, 440); var A := {}
 var ft: Font; var fs: Font; var fb: Font
-var scr := "title"; var sel = null; var sel_from := ""; var page := 0; var scroll := 0.0; var sc_v := 0.0; var node := [0, 0]; var pick := "warrior"; var stock: Array = []; var stock_l := -1; var won = null; var won_t := 9.0; var confirm := ""; var t := 0.0; var opened := 0.0
+var scr := "title"; var sel = null; var sel_from := ""; var page := 0; var scroll := 0.0; var sc_v := 0.0; var node := [-1, -1]; var pick := "warrior"; var stock: Array = []; var stock_l := -1; var won = null; var won_t := 9.0; var confirm := ""; var t := 0.0; var opened := 0.0
 var touch := {}; var taps: Array = []; var downs: Array = []; var hot: Array = []; var hot2: Array = []; var stick_id := -1; var stick_o := Vector2.ZERO; var stick_p := Vector2.ZERO; var drag := 0.0
-var col_y := 60.0; var eqr := Rect2(); var bans: Array = []; var feeds: Array = []; var orbs: Array = []; var mapimg: Image; var maptex: ImageTexture; var mapt := 0.0; var hurtv := 0.0; var pulse := {}; var fade := 1.0; var safe := 0.0; var keys := {}; var streak_f := 0.0; var streak_s := ""; var foe_shown := false; var holdb := 0.0; var rsel := -1; var burst := 0.0; var trade := {}; var ask := {}; var who := -1; var shown_hp := 1.0; var shown_fu := 0.0
+var col_y := 60.0; var eqr := Rect2(); var bans: Array = []; var feeds: Array = []; var orbs: Array = []; var mapimg: Image; var maptex: ImageTexture; var mapt := 0.0; var hurtv := 0.0; var pulse := {}; var fade := 1.0; var slosh := [0.0, 0.0]; var sloshv := [0.0, 0.0]; var safe := 0.0; var keys := {}; var streak_f := 0.0; var streak_s := ""; var foe_shown := false; var holdb := 0.0; var rsel := -1; var burst := 0.0; var trade := {}; var ask := {}; var who := -1; var shown_hp := 1.0; var shown_fu := 0.0
 const EMO := ["", "Well met!", "Help me!", "Thank you", "Follow me", "Loot here", "Ha ha ha!"]
 const INK := Color("d8ccb4"); const DIM := Color("b9af96"); const GOLD := Color("e0b860"); const RED := Color("e04a30")
 func _ready() -> void:
 	set_anchors_preset(PRESET_FULL_RECT); mouse_filter = MOUSE_FILTER_IGNORE; var dm_ := ShaderMaterial.new(); dm_.shader = load("res://shaders/doll.gdshader"); material = dm_; A = w.A; texture_filter = TEXTURE_FILTER_NEAREST
 	ft = load("res://fonts/title.woff2"); fs = load("res://fonts/sc.woff2"); var fv := FontVariation.new(); fv.base_font = load("res://fonts/body.woff2"); fv.opentype_features = {TextServerManager.get_primary_interface().name_to_tag("lnum"): 1}; fb = fv; fs.fallbacks = [fb]
 	for i in 2:
-		var o := ColorRect.new(); var sm := ShaderMaterial.new(); sm.shader = load("res://shaders/orb.gdshader"); sm.set_shader_parameter("noise", load("res://art/noise.png")); sm.set_shader_parameter("c1", [Vector3(0.22, 0.01, 0.01), Vector3(0.24, 0.10, 0.02)][i]); sm.set_shader_parameter("c2", [Vector3(0.86, 0.09, 0.06), Vector3(1.0, 0.62, 0.16)][i]); o.material = sm; o.show_behind_parent = true; o.mouse_filter = MOUSE_FILTER_IGNORE; add_child(o); orbs.append(o)
+		var o := ColorRect.new(); var sm := ShaderMaterial.new(); sm.shader = load("res://shaders/horn.gdshader"); sm.set_shader_parameter("flip", 1.0 if i == 0 else -1.0); sm.set_shader_parameter("noise", load("res://art/noise.png")); sm.set_shader_parameter("c1", [Vector3(0.22, 0.01, 0.01), Vector3(0.24, 0.10, 0.02)][i]); sm.set_shader_parameter("c2", [Vector3(0.86, 0.09, 0.06), Vector3(1.0, 0.62, 0.16)][i]); o.material = sm; o.show_behind_parent = true; o.mouse_filter = MOUSE_FILTER_IGNORE; add_child(o); orbs.append(o)
 	w.banner.connect(say_big); w.got.connect(found)
 	w.chat.connect(func(f, n, s): if not m.hush.has(f) and s != "": said.append([n, s, 0.0, Color("9fd0ff")]); w.sfx("tick", 0); while said.size() > 40: said.pop_front())
 	w.feed.connect(func(a, c): feeds.append([a, c, 0.0]); if feeds.size() > 5: feeds.pop_front())
@@ -186,6 +186,7 @@ func _process(dt: float) -> void:
 		trade.t += dt; if trade.t > 25.0: tsend(trade.id, {"k": "tr", "s": "no"}); trade_end("No answer from %s" % trade.n)
 	for a in [bans, feeds]: for i in range(a.size() - 1, -1, -1): a[i][-1] += dt; if a[i][-1] > (3.0 if a == bans else 4.0): a.remove_at(i)
 	for k in pulse: pulse[k] = maxf(0.0, pulse[k] - dt)
+	if said_ash > 0.0 and scr == "": said_ash -= dt; if said_ash <= 0.0: say_big("The ash has grown", "Abilities are one tree now. Your points are back in your hand.", Color("ffe2a0"))
 	if scr == "" and w.L:
 		if stick_id >= 0: w.stick = ((stick_p - stick_o) / 40.0).limit_length(1.0)
 		else:
@@ -313,11 +314,13 @@ func hud() -> void:
 	if gtip.size():
 		gtip[1] -= dt; var g: Array = gtip[0]; var nm_: String = (H.eq.get(g[2], {}) as Dictionary).get("n", ""); var t_ := "%s casts %s by itself every %.1f seconds" % [nm_.get_slice(",", 0), D.SK[g[0]].n, P.grant_wait(w.S, g[0])]; var ww := fb.get_string_size(t_, HORIZONTAL_ALIGNMENT_LEFT, -1, int(12 * u)).x / u * 1.08 + 26.0; var tr_ := Rect2(cx - ww / 2, V.y - 118, ww, 20); slate(tr_, D.ECOL[D.SK[g[0]].el]); tx(tr_.get_center() + Vector2(0, 4.4), t_, 11, INK, 1); if gtip[1] <= 0.0: gtip = []
 	for i in 2:
-		var c := Vector2(cx + (-122 if i == 0 else 122), by + 3); var o: ColorRect = orbs[i]; var z := 36.0; o.position = ((c - Vector2(z, z)) * u).round(); o.size = Vector2(z * 2, z * 2) * u; var sm: ShaderMaterial = o.material; sm.set_shader_parameter("lv", shown_hp if i == 0 else shown_fu); sm.set_shader_parameter("t", t * (1.0 if i == 0 else 1.0 + w.fury * 2.0)); sm.set_shader_parameter("px", z * 2); sm.set_shader_parameter("hit", clampf(w.me.hit * 6.0, 0, 1) if i == 0 else (0.5 + 0.5 * sin(t * 8.0) if w.fury >= 1.0 else 0.0))
-		foot("orbl" if i == 0 else "orbr", c, 0.80); hot.append(Rect2(c - Vector2(40, 40), Vector2(80, 80)))
-	tx(Vector2(cx - 122, by + 7), D.num(ceilf(w.me.hp)), 13, INK, 1, fs)
-	if w.fury >= 1.0: tx(Vector2(cx + 122, by + 5), "Unleash", 13, Color("ffe8b0").lerp(Color("ff9030"), 0.5 + 0.5 * sin(t * 8)), 1, fs)
-	if down(Rect2(cx + 80, by - 40, 86, 86)): w.unleash()
+		var c := Vector2(cx + (-131 if i == 0 else 131), by - 3); var o: ColorRect = orbs[i]; var z := Vector2(57, 49); o.position = ((c - z) * u).round(); o.size = z * 2 * u; var sm: ShaderMaterial = o.material; sm.set_shader_parameter("lv", shown_hp if i == 0 else shown_fu); sm.set_shader_parameter("t", t * (1.0 if i == 0 else 1.0 + w.fury * 2.0)); sm.set_shader_parameter("px", z * 2); sm.set_shader_parameter("hit", clampf(w.me.hit * 6.0, 0, 1) if i == 0 else (0.5 + 0.5 * sin(t * 8.0) if w.fury >= 1.0 else 0.0))
+		sloshv[i] += ((clampf((w.me.mv.x - w.me.mv.y) * 0.05, -0.24, 0.24) - slosh[i]) * 70.0 - sloshv[i] * 4.5) * dt; slosh[i] += sloshv[i] * dt; sm.set_shader_parameter("tilt", slosh[i] * (1.0 if i == 0 else -1.0)) # it is only drink. it goes where you go
+		hot.append(Rect2(c - Vector2(46, 42), Vector2(92, 84)))
+	tx(Vector2(cx - 146, by - 11), D.num(ceilf(w.me.hp)), 13, INK, 1, fs); if w.shl >= 1.0: tx(Vector2(cx - 146, by - 25), "+" + D.num(ceilf(w.shl)), 12.5, Color("a8d0ff"), 1, fs)
+	if w.boon_t > 0.0: tx(Vector2(cx, V.y - 92), "%s  %d" % [D.BOON[w.boon][0], int(ceilf(w.boon_t))], 13, Color("9fd0ff"), 1, fs)
+	if w.fury >= 1.0: tx(Vector2(cx + 146, by - 11), "Unleash", 15, Color("fff8e4").lerp(Color("ffd878"), 0.5 + 0.5 * sin(t * 8)), 1, fs)
+	if down(Rect2(cx + 82, by - 42, 92, 86)): w.unleash()
 	# right thumb
 	var A0 := thumb(); var arc := func(rad: float, deg: float) -> Vector2: return A0 + Vector2(cos(deg_to_rad(deg)), sin(deg_to_rad(deg))) * rad
 	var ar := Rect2(A0 - Vector2(48, 48), Vector2(96, 96)); w.hold = pressing(ar.grow(4)) and w.me.hp > 0.0; hot.append(ar.grow(4)); var ac := A0 + (Vector2(0, 1.5) if w.hold else Vector2.ZERO)
@@ -329,12 +332,14 @@ func hud() -> void:
 	for i in 5: # the hotbar, fanned round the thumb
 		var c: Vector2 = arc.call([90.0, 90.0, 148.0, 148.0, 148.0][i], [225.0, 270.0, 209.0, 234.0, 259.0][i]); var rr := Rect2(c - Vector2(30, 30), Vector2(60, 60))
 		if i >= H.bar.size(): break
-		var s: String = H.bar[i]; var full: float = maxf(D.SK[s].cd * w.S.cd, 0.1); var cd: float = w.me.cds.get(s, 0.0); var col: Color = D.ECOL[D.SK[s].el]; var on: bool = cd <= 0.0
+		var s: String = H.bar[i]; var sk_ := P.sk(H, s); var full: float = maxf(sk_.cd * w.S.cd, 0.1); var cd: float = w.me.cds.get(s, 0.0); var col: Color = D.ECOL[sk_.el]; var on: bool = cd <= 0.0
 		if on and was.get(s, 0.0) > 0.0: rdy[s] = 0.45; w.sfx("tick", -10)
 		if w.nope == s and w.nope_t > 0.0: c.x += sin(w.nope_t * 70.0) * w.nope_t * 14.0
 		was[s] = cd; var pr: float = pressed.get(s, 0.0); pressed[s] = maxf(0.0, pr - dt * 6.0); var sc := 1.0 - 0.12 * pr
 		disc("k_" + s, c, 25.0 * sc, Color(1.12, 1.10, 1.06, ha) if on else Color(0.34, 0.34, 0.38, ha))
 		if on: draw_arc(c * u, 26.0 * u * sc, 0, TAU, 48, Color(col.r, col.g, col.b, ha * 0.8), 1.6 * u)
+		if on and w.can_weave(s): # another limb than the last one: two threads run round it
+			for q in 2: var a8 := t * 3.2 + q * PI; draw_arc(c * u, 28.5 * u * sc, a8, a8 + 1.5, 16, Color(1.0, 0.90, 0.58, ha), 2.4 * u, true)
 		else:
 			var f := cd / full; draw_arc(c * u, 26.0 * u, 0, TAU, 48, Color(0, 0, 0, 0.45 * ha), 2.0 * u); draw_arc(c * u, 26.0 * u, -PI / 2, -PI / 2 + TAU * (1.0 - f), 48, Color(col.r, col.g, col.b, ha), 2.2 * u); tx(c + Vector2(0, 7), str(int(ceilf(cd))) if cd >= 1.0 else "%.1f" % maxf(cd, 0.1), 19, Color(1, 1, 1, ha), 1, fb)
 		if rdy.get(s, 0.0) > 0.0: rdy[s] -= dt; var z: float = 1.0 - rdy[s] / 0.45; draw_arc(c * u, (26.0 + 10.0 * z) * u, 0, TAU, 48, Color(col.r, col.g, col.b, 1.0 - z), 2.0 * u)
@@ -344,7 +349,7 @@ func hud() -> void:
 	if w.near and w.near.k != "chest":
 		var s: String = {"elder": "Speak", "smith": "Trade", "gamb": "Gamble", "stash": "Stash", "flag": "Party", "gate": "Travel", "door": "Enter", "exit": "Leave", "deeper": "Go deeper", "back": "Go back", "ev": D.HAPPEN[int(w.near.get("e", 0))][2]}.get(w.near.k, "Use"); nine("btng", use_r, 9, Color.WHITE.lerp(Color(1.3, 1.2, 1.0), 0.5 + 0.5 * sin(t * 5))); tx(use_r.get_center() + Vector2(0, 6), s, 17, INK, 1, fs); if down(use_r.grow(4)): use(); return
 	# runestones want a hand laid on them
-	for o in w.L.objs: if o.k == "rune" and not o.has("gone") and Vector2(o.x, o.y).distance_to(w.me.p) < 1.7: var r := use_r; nine("btng", r, 9); tx(r.get_center() + Vector2(0, 5.5), "Break", 17, INK, 1, fs); if down(r.grow(4)): w.quest_rune(o); break
+	for o in w.L.objs: if o.k == "rune" and not o.has("gone") and Vector2(o.x, o.y).distance_to(w.me.p) < 1.7: var r := use_r; nine("btng", r, 9); tx(r.get_center() + Vector2(0, 5.5), "Break", 17, INK, 1, fs); var bn_: Array = D.BOON[clampi(int(str(o.n).get_slice("_", 1)), 0, 3)]; slate(Rect2(r.end.x - 236, r.end.y + 4, 236, 21), D.ECOL[4]); tx(Vector2(r.end.x - 118, r.end.y + 19.5), "Guarded.  %s: %s" % bn_, 12.5, INK, 1, null, 226); if down(r.grow(4)): w.quest_rune(o); break
 	# menu row
 	var x := V.x - 46 - safe; var bn := 0
 	for e in [["i_bag", "bag"], ["i_tree", "tree"], ["i_quest", "log"], ["i_map", "menu"], ["i_portal", "port"]]:
@@ -474,7 +479,9 @@ func way() -> void: # a small gold arrow at your shoulder, when the road is not 
 		var m := s - Vector2(0, 74 + 5.0 * sin(t * 3.0)); if w.quest()[0] in ["reach", "slay"]: m.y -= 34.0
 		for z in 2: var k := 9.0 if z == 0 else 6.5; draw_colored_polygon(PackedVector2Array([(m + Vector2(0, -k)) * u, (m + Vector2(k * 0.8, 0)) * u, (m + Vector2(0, k)) * u, (m + Vector2(-k * 0.8, 0)) * u]), Color(0.05, 0.03, 0.01, 0.85) if z == 0 else Color(1.0, 0.84, 0.34, 0.95))
 # ------------------------------------------------------------ map
-func newmap() -> void: mapimg = Image.create(w.L.W, w.L.H, false, Image.FORMAT_RGBA8); maptex = ImageTexture.create_from_image(mapimg); mapt = 0.0; fade = 1.0; bans.clear(); bans.append([w.L.def.n, ("Level %d" % (w.L.lvl)) if w.L.kind == "dun" else "Levels %d to %d" % [w.L.def.lv[0] + w.L.tier * 38, w.L.def.lv[1] + w.L.tier * 38], GOLD, 0.0])
+func newmap() -> void:
+	if w.H.has("ash"): w.H.erase("ash"); said_ash = 1.6
+	mapimg = Image.create(w.L.W, w.L.H, false, Image.FORMAT_RGBA8); maptex = ImageTexture.create_from_image(mapimg); mapt = 0.0; fade = 1.0; bans.clear(); bans.append([w.L.def.n, ("Level %d" % (w.L.lvl)) if w.L.kind == "dun" else "Levels %d to %d" % [w.L.def.lv[0] + w.L.tier * 38, w.L.def.lv[1] + w.L.tier * 38], GOLD, 0.0])
 func chart() -> void:
 	var L: Level = w.L; var c := Vector2i(w.me.p); var ch := false
 	for y in range(c.y - 10, c.y + 11): for x in range(c.x - 10, c.x + 11):
@@ -1124,56 +1131,171 @@ func s_chat() -> void: # up top, so the keyboard has the bottom half to itself
 	var qw := (r.size.x - 20) / 3
 	for i in QUICK.size(): if btn(Rect2(r.position.x + (i % 3) * (qw + 10), r.end.y + 12 + (i / 3) * 52, qw, 44), QUICK[i], true, "btn", 16.0): speak(QUICK[i]); open(""); return
 var gtip: Array = []
-# ------------------------------------------------------------ the tree
+# ------------------------------------------------------------ the ash
+var ash: Texture2D = load("res://art/ash.png"); var ashbg: Texture2D = load("res://art/ashbg.png"); var ashleaf: Texture2D = load("res://art/ashleaf.png")
+var FOOT := Vector2(D.FOOT[0], D.FOOT[1]); var ASHZ := Vector2(D.ASHZ[0], D.ASHZ[1])
+var said_ash := 0.0; var tz := 0.0; var tc := Vector2.ZERO; var tcx := 0.0; var gz := 0.0; var gc_ := Vector2.ZERO; var tprev := {}; var grew := {}; var ways := {}; var fell := {}
+func turn_(k: int) -> float: # how far along the ring that trunk stands, by the shortest way from where you are looking
+	var x := k * float(D.SPAN); return x + roundf((tc.x - FOOT.x - x) / (4.0 * D.SPAN)) * 4.0 * D.SPAN
+func ta(b: int, i: int) -> Vector2: return Vector2(FOOT.x + D.ASH[b % 24][i][0] + (turn_(b / 24) if tz > 0.0 else 0.0), FOOT.y - D.ASH[b % 24][i][1]) # where it is in the picture
+func ta0(b: int, i: int) -> Vector2: return Vector2(FOOT.x + D.ASH[b][i][0], FOOT.y - D.ASH[b][i][1])
+func ts(p: Vector2) -> Vector2: return (p - tc) * tz + Vector2(tcx, V.y * 0.5) # and where that is on the glass
+func grain(b: int, i: int) -> Vector2:
+	if b >= 3: return Vector2(0, -1)
+	return (ta0(b, i) - (ta0(b, D.PAR[i]) if D.PAR[i] >= 0 else FOOT - Vector2(0, 135))).normalized()
+func bend(b: int, i: int, side := 0) -> PackedVector2Array: # the same curve the wood was grown along
+	var k := b * 100 + i * 4 + side; if ways.has(k): return ways[k]
+	var z := ta0(b, i); var a: Vector2; var da: Vector2; var db := grain(b, i)
+	if b == 3:
+		var pb := i + side; var pi_ := 8 if side == 0 else 4; a = ta0(pb, pi_); da = (grain(pb, pi_) * 0.8 + (z - a).normalized() * 0.8).normalized(); db = Vector2(0.75 if side == 0 else -0.75, -0.55).normalized()
+	elif b == 22: var o9: Array = D.OAT[i]; a = ta0(o9[0], o9[1]); da = grain(o9[0], o9[1]); db = (z - a).normalized()
+	elif b > 3 and i == 0: var o9: Array = D.WAT[b - 4]; a = ta0(o9[0], o9[1]); db = (z - a).normalized(); da = (grain(o9[0], o9[1]) * 0.5 + db).normalized()
+	elif b > 3:
+		a = ta0(b, 0) if i < 3 else ta0(b, 1 + side); var c9 := (ta0(b, 1) + ta0(b, 2)) * 0.5; var u9 := (z - a).normalized(); var ou := ((a + z) * 0.5 - c9).normalized(); da = (u9 + ou * 0.55).normalized(); db = (u9 - ou * 0.55).normalized()
+	elif i == 0: var sd: float = [-1.0, 0.0, 1.0][b]; a = FOOT + Vector2(sd * 20.0, -(100.0 if sd != 0.0 else 150.0)); da = Vector2(sd * 0.75, -1.0).normalized()
+	else: a = ta0(b, D.PAR[i]); da = grain(b, D.PAR[i]) if i < 10 else (z - a).normalized()
+	var l := a.distance_to(z); var c1 := a + da * l * 0.38; var c2 := z - db * l * 0.38; var o := PackedVector2Array()
+	for q in 25: var f := q / 24.0; var g := 1.0 - f; o.append(a * g * g * g + c1 * 3.0 * f * g * g + c2 * 3.0 * f * f * g + z * f * f * f)
+	ways[k] = o; return o
+func sap(b: int, i: int, el: int, rk: float, side := 0) -> void: # what you have fed it runs in the wood, and the wood answers
+	var ox := Vector2(turn_(b / 24), 0); var c := bend(b % 24, i, side).duplicate(); for q in c.size(): c[q] += ox
+	var key := "%d_%d" % [b, i]; var ag: float = t - float(grew.get(key, -99.0)); var f := clampf(ag / 0.75, 0.0, 1.0); f = 1.0 - pow(1.0 - f, 2.0); var n := maxi(2, int(ceilf(f * 24.0)) + 1); var ps := PackedVector2Array()
+	for q in n: var w8 := sin(q * 0.9 + i * 2.0 + b) * 1.6 + sin(q * 2.3 + i) * 0.8; var tg := (c[mini(q + 1, 24)] - c[maxi(q - 1, 0)]).normalized(); ps.append(ts(c[q] + tg.orthogonal() * w8) * u)
+	var ec: Color = (D.ECOL[el] as Color).lerp(Color.WHITE, 0.10 if el else 0.0); b %= 24; var br := 0.85 + 0.15 * sin(t * 2.0 + i * 1.7 + b); var thin := 0.6 if i >= 10 or b == 3 else 0.55 if b > 3 and b < 22 else 0.8 if b == 22 else 1.25
+	for q in 4: draw_polyline(ps, Color(ec.r, ec.g, ec.b, [0.10, 0.17, 0.50, 0.95][q] * br) if q < 3 else ec.lerp(Color.WHITE, 0.45), [17.0, 10.0, 4.6, 1.7][q] * tz * thin * (0.75 + 0.25 * rk) * u, true)
+	var m8 := fposmod(t * 0.30 + i * 0.37 + b * 0.21, 1.0) * (n - 1); var a := ps[int(m8)].lerp(ps[mini(int(m8) + 1, n - 1)], m8 - int(m8)); draw_circle(a, 3.4 * tz * u, Color(ec.r, ec.g, ec.b, 0.35)); draw_circle(a, 1.8 * tz * u, Color(1, 1, 1, 0.9))
+	var wide: float = 11.0 if b > 3 else (38.0 - i * 1.6 if i < 10 else 9.0) * (0.5 if b == 3 else 1.0); var nl := (3 if i == 0 or b == 22 else 1) if b > 3 else int((4.0 + 6.0 * rk) * (0.6 if i >= 10 else 1.0)); var rg := RandomNumberGenerator.new(); rg.seed = b * 977 + i * 131 + side
+	for q in nl:
+		var at := rg.randf_range(0.12, 0.88); var sg := 1.0 if rg.randf() < 0.5 else -1.0; var far := rg.randf_range(0.75, 1.5); var kd := rg.randi() % 4; var sh := rg.randf_range(0.70, 1.08); var big := rg.randf_range(0.85, 1.25); if at > f: continue
+		var j := int(at * 24.0); var tg := (c[mini(j + 1, 24)] - c[maxi(j - 1, 0)]).normalized(); leafy(c[j] + tg.orthogonal() * sg * wide * far * 0.62, tg.orthogonal() * sg + tg * 0.7, kd, ec, sh, big * clampf((ag - 0.25 - at * 0.5) * 3.5, 0.0, 1.0), q + i * 3.0)
+	if i in [5, 9] and b < 3 or b == 3 or b == 22 or b > 3 and i == 3: # and at the very end of it, a crown
+		if side == 0: for q in (20 if b <= 3 or b == 22 else 9): var an := rg.randf() * TAU; var rr := rg.randf_range(31.0, 58.0) if b <= 3 or b == 22 else rg.randf_range(27.0, 40.0); leafy(ta0(b, i) + ox + Vector2.from_angle(an) * rr, Vector2.from_angle(an), rg.randi() % 4, ec, rg.randf_range(0.70, 1.1), rg.randf_range(0.9, 1.35) * clampf((ag - 0.6 - rg.randf() * 0.5) * 3.0, 0.0, 1.0), q * 1.3)
+func leafy(p: Vector2, d: Vector2, kd: int, ec: Color, sh: float, z: float, s: float) -> void:
+	if z <= 0.02: return
+	var a := posmod(int(roundf((d.angle() + PI / 2.0 + 0.10 * sin(t * 1.3 + s)) / (PI / 4.0))), 8); var q := ts(p + Vector2(sin(t * 1.1 + s) * 0.9, cos(t * 0.9 + s * 1.7) * 0.6)); if q.x < -20.0 or q.x > V.x + 20.0 or q.y < -20.0 or q.y > V.y + 20.0: return
+	var w8 := 22.0 * tz * z; draw_texture_rect_region(ashleaf, Rect2((q - Vector2(w8, w8) * 0.5) * u, Vector2(w8, w8) * u), Rect2(a * 22, kd * 22, 22, 22), Color(ec.r * sh, ec.g * sh, ec.b * sh, 1.0))
+func ic_of(e: Array) -> String: return "k_p_" + e[2] if e[0] in ["p", "c"] else "k_n_" + e[1] if e[0] == "n" else "k_o_" + e[1] if e[0] == "o" else "k_heart" if e[0] == "h" else "k_t_" + D.TW[e[1]][e[2]][1] if e[0] == "t" else "k_" + e[1]
+func el_of(H: Dictionary, b: int, i: int) -> int: var c := P.cls_at(H, b); b %= 24; return D.TREE[c][b].el if b < 3 else D.TREE[c][i + 1].el if b == 3 else D.WHEEL[D.WHEELS[c][b - 4]][4] if b < 22 else 1 if b == 22 else 7
 func s_tree() -> void:
-	var H: Dictionary = w.H; var r := frame_("Abilities"); if close_btn(r): open(""); return
-	tx(r.position + Vector2(30, 36), "%d points" % int(H.sp), 14, Color("ffd040") if H.sp > 0 else DIM, 0, fs); var cw := (r.size.x - 290) / 3; var top := r.position.y + 78; var bot := r.end.y - 24; var sp_ := (bot - top - 52.0) / 8.0; scroll = 0.0 # all nine, at a glance
-	for b in 3:
-		var tr: Dictionary = D.TREE[H.cls][b]; var x := r.position.x + 28 + b * cw; var c := x + cw / 2; box(Rect2(x + 3, top - 28, cw - 6, bot - top + 28), Color(D.ECOL[tr.el].r, D.ECOL[tr.el].g, D.ECOL[tr.el].b, 0.05)); var ps := PackedVector2Array()
-		for i in 9: ps.append(Vector2(c + (-31 if i % 2 == 0 else 31), top + 26 + i * sp_))
-		for i in 8: var a := ps[i]; var z := ps[i + 1]; if z.y > top and a.y < bot: draw_line(a.clamp(Vector2(0, top), Vector2(V.x, bot)) * u, z.clamp(Vector2(0, top), Vector2(V.x, bot)) * u, Color("0b0908"), 6.0 * u); draw_line(a * u, z * u, D.ECOL[tr.el].darkened(0.1) if P.rank(H, b, i + 1) > 0 else Color("4a4238"), 2.6 * u)
-		for i in 9:
-			var q := Rect2(ps[i] - Vector2(23, 23), Vector2(46, 46)); if q.position.y < top - 4 or q.end.y > bot + 6: continue
-			var e: Array = tr.x[i]; var rk := P.rank(H, b, i); var can := P.why_not(H, b, i) == ""; var ic: String = "k_" + (e[1] if e[0] != "p" else "p_" + e[2]); var lit_ := Color.WHITE if rk > 0 else Color(1.0, 0.97, 0.93) if can else Color(0.68, 0.66, 0.64); var ec: Color = D.ECOL[tr.el]; var mc := q.get_center()
-			if e[0] == "s": nine("slotg" if rk > 0 or can else "slot", q, 6); im(ic, mc, 0.86, lit_) # what you do is a square, what you are is a coin, what you become is a cut stone
-			elif e[0] == "p":
-				draw_circle(mc * u, 20.5 * u, Color("0b0908")); draw_circle(mc * u, 19.0 * u, Color("5e5548") if rk == 0 else ec.lerp(Color("c8a868"), 0.35)); draw_circle(mc * u, 16.8 * u, Color("14100d")); disc(ic, mc, 15.8, lit_)
-			else:
-				for z2 in 3: var h2: float = [29.0, 26.5, 23.5][z2]; draw_colored_polygon(PackedVector2Array([(mc + Vector2(0, -h2)) * u, (mc + Vector2(h2, 0)) * u, (mc + Vector2(0, h2)) * u, (mc + Vector2(-h2, 0)) * u]), [Color("0b0908"), Color("c89a40") if rk > 0 else Color("7a6440"), Color("14100d")][z2])
-				disc(ic, mc, 15.0, lit_)
-			if node[0] == b and node[1] == i: if e[0] == "s": draw_rect(R4(q.grow(2)), Color("ffe0a0"), false, 1.5 * u)
-			if node[0] == b and node[1] == i and e[0] != "s": draw_arc(mc * u, (23.5 if e[0] == "p" else 31.0) * u, 0, TAU, 48, Color("ffe0a0"), 1.6 * u)
-			if can and e[0] == "s": draw_rect(R4(q.grow(0.5)), Color(1, 0.8, 0.3, 0.35 + 0.3 * sin(t * 5)), false, 1.5 * u)
-			elif can: draw_arc(mc * u, (21.5 if e[0] == "p" else 28.0) * u, 0, TAU, 48, Color(1, 0.8, 0.3, 0.35 + 0.3 * sin(t * 5)), 1.6 * u)
-			if e[0] != "k": tx(q.position + Vector2(44, 46), str(rk), 13, Color("ffe0a0") if rk else DIM, 2, fb)
-			elif rk: tx(q.position + Vector2(43, 45), "+", 14, Color("ffe0a0"), 2, fs)
-			if tap(q): 
-				if node[0] == b and node[1] == i and can: buy()
-				node = [b, i]; w.sfx("tick", -8)
-		tx(Vector2(c, top - 14), "%s" % tr.n, 15, D.ECOL[tr.el].lightened(0.25), 1, fs); tx(Vector2(c, top - 3), " and ".join(PackedStringArray(Array((tr.w as String).split("")).filter(func(z): return z != "").map(func(z): return D.WPN[z].n))) + ",  %d spent" % P.spent(H, b), 9.5, DIM, 1)
-	var b: int = node[0]; var i: int = node[1]; var tr2: Dictionary = D.TREE[H.cls][b]; var e2: Array = tr2.x[i]; var rk2 := P.rank(H, b, i); var cr := Rect2(r.end.x - 252, top - 28, 226, bot - top + 28); box(cr, Color(0.02, 0.016, 0.014, 0.7)); var x2 := cr.position.x + 12; var y := cr.position.y + 22; var mw := cr.size.x - 24
-	im("k_" + (e2[1] if e2[0] != "p" else "p_" + e2[2]), Vector2(cr.end.x - 32, y + 8), 1.0); var nm: String = D.SK[e2[1]].n if e2[0] == "s" else e2[1] if e2[0] == "p" else D.KEY[e2[1]][0]; tx(Vector2(x2, y), nm, 15.5, GOLD, 0, fs, mw - 50); y += 15; tx(Vector2(x2, y), {"s": "Tap to use", "p": "Passive", "k": "Keystone"}[e2[0]] + ("" if e2[0] == "k" else ",  rank %d of 5" % rk2), 11, DIM); y += 26
-	if e2[0] == "s":
-		var k: Dictionary = D.SK[e2[1]]; y = para(Vector2(x2, y), k.d, 12.5, INK, mw) + 6; var f := func(q: int) -> String: return "%d%% %s damage" % [int(k.m * P.rkm(q) * 100), D.EL[k.el]]
-		tx(Vector2(x2, y), f.call(maxi(rk2, 1)) + ("  now" if rk2 else ""), 12, D.ECOL[k.el].lightened(0.25)); y += 15; if rk2 > 0 and rk2 < 5: tx(Vector2(x2, y), f.call(rk2 + 1) + "  next", 12, DIM); y += 15
-		tx(Vector2(x2, y), "Ready again in %.1f seconds" % (k.cd * w.S.cd), 12, INK); y += 18; tx(Vector2(x2, y), "Rank 3: larger, one more strike", 11.5, Color("90c060") if rk2 >= 3 else DIM, 0, null, mw); y += 14; tx(Vector2(x2, y), "Rank 5: larger still, two more", 11.5, Color("90c060") if rk2 >= 5 else DIM, 0, null, mw); y += 18
-		if not (tr2.w as String).contains(w.S.w): y = para(Vector2(x2, y), "Weak with a %s in hand. This branch wants %s %s." % [(D.WPN[w.S.w].n as String).to_lower(), "an" if (tr2.w as String).left(1) == "a" else "a", (D.WPN[(tr2.w as String).left(1)].n as String).to_lower()], 11.5, RED, mw - 34)
-	elif e2[0] == "p":
-		tx(Vector2(x2, y), (D.AFF[e2[2]][0] as String) % D.num(e2[3] * maxi(rk2, 1)) if e2[3] >= 1 else (D.AFF[e2[2]][0] as String) % str(e2[3] * maxi(rk2, 1)), 13, INK, 0, null, mw)
-		y += 16
-		if rk2 > 0 and rk2 < 5:
-			tx(Vector2(x2, y), "Next: " + (D.AFF[e2[2]][0] as String) % str(snappedf(e2[3] * (rk2 + 1), 0.1)), 12, DIM, 0, null, mw)
-	else: para(Vector2(x2, y), D.KEY[e2[1]][1], 13, INK, mw)
-	var wn := P.why_not(H, b, i); if btn(Rect2(cr.position.x + 10, cr.end.y - 52, mw + 4, 44), "Learn" if wn == "" else wn, wn == "", "btng", 14.0 if wn == "" else 11.5): buy()
-	if e2[0] == "s" and rk2 > 0:
-		var on: bool = H.bar.has(e2[1])
-		if btn(Rect2(cr.position.x + 10, cr.end.y - 90, mw + 4, 34), "Take off the hotbar" if on else "Equip on the hotbar" if H.bar.size() < 5 else "All five slots are full", on or H.bar.size() < 5):
-			if on:
-				H.bar.erase(e2[1])
-			else:
-				H.bar.append(e2[1])
+	var H: Dictionary = w.H; var dt := get_process_delta_time(); scroll = 0.0; var zf := minf(V.x / (ASHZ.x * 0.92), V.y / ASHZ.y); var none: bool = node[0] < 0; var cw := 250.0; var cr := Rect2(V.x - cw - maxf(8.0, safe), 52, cw, V.y - 60)
+	if tz <= 0.0 or opened < 0.02: tz = zf * 1.16; gz = zf; gc_ = Vector2(FOOT.x, ASHZ.y - V.y * 0.5 / zf); tc = gc_ - Vector2(0, 40); tcx = V.x * 0.5; tprev = {}; node = [-1, -1]; none = true
+	# fingers: one drags, two stretch
+	var now := {}; for k in touch: now[k] = touch[k][1]
+	var ks := now.keys().filter(func(k): return tprev.has(k) and not (not none and cr.has_point(touch[k][0])))
+	if ks.size() == 1:
+		var mv: Vector2 = now[ks[0]] - tprev[ks[0]]
+		if (touch[ks[0]][0] as Vector2).distance_to(now[ks[0]]) > 7.0: tc -= mv / tz; gc_ = tc
+	elif ks.size() >= 2: var d1: float = (now[ks[0]] as Vector2).distance_to(now[ks[1]]); var d0: float = (tprev[ks[0]] as Vector2).distance_to(tprev[ks[1]]); if d0 > 10.0: gz = clampf(gz * d1 / d0, 0.17, 1.5); tz = clampf(tz * d1 / d0, 0.17, 1.5); tc -= ((now[ks[0]] + now[ks[1]]) - (tprev[ks[0]] + tprev[ks[1]])) * 0.5 / tz; gc_ = tc
+	tprev = now; var hw := V.x * 0.5 / gz; var hh := V.y * 0.5 / gz; gc_.y = clampf(gc_.y, hh - 60.0 * float(gz > zf * 1.05), ASHZ.y - hh) if hh * 2.0 <= ASHZ.y + 1.0 else ASHZ.y - hh * (1.0 if gz > zf * 0.98 else 0.90)
+	var lap := roundf((tc.x - FOOT.x) / (4.0 * D.SPAN)) * 4.0 * D.SPAN; tc.x -= lap; gc_.x -= lap # round the ring and home again
+	var e8 := 1.0 - exp(-dt * 9.0); tz = lerpf(tz, gz, e8); tc = tc.lerp(gc_, e8); tcx = lerpf(tcx, V.x * 0.5 if none else (V.x - cw) * 0.5, e8)
+	# the night, and the tree in it
+	var bs := maxf(V.x * 1.12 / 600.0, V.y * 1.10 / 276.0); var bo := Vector2(sin((FOOT.x - tc.x) * TAU / (4.0 * D.SPAN)) * V.x * 0.055, clampf((ASHZ.y * 0.55 - tc.y) * 0.05, -V.y * 0.045, V.y * 0.045)); draw_texture_rect(ashbg, R4(Rect2(V * 0.5 + bo - Vector2(300, 138) * bs, Vector2(600, 276) * bs)), false)
+	var trees: Array = range(4).filter(func(k): return absf(ts(Vector2(FOOT.x + turn_(k), 0)).x - V.x * 0.5) < V.x * 0.5 + ASHZ.x * 0.5 * tz)
+	for k in trees: draw_texture_rect(ash, Rect2(ts(Vector2(turn_(k), 0)) * u, ASHZ * tz * u), false)
+	var gy := ts(Vector2(0, ASHZ.y)).y; if gy < V.y: box(Rect2(0, gy, V.x, V.y - gy), Color("0c0d10"))
+	var lit_: Array = []; for tk in H.tree: if int(H.tree[tk]) > 0: lit_.append(P.at_key(tk))
+	for e in lit_: # only what is alive has to be drawn twice
+		var b: int = e[0]; var i: int = e[1]; var lb := b % 24; if not trees.has(b / 24): continue
+		if lb > 3 and lb < 23:
+			if lb < 22 and i == 3: for q in 2: if P.rank(H, b, 1 + q) > 0: sap(b, 3, el_of(H, b, i), 1.0, q)
+			if lb == 22 or i == 0 and P.rank(H, b - lb + int(D.WAT[lb - 4][0]), D.WAT[lb - 4][1]) > 0 or i in [1, 2] and P.rank(H, b, 0) > 0: sap(b, i, el_of(H, b, i), 1.0)
+			if [lb, i] == D.CROSS[1] and P.rank(H, (b + 24) / 24 * 24 % 96 + D.CROSS[0][0], 3) > 0: # hand in hand with the next one
+				var p0 := ts(ta(b, i)); var p2 := p0 + Vector2(D.SPAN + D.ASH[D.CROSS[0][0]][3][0] - D.ASH[lb][3][0], 0) * tz; for q in 3: draw_line(p0 * u, p2 * u, Color(1.0, 0.88, 0.58, [0.14, 0.34, 0.95][q]), [11.0, 5.0, 1.7][q] * tz * u, true)
+		elif lb < 3 and (b < 24 if i == 0 else i > 9 or P.rank(H, b, D.PAR[i]) > 0): sap(b, i, el_of(H, b, i), int(H.tree["%d_%d" % [b, i]]) / float(D.RMAX[P.leaf(H, b, i)[0]]))
+		elif lb == 3: sap(b, i, D.TREE[P.cls_at(H, b)][i].el, 1.0, 0); sap(b, i, D.TREE[P.cls_at(H, b)][i + 1].el, 1.0, 1)
+	var near_ := clampf((tz - 0.72) / 0.16, 0.0, 1.0); var pickd := [-1, -1]; var pd := 30.0; var tp := Vector2(-999, -999)
+	var sg8 := hash([H.tree.hash(), int(H.sp), H.cls]); if sg8 != asked_s: asked_s = sg8; asked.clear()
+	for k in trees: for lb in 24: for i in P.bough(lb): node_(H, k * 24 + lb, i, near_)
+	if near_ < 1.0: # from far off you see the limbs, not the leaves
+		for k in trees: for b in 3: var tr: Dictionary = D.TREE[P.cls_at(H, k * 24)][b]; var lp := ts(FOOT + Vector2(turn_(k), 0) + [Vector2(-880, -900), Vector2(0, -985), Vector2(880, -900)][b]); var a8 := 1.0 - near_; tx(lp, tr.n, 18.0 if b != 1 else 13.5, Color((D.ECOL[tr.el] as Color).lightened(0.3), a8), 1, ft if b != 1 else fs, 130.0 if b != 1 else 84.0); if b != 1 and tz > 0.3: tx(lp + Vector2(0, 17), wpn(tr) + (",  %d in it" % P.spent(H, k * 24 + b) if P.spent(H, k * 24 + b) else ""), 12.0, Color(INK, 0.8 * a8), 1)
+		for k in trees: var hp9 := ts(FOOT + Vector2(turn_(k), 16)); tx(hp9 + Vector2(0, 4), "You begin here" if k == 0 else "The %s begins here" % D.CLS[P.cls_at(H, k * 24)].n, 13.0, Color(GOLD if k == 0 else INK, 1.0 - near_), 1, fs)
+	# the head of the page
+	if near_ > 0.0: for q in 14: box(Rect2(0, q * 5.0, V.x, 5.0), Color(0.02, 0.025, 0.04, 0.86 * near_ * pow(1.0 - q / 14.0, 1.3)))
+	var x0 := maxf(14.0, safe); if near_ < 1.0: tx(Vector2(x0, 31), "Abilities", 21, Color(GOLD, 1.0 - near_), 0, ft)
+	if near_ > 0.0: soft(Rect2(-30, -20, x0 + 190, 84), 0.9 * near_)
+	var n8: int = int(H.sp); tx(Vector2(x0, 51), "%d point%s to spend" % [n8, "" if n8 == 1 else "s"] if n8 else "Next point at level %d" % (int(H.l) + 1) if int(H.l) < 60 else "%d points in the tree" % P.fed(H), 14, Color("ffd040") if n8 else DIM, 0, fs)
+	if none and gz <= zf * 1.05 and gz > zf * 0.95: tx(Vector2(V.x * 0.5, V.y - 9), "Three limbs, three ways to fight. Tap one that glows." if H.tree.is_empty() else "Use an ability from another limb than your last one and it hits 25% harder.", 13.0, INK, 1)
+	if btn_x(Rect2(V.x - 52 - maxf(0.0, safe - 6.0), 4, 48, 46)): open(""); return
+	if (gz > zf * 1.05 or gz < zf * 0.95 or absf(gc_.x - FOOT.x) > 700.0) and btn(Rect2(x0, V.y - 48, 116, 40), "Your trunk"): gz = zf; gc_ = Vector2(FOOT.x, ASHZ.y - V.y * 0.5 / zf); node = [-1, -1]; return
+	if not none: leafcard(H, cr); if scr != "tree": return
+	for q in taps: if none or not cr.has_point(q): tp = q
+	if tp.x > -900.0:
+		taps.clear()
+		if none and gz < 0.6: gz = 0.92; gc_ = (tp - Vector2(tcx, V.y * 0.5)) / tz + tc; w.sfx("tick", -8); return # first come closer, then choose
+		for k in trees: for lb in 24: for i in P.bough(lb): var d := ts(ta(k * 24 + lb, i)).distance_to(tp); if d < pd: pd = d; pickd = [k * 24 + lb, i]
+		if pickd[0] < 0: node = [-1, -1]
+		elif pickd == node and P.why_not(H, node[0], node[1]) == "": buy()
+		else: node = pickd; gz = maxf(gz, 1.0); gc_ = ta(node[0], node[1]) + Vector2(0, 8); w.sfx("tick", -8)
+func btn_x(q: Rect2) -> bool: nine("btnr", q.grow(-8), 9); tx(q.get_center() + Vector2(0, 5), "X", 14, INK, 1, fs); return tap(q)
+func wpn(tr: Dictionary) -> String: return " or ".join(PackedStringArray(Array((tr.w as String).split("")).filter(func(z): return z != "").map(func(z): return (D.WPN[z].n as String).to_lower())))
+var asked := {}; var asked_s := 0
+func why(H: Dictionary, b: int, i: int) -> String: # asked once for each change, not sixty times a second
+	var k := b * 100 + i; if not asked.has(k): asked[k] = P.why_not(H, b, i)
+	return asked[k]
+func node_(H: Dictionary, b: int, i: int, near_: float) -> void:
+	var c := ts(ta(b, i)); if c.x < -60.0 or c.x > V.x + 60.0 or c.y < -60.0 or c.y > V.y + 60.0: return
+	var e := P.leaf(H, b, i); var rk := P.rank(H, b, i); var wn := why(H, b, i); var can := wn == ""; var lb := b % 24; var tw: bool = e[0] == "t"; var gone_: bool = tw and P.rank(H, b, i ^ 1) > 0; var ec: Color = D.ECOL[el_of(H, b, i)]; var small: bool = e[0] == "c"; var rad := (14.8 if tw else 23.6 if lb in [3, 22] else 24.5 if lb == 23 else 21.4 if lb < 3 else 12.0 if small else 19.6) * tz; if small and tz < 0.5: rad *= 1.15
+	if lb == 23 and rk > 0: for q in 4: draw_circle(c * u, rad * (1.35 + q * 0.42) * u, Color(1.0, 0.78, 0.36, 0.10 - q * 0.02))
+	var ag: float = t - float(grew.get("%d_%d" % [b, i], -99.0)); var pop := 1.0 + 0.28 * maxf(0.0, 1.0 - absf(ag - 0.80) * 4.5)
+	disc(ic_of(e), c, rad * pop, Color(1.14, 1.12, 1.08) if rk > 0 else Color(0.92, 0.90, 0.86) if can else Color(0.24, 0.23, 0.24) if gone_ else Color(0.52, 0.50, 0.50))
+	var rc: Color = ec.lerp(Color("ffe2a0"), 0.45) if rk > 0 else Color("8a7a5c") if can else Color("3c352e")
+	draw_arc(c * u, rad * pop * u, 0, TAU, 44, Color("0b0908"), 3.4 * tz * u, true); draw_arc(c * u, rad * pop * u, 0, TAU, 44, rc, (2.6 if rk > 0 else 1.6) * tz * u, true)
+	if e[0] in ["k", "o"]: for q in 4: var d := Vector2.from_angle(q * PI / 2.0 + PI / 4.0); var m8 := c + d * rad * 1.16; draw_colored_polygon(PackedVector2Array([(m8 + d * 6.0 * tz) * u, (m8 + d.orthogonal() * 3.6 * tz) * u, (m8 - d * 3.0 * tz) * u, (m8 - d.orthogonal() * 3.6 * tz) * u]), rc.lightened(0.15))
+	if can and H.sp > 0: var pu := 0.5 + 0.5 * sin(t * 4.0 + i); draw_arc(c * u, (rad + (3.0 + 2.0 * pu) * tz) * u, 0, TAU, 44, Color(1.0, 0.84, 0.38, 0.35 + 0.5 * pu), 1.8 * maxf(tz, 0.7) * u, true)
+	if node[0] == b and node[1] == i: draw_arc(c * u, (rad + 6.0 * tz) * u, 0, TAU, 44, Color("fff0c8"), 2.0 * tz * u, true)
+	if ag > 0.7 and ag < 1.4: var f := (ag - 0.7) / 0.7; for q in 2: draw_arc(c * u, (rad + (26.0 + 18.0 * q) * f * tz) * u, 0, TAU, 44, Color(ec.lightened(0.4), 0.9 * (1.0 - f)), (3.0 - 2.0 * f) * u, true)
+	if gone_: var d := Vector2(1, -1).normalized() * rad * 0.72; draw_line((c - d) * u, (c + d) * u, Color("0b0908"), 4.0 * tz * u); draw_line((c - d) * u, (c + d) * u, Color("7a4a3a"), 2.0 * tz * u)
+	if e[0] in ["s", "p"]: var mx: int = D.RMAX[e[0]]; for q in mx: var p := c + Vector2.from_angle(PI / 2.0 - (q - (mx - 1) * 0.5) * 0.36) * (rad + 5.5 * tz); draw_circle(p * u, 3.5 * tz * u, Color("0b0908")); draw_circle(p * u, 2.3 * tz * u, ec.lerp(Color.WHITE, 0.45) if q < rk else Color("4a4238"))
+	if near_ > 0.02 and not gone_ and not small:
+		var nc := Color("ffe2a8") if rk > 0 else INK if can else Color("a89e88"); nc.a = near_; tx(c + Vector2(0, rad + (21.0 if not tw else 15.0)), P.leaf_n(e) + ("  %d" % rk if lb == 23 and rk > 0 else ""), 12.5 if not tw else 11.0, nc, 1, null, 112.0 if not tw else 74.0)
+func leafcard(H: Dictionary, cr: Rect2) -> void:
+	var b: int = node[0]; var i: int = node[1]; var lb := b % 24; var own := P.cls_at(H, b); var e := P.leaf(H, b, i); var rk := P.rank(H, b, i); var ec: Color = D.ECOL[el_of(H, b, i)]; nine("panel", cr, 22); var x := cr.position.x + 16; var mw := cr.size.x - 32; var y := cr.position.y + 34; var bot := cr.end.y - 14
+	disc(ic_of(e), Vector2(cr.end.x - 40, y + 6), 21.0, Color(1.12, 1.1, 1.06)); draw_arc(Vector2(cr.end.x - 40, y + 6) * u, 21.0 * u, 0, TAU, 44, ec.lerp(Color("ffe2a0"), 0.4), 1.8 * u, true)
+	tx(Vector2(x, y), P.leaf_n(e), 17, GOLD, 0, fs, mw - 50); y += 18; tx(Vector2(x, y), {"s": "Ability,  rank %d of 5" % rk, "p": "Always on,  rank %d of 3" % rk, "k": "Keystone", "t": "Changes %s" % (D.SK[e[1]].n if e[0] == "t" else ""), "c": "Always on", "n": "The heart of %s" % (D.WHEEL[e[1]][0] if e[0] == "n" else ""), "o": "A bargain. It cuts both ways", "h": "Rank %d,  no limit" % rk}[e[0]] if lb != 3 else "Where two limbs touch", 12.5, Color(ec.lightened(0.35)), 0, null, mw - 50); y += 28
+	if e[0] == "s":
+		var tw := P.twist(H, e[1]); var k: Dictionary = P.skt(e[1], tw); var tr: Dictionary = P.branch(H, b); y = para(Vector2(x, y), k.d if tw == 0 else D.TW[e[1]][tw - 1][2], 13.5, INK, mw) + 6
+		var f := func(q: int) -> String: return "%d%% %s damage" % [int(k.m * P.rkm(q) * 100), D.EL[k.el]]
+		tx(Vector2(x, y), f.call(maxi(rk, 1)), 13.5, (D.ECOL[k.el] as Color).lightened(0.3)); y += 17; if rk > 0 and rk < 5: tx(Vector2(x, y), "Next rank: %d%%" % int(k.m * P.rkm(rk + 1) * 100), 13, DIM); y += 17
+		tx(Vector2(x, y), "Ready again in %.1f seconds" % (k.cd * w.S.cd), 13, INK); y += 17; tx(Vector2(x, y), "12%% stronger with %s %s" % ["an" if wpn(tr).left(1) == "a" else "a", wpn(tr)], 13, Color("90c060") if (tr.w as String).contains(w.S.w) else DIM, 0, null, mw); y += 24
+		if tw == 0: y = para(Vector2(x, y), "At rank 3 it splits two ways: %s, or %s." % [D.TW[e[1]][0][0], D.TW[e[1]][1][0]], 13, Color("ffe2a8") if rk >= 3 else DIM, mw)
+		else: tx(Vector2(x, y), "Grown as %s" % D.TW[e[1]][tw - 1][0], 13, Color("ffe2a8"), 0, null, mw)
+	elif e[0] == "p":
+		var f := func(q: int) -> String: return (D.AFF[e[2]][0] as String) % str(snappedf(e[3] * q, 0.1)).trim_suffix(".0")
+		tx(Vector2(x, y), f.call(maxi(rk, 1)), 14.5, INK, 0, null, mw); y += 19; if rk > 0 and rk < 3: tx(Vector2(x, y), "Next rank: " + f.call(rk + 1), 13, DIM, 0, null, mw)
+	elif e[0] == "t":
+		var o: Array = D.TW[e[1]][e[2]]; y = para(Vector2(x, y), o[2], 14.5, INK, mw) + 4; var k0: Dictionary = D.SK[e[1]]; var k1: Dictionary = P.skt(e[1], int(e[2]) + 1); var r8 := maxi(3, P.skill_rank(H, e[1])); var rows := [["Damage", "%d%%" % int(k0.m * P.rkm(r8) * 100), "%d%%" % int(k1.m * P.rkm(r8) * 100)], ["Wait", "%.1fs" % (k0.cd * w.S.cd), "%.1fs" % (k1.cd * w.S.cd)]]
+		if k0.has("dur"): rows.append(["Lasts", "%.1fs" % k0.dur, "%.1fs" % k1.dur])
+		if k0.has("n_") and k0.get("n_", 1) != k1.get("n_", 1): rows.append(["How many", str(P.rkn(k0, r8) + (0 if k0.n_ < 2 else 3 if r8 >= 5 else 1)), str(k1.n_ + (0 if k1.has("fix") or k1.n_ < 2 else 3 if r8 >= 5 else 1))])
+		for q in rows: if q[1] != q[2]: tx(Vector2(x, y), q[0], 13, DIM); tx(Vector2(x + mw * 0.60, y), q[1], 13, DIM, 2); arrow_(Vector2(x + mw * 0.70, y - 4.5)); tx(Vector2(x + mw, y), q[2], 13.5, Color("ffe2a8"), 2); y += 18
+		y += 6; if rk == 0: para(Vector2(x, y), "The other road is %s. You can only take one." % D.TW[e[1]][1 - int(e[2])][0], 13, DIM, mw)
+	elif e[0] == "c":
+		tx(Vector2(x, y), (D.AFF[e[2]][0] as String) % str(e[3]).trim_suffix(".0"), 14.5, INK, 0, null, mw); y += 30; var wd: String = D.WHEELS[own][lb - 4]; var wh: Array = D.WHEEL[wd]; tx(Vector2(x, y), "Leads to", 12.5, DIM); y += 19; disc("k_n_" + wd, Vector2(x + 13, y + 1), 13.0, Color(1.1, 1.08, 1.04)); tx(Vector2(x + 32, y + 5), wh[2], 14.5, Color("ffe2a8"), 0, fs, mw - 34); y += 27; para(Vector2(x, y), wh[3], 13, INK, mw)
+	elif e[0] == "n":
+		y = para(Vector2(x, y), D.WHEEL[e[1]][3], 14.5, INK, mw) + 8
+		var twin: bool = H.tree.keys().any(func(q): var a: Array = P.at_key(q); return a[1] == 3 and a[0] % 24 > 3 and a[0] % 24 < 22 and not (a[0] == b) and P.leaf(H, a[0], a[1])[1] == e[1]); if twin: para(Vector2(x, y), "You have one of these. A second gives 8% damage and 4% life.", 13, DIM, mw)
+	elif e[0] == "o": para(Vector2(x, y), D.PACT[e[1]][1], 14.5, INK, mw)
+	elif e[0] == "h": para(Vector2(x, y), D.HEART[1], 14.5, INK, mw)
+	else: y = para(Vector2(x, y), D.KEY[e[1]][1], 14.5, INK, mw) + 6; if lb == 3 and rk == 0: para(Vector2(x, y), "Only grows once %s and %s have both reached it." % [D.TREE[own][i].n, D.TREE[own][i + 1].n], 13, DIM, mw)
+	var wn := P.why_not(H, b, i); var y2 := bot - 46.0
+	if wn != "Mastered":
+		if btn(Rect2(x - 4, y2, mw + 8, 44), "Learn" if wn == "" else wn, wn == "", "btng", 16.0 if wn == "" else 13.0): buy(); return
+	else: tx(Vector2(x + mw * 0.5, y2 + 27), "Fully grown", 14.5, Color("90c060"), 1, fs)
+	if rk > 0:
+		var st := P.stuck(H, b, i); var c8 := P.back_cost(H); var ok: bool = st == "" and P.d.gold >= c8; y2 -= 38.0
+		if btn(Rect2(x - 4, y2, mw + 8, 34), "Take a point back,  %s gold" % D.num(c8) if st == "" else "%s grows from this" % st, ok, "btn", 13.0): if P.unlearn(H, b, i): P.d.gold -= c8; w.refresh(); w.sfx("sleaf", 4); grew.erase("%d_%d" % [b, i]); if e[1] == "pack": w.pets = w.pets.filter(func(q): return not (q.k == "wolf" and q.mine))
+		if e[0] == "s":
+			var on: bool = H.bar.has(e[1]); y2 -= 38.0
+			if btn(Rect2(x - 4, y2, mw + 8, 34), "Take off the hotbar" if on else "Put on the hotbar" if H.bar.size() < 5 else "All five slots are full", on or H.bar.size() < 5, "btn", 13.0):
+				if on: H.bar.erase(e[1])
+				else: H.bar.append(e[1])
+func arrow_(c: Vector2) -> void: draw_line((c - Vector2(8, 0)) * u, (c + Vector2(5, 0)) * u, DIM, 1.4 * u); draw_colored_polygon(PackedVector2Array([(c + Vector2(9, 0)) * u, (c + Vector2(3, -4)) * u, (c + Vector2(3, 4)) * u]), DIM)
 func buy() -> void:
-	if P.learn(w.H, node[0], node[1]): w.refresh(); w.sfx("learn"); var e: Array = D.TREE[w.H.cls][node[0]].x[node[1]]; if e[1] == "pack": w.add_pet("wolf", 3, 1e9, 0.7, true)
+	var b: int = node[0]; var i: int = node[1]; var fresh: bool = P.rank(w.H, b, i) == 0
+	if not P.learn(w.H, b, i): return
+	w.refresh(); w.sfx("grow" if fresh else "learn", 0 if fresh else -4); var e := P.leaf(w.H, b, i); if e[1] == "pack": w.add_pet("wolf", 3, 1e9, 0.7, true)
+	grew["%d_%d" % [b, i]] = t if fresh else t - 0.70
+	if OS.has_feature("mobile") and w.opt("shake") > 0.0: Input.vibrate_handheld(24 if fresh else 12)
 func s_menu() -> void:
 	var r := Rect2(V.x / 2 - 210, 4, 420, V.y - 8); panel(r, "Grimholt"); if close_btn(r): open(""); return
 	tx(Vector2(r.get_center().x, r.position.y + 50), "%d frames a second,  lowest %d" % [int(round(m.fps_a)), int(round(m.fps_l))], 12, DIM, 1)
@@ -1185,7 +1307,7 @@ func s_menu() -> void:
 	y += 40; if btn(Rect2(x, y, 174 if not Store.here() else 114, 36), "Loot filter"): open("filter"); return
 	if btn(Rect2(x + (178 if not Store.here() else 118), y, 174 if not Store.here() else 100, 36), "Privacy"): open("privacy"); return
 	if Store.here() and btn(Rect2(x + 222, y, 130, 36), "Full game", true, "btng"): open("full"); return
-	y += 40; var c := P.respec_cost(w.H); if btn(Rect2(x, y, 352, 38), "Unlearn everything,  %s gold" % D.num(c), P.d.gold >= c and w.H.tree.size() > 0): P.d.gold -= c; P.respec(w.H); w.refresh(); w.pets.clear(); w.sfx("learn")
+	y += 40; var c := P.respec_cost(w.H); if btn(Rect2(x, y, 352, 38), "Unlearn everything,  %s gold" % D.num(c), P.d.gold >= c and w.H.tree.size() > 0): P.d.gold -= c; P.respec(w.H); w.refresh(); grew.clear(); w.pets.clear(); w.sfx("learn")
 	y += 40; if btn(Rect2(x, y, 352, 36), "Return to the hearth", w.L.kind == "dun" or w.me.p.distance_to(w.L.start) > 12): open(""); m.go_area(w.L.area)
 	y += 40; if btn(Rect2(x, y, 352, 36), "Save and change hero", true, "btnr"): P.save(); m.to_title()
 func choice(y: float, x: float, title_: String, key: String, names: Array, cols: Array = []) -> void:

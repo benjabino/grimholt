@@ -61,6 +61,9 @@ static func fix(h: Dictionary) -> void:
 		for a2 in 4:
 			var t2: Dictionary = h.get("tasks", {}).get(str(a2), {})
 			for i2 in D.TASK2[a2]: if t2.has(str(i2)) and int(t2[str(i2)]) >= 0: t2[str(i2)] = 9999 if int(t2[str(i2)]) >= int(D.TASK2[a2][i2]) else 0
+	if int(h.get("tv", 0)) < 3: # the three ladders are gone. one ash grows there now, and every point is back in the hand
+		h["tv"] = 3; var got := 0; for k3 in h.get("tree", {}): got += int(h.tree[k3])
+		h["sp"] = int(h.get("sp", 0)) + got + int(h.get("par", 0)); h["tree"] = {}; h["bar"] = []; if got > 0: h["ash"] = 1
 	if not h.has("q"): # they set out before there was a road
 		var a_ := clampi(int(h.get("area", 0)), 0, 3); var had := 0; var tk: Dictionary = h.get("tasks", {}).get(str(a_), {}); for k in tk: if int(tk[k]) >= int(D.TASKS[a_][int(k)][2]): had += 1
 		var bi := 0; for i in D.QUEST[a_].size(): if D.QUEST[a_][i][0] == "boss": bi = i
@@ -75,7 +78,7 @@ static func save() -> void:
 	if dir.file_exists("grimholt.json"): dir.rename("grimholt.json", "grimholt.json.bak")
 	dir.rename("grimholt.json.tmp", "grimholt.json")
 static func blank(c: String, n: String) -> Dictionary:
-	return {"cls": c, "n": n, "l": 1, "xp": 0, "sp": 0, "tree": {}, "bar": [], "wl": {}, "eq": {}, "bag": [], "area": 0, "open": 1, "q": 0, "tv": 2, "tier": 0, "tasks": {}, "kills": 0, "found": 0, "time": 0.0, "best": 0}
+	return {"cls": c, "n": n, "l": 1, "xp": 0, "sp": 0, "tree": {}, "bar": [], "wl": {}, "eq": {}, "bag": [], "area": 0, "open": 1, "q": 0, "tv": 3, "tier": 0, "tasks": {}, "kills": 0, "found": 0, "time": 0.0, "best": 0}
 static func create(c: String, n: String) -> Dictionary:
 	var h := blank(c, n)
 	h.eq["weapon"] = plain("weapon", D.CLS[c].w[0], 1); put(h.bag, plain("weapon", D.CLS[c].w[1], 1)); h.eq["armor"] = plain("armor", "", 1); h.sp = 0
@@ -86,6 +89,7 @@ static func task_text(t: Array) -> String: # what to do, and nothing else
 	match t[0]:
 		"kill": return "Kill %d %s" % [n, D.MANY[int(t[1])]]
 		"elite": return "Kill %d champions" % n
+		"quick": return "Wipe out %d packs in 8 seconds each" % n
 		"item": return "Collect %d %s from %s" % [n, {2: "pelts", 5: "spools of silk", 4: "hearts"}.get(int(t[1]), "things"), D.MANY[int(t[1])]]
 		"chest": return "Open %d chests" % n
 		"shrine": return "Break %d standing stones" % n
@@ -126,7 +130,7 @@ static func roll(l: int, r: int, cls: String, k := "", w := "") -> Dictionary:
 		else:
 			var e = o[rng.randi() % o.size()]; var wp: bool = D.WPN.has(e[0]); var it := plain("weapon" if wp else e[0], e[0] if wp else "", l); it.r = 3; it.n = e[1]; it.b = snappedf(it.b * 1.25, 0.1)
 			for a in e[2]: it.a.append([a[0], affv(a[0], l, a[1] * rng.randf_range(0.85, 1.1))])
-			var ex := pick(it.k, it.a); if ex != "": it.a.append([ex, affv(ex, l, 1.2)])
+			var ex := pick(it.k, it.a, cls); if ex != "": it.a.append([ex, affv(ex, l, 1.2)])
 			if e[3] != "": it["g"] = e[3]
 			return it
 	if k == "": k = ["weapon", "weapon", "weapon", "helm", "armor", "gloves", "boots", "ring", "ring", "amulet"][rng.randi() % 10]
@@ -137,16 +141,23 @@ static func roll(l: int, r: int, cls: String, k := "", w := "") -> Dictionary:
 	it.r = r
 	var n: int = [0, rng.randi_range(1, 2), rng.randi_range(3, 5)][r]
 	for i in n:
-		var s := pick(k, it.a)
+		var s := pick(k, it.a, cls)
 		if s != "": it.a.append([s, affv(s, l, rng.randf_range(0.7, 1.15) * (1.0 if r == 1 else 1.18))])
 	if r == 2: it.n = D.PRE[rng.randi() % D.PRE.size()] + D.SUF[rng.randi() % D.SUF.size()] if rng.randf() < 0.6 else D.PRE[rng.randi() % D.PRE.size()] + " " + (D.SUF[rng.randi() % D.SUF.size()] as String).capitalize()
 	elif r == 1: it.n = ["Fine ", "Sturdy ", "Blessed ", "Cruel ", "Seasoned "][rng.randi() % 5] + it.n
 	return it
-static func pick(k: String, has: Array) -> String:
-	var o := []
+static func els(cls: String) -> Dictionary: # the elements this class can really use
+	var o := {}
+	if not D.CLS.has(cls): return o
+	for b in D.TREE[cls]: for x in b.x: if x[0] == "s": o["e%d" % int(D.SK[x[1]].el)] = 1
+	for w in D.CLS[cls].w: o["e%d" % int(D.WPN[w].el)] = 1
+	return o
+static func pick(k: String, has: Array, cls := "") -> String:
+	var o := []; var mine := els(cls)
 	for s in D.POOL.get(k, []):
 		var u := false
 		for a in has: if a[0] == s: u = true
+		if mine.size() and (s as String).length() == 2 and (s as String)[0] == "e" and not mine.has(s): continue # no ice on the axe of a man who has never been cold
 		if not u and not (s == "sk" and rng.randf() < 0.75) and not (s in ["b0", "b1", "b2"] and rng.randf() < 0.5): o.append(s)
 	return o[rng.randi() % o.size()] if o.size() else ""
 static func relic(l: int) -> Dictionary:
@@ -227,7 +238,7 @@ static func compare(h: Dictionary, it: Dictionary) -> Dictionary:
 	var cur: Dictionary = h.eq.get(it.k, {}); var h2: Dictionary = h.duplicate(false); h2.eq = (h.eq as Dictionary).duplicate(false); h2.eq[it.k] = it
 	var a := stats(h); var b := stats(h2); var rows: Array = []; var l := int(h.l)
 	var fa := 0.0; var fb := 0.0
-	for s in h.bar: var br := skill_branch(h, s); fa += 1.0 if br.is_empty() or (br.w as String).contains(a.w) else 0.68; fb += 1.0 if br.is_empty() or (br.w as String).contains(b.w) else 0.68
+	for s in h.bar: var br := skill_branch(h, s); fa += D.GRIP if br.is_empty() or (br.w as String).contains(a.w) else 1.0; fb += D.GRIP if br.is_empty() or (br.w as String).contains(b.w) else 1.0
 	var da: float = a.wd * D.WPN[a.w].m * a.rate * (1.0 + a.critc * (a.critm - 1.0)); var db: float = b.wd * D.WPN[b.w].m * b.rate * (1.0 + b.critc * (b.critm - 1.0))
 	for e in [["Damage", da, db], ["Life", a.maxhp, b.maxhp], ["Armor", a.armor, b.armor]]: var d: float = (e[2] / maxf(e[1], 0.1) - 1.0) * 100.0; if absf(d) >= 0.5: rows.append([e[0], D.num(e[1]), D.num(e[2]), d, absf(d) + 200.0, roundf(e[2]) - roundf(e[1]) if absf(e[2] - e[1]) >= 1.0 and e[1] > 9.0 else e[2] - e[1], ""])
 	var util := 0.0
@@ -279,7 +290,7 @@ static func work(it: Dictionary, op: int, i: int) -> bool:
 			var lk := locks(it); var n: int = it.a.size() + (1 if op == 0 else 0); if op == 1: it.a = it.a.filter(func(a): return a[0] in lk)
 			for tr in 40:
 				if it.a.size() >= n: break
-				var s := pick(it.k, it.a)
+				var s := pick(it.k, it.a, str(D.WPN[it.w].c) if it.k == "weapon" else str(cur().get("cls", "")) if d.heroes.size() else "")
 				if s != "": it.a.append([s, affv(s, int(it.l), rng.randf_range(0.75, 1.3))])
 		2:
 			var a: Array = it.a[i]; var hi := top(it, a[0]); var v0: float = a[1]; var v1: float = minf(hi, v0 + (hi - v0) * rng.randf_range(0.35, 0.75))
@@ -359,7 +370,7 @@ static func need_of(h: Dictionary) -> int: return D.need(int(h.l)) if int(h.l) <
 static func gain_xp(h: Dictionary, v: float) -> int:
 	h.xp += v; var up := 0
 	while h.xp >= D.need(int(h.l)) and h.l < 60: h.xp -= D.need(int(h.l)); h.l += 1; h.sp += 1; up += 1
-	while h.l >= 60 and h.xp >= need_of(h): h.xp -= need_of(h); h["par"] = int(h.get("par", 0)) + 1; up += 1 # past sixty there is no more to learn, only to become
+	while h.l >= 60 and h.xp >= need_of(h): h.xp -= need_of(h); h["par"] = int(h.get("par", 0)) + 1; h.sp += 1; up += 1 # and past sixty the ash goes on growing
 	return up
 static func gain_w(h: Dictionary, w: String, v: float) -> int:
 	if not h.wl.has(w): h.wl[w] = [1, 0.0]
@@ -367,40 +378,120 @@ static func gain_w(h: Dictionary, w: String, v: float) -> int:
 	while e[1] >= D.wneed(int(e[0])) and e[0] < 60: e[1] -= D.wneed(int(e[0])); e[0] += 1; up += 1
 	return up
 static func wl(h: Dictionary, w: String) -> int: return int(h.wl[w][0]) if h.wl.has(w) else 1
+## the ash. inside one tree: b 0 to 2 the limbs, 3 where they touch, 4 to 21 the wheels, 22 the bargains, 23 the heartwood.
+## i 0 to 9 along a limb, 10 to 15 the six ways its abilities split. 24 more to b is the next hero's tree along the ring, and so on round
+static func bough(b: int) -> int: b %= 24; return 16 if b < 3 else 2 if b == 3 else 4 if b < 22 else 6 if b == 22 else 1
+static func cls_at(h: Dictionary, b: int) -> String: return D.RING[(D.RING.find(h.cls) + b / 24) % 4]
+static func leaf(h: Dictionary, b: int, i: int) -> Array: # what grows there
+	var c := cls_at(h, b); b %= 24
+	if b == 3: return ["k", D.MEET[c][i]]
+	if b == 23: return ["h", "heart"]
+	if b == 22: return ["o", D.PACTS[i]]
+	if b > 3: var w8: String = D.WHEELS[c][b - 4]; var wl8: Array = D.WHEEL[w8]; return ["n", w8] if i == 3 else ["c", wl8[0], wl8[1][i][0], wl8[1][i][1]]
+	if i < 10: return D.TREE[c][b].x[i]
+	return ["t", D.TREE[c][b].x[D.PAR[i]][1], i % 2]
+static func leaf_n(e: Array) -> String: return e[1] if e[0] == "c" else D.WHEEL[e[1]][2] if e[0] == "n" else D.PACT[e[1]][0] if e[0] == "o" else D.HEART[0] if e[0] == "h" else D.SK[e[1]].n if e[0] == "s" else e[1] if e[0] == "p" else D.TW[e[1]][e[2]][0] if e[0] == "t" else D.KEY[e[1]][0]
+static func roots(b: int, i: int) -> Array: # what it hangs from, inside its own tree
+	if b == 3: return [[i, 8], [i + 1, 4]]
+	if b == 23: return []
+	if b == 22: return [D.OAT[i]]
+	if b > 3: return [D.WAT[b - 4]] if i == 0 else [[b, 0]] if i < 3 else [[b, 1], [b, 2]]
+	return [] if i == 0 else [[b, D.PAR[i]]]
+static var adj := {}
+static func beside(b: int, i: int) -> Array: # everything it touches. wood carries both ways
+	if adj.is_empty():
+		for b2 in 24: for i2 in bough(b2): adj[b2 * 100 + i2] = []
+		for b2 in 24:
+			if b2 == 3: continue
+			for i2 in bough(b2): if b2 > 2 or i2 < 10: for r in roots(b2, i2): adj[b2 * 100 + i2].append([int(r[0]), int(r[1])]); adj[int(r[0]) * 100 + int(r[1])].append([b2, i2])
+	var k := b / 24 * 24; var o: Array = []
+	for r in adj[(b % 24) * 100 + i]: o.append([k + r[0], r[1]])
+	if [b % 24, i] == D.CROSS[0]: o.append([(k + 72) % 96 + D.CROSS[1][0], D.CROSS[1][1]])
+	if [b % 24, i] == D.CROSS[1]: o.append([(k + 24) % 96 + D.CROSS[0][0], D.CROSS[0][1]])
+	return o
+static func seed_at(b: int, i: int) -> bool: return b == 23 or b < 3 and i == 0 # where your own begins
+static func fed(h: Dictionary) -> int: # every point in the whole tree
+	var n := 0
+	for k in h.tree: n += int(h.tree[k])
+	return n
 static func spent(h: Dictionary, b: int) -> int:
 	var n := 0
-	for i in 9: n += int(h.tree.get("%d_%d" % [b, i], 0))
+	for i in 16: n += int(h.tree.get("%d_%d" % [b, i], 0))
 	return n
 static func rank(h: Dictionary, b: int, i: int) -> int: return int(h.tree.get("%d_%d" % [b, i], 0))
 static func why_not(h: Dictionary, b: int, i: int) -> String:
-	var x: Array = D.TREE[h.cls][b].x[i]
+	var x := leaf(h, b, i); var k := b / 24 * 24; var lb := b % 24
 	if rank(h, b, i) >= D.RMAX[x[0]]: return "Mastered"
-	if spent(h, b) < D.NEED[i]: return "Needs %d points in this branch" % D.NEED[i]
+	if x[0] == "h" and b != 23: return "The %s's own" % D.CLS[cls_at(h, b)].n
+	if x[0] == "t":
+		if rank(h, b, i ^ 1) > 0: return "You took the other road"
+		if rank(h, b, D.PAR[i]) < 3: return "Needs %s at rank 3" % D.SK[x[1]].n
+	elif lb == 3:
+		for r in roots(3, i): if rank(h, k + r[0], r[1]) < 1: return "Grows from %s" % leaf_n(leaf(h, k + r[0], r[1]))
+	elif rank(h, b, i) == 0 and not seed_at(b, i) and not beside(b, i).any(func(r): return rank(h, r[0], r[1]) > 0):
+		return "Grow this far first" if b > 23 else "Grows from the ring below it" if x[0] == "n" else "Grows from %s" % leaf_n(leaf(h, int(roots(b, i)[0][0]), int(roots(b, i)[0][1])))
+	var need: int = D.NMEET if lb == 3 else D.NPACT if lb == 22 else D.NEED[i] if b < 3 else 0
+	if fed(h) < need: return "Grows after %d points" % need
 	if int(h.sp) <= 0: return "No points to spend"
 	return ""
 static func learn(h: Dictionary, b: int, i: int) -> bool:
 	if why_not(h, b, i) != "": return false
 	var k := "%d_%d" % [b, i]; h.tree[k] = int(h.tree.get(k, 0)) + 1; h.sp -= 1
-	var x: Array = D.TREE[h.cls][b].x[i]
+	var x := leaf(h, b, i)
 	if x[0] == "s" and not h.bar.has(x[1]) and h.bar.size() < 5: h.bar.append(x[1])
 	return true
+static func at_key(k: String) -> Array: return [int(k.get_slice("_", 0)), int(k.get_slice("_", 1))]
+static func stuck(h: Dictionary, b: int, i: int) -> String: # what would fall if you took this away
+	var r := rank(h, b, i); var x := leaf(h, b, i); var k := b / 24 * 24
+	if x[0] == "s" and r <= 3: for q in [10, 11, 12, 13, 14, 15]: if D.PAR[q] == i and rank(h, b, q) > 0: return leaf_n(leaf(h, b, q))
+	if r > 1 or x[0] in ["t", "h", "o"] or b % 24 == 3: return ""
+	for q in 2: if roots(3, q).has([b % 24, i]) and rank(h, k + 3, q) > 0: return leaf_n(leaf(h, k + 3, q))
+	var seen := {}; var todo: Array = [] # walk the living wood from the trunk, and see what the walk no longer finds
+	for q in 3: if rank(h, q, 0) > 0 and not (q == b and i == 0): todo.append([q, 0]); seen["%d_0" % q] = 1
+	while todo.size():
+		var n: Array = todo.pop_back()
+		for e in beside(n[0], n[1]): var ek := "%d_%d" % e; if not seen.has(ek) and rank(h, e[0], e[1]) > 0 and not (e[0] == b and e[1] == i): seen[ek] = 1; todo.append(e)
+	for ek in h.tree:
+		var e := at_key(ek); if int(h.tree[ek]) < 1 or seen.has(ek) or e[0] == b and e[1] == i or e[0] == 23 or e[0] % 24 == 3 or e[0] % 24 < 3 and e[1] > 9: continue
+		return leaf_n(leaf(h, e[0], e[1]))
+	return ""
+static func back_cost(h: Dictionary) -> int: return 15 * int(h.l)
+static func unlearn(h: Dictionary, b: int, i: int) -> bool: # one point back in your hand
+	var k := "%d_%d" % [b, i]; if rank(h, b, i) < 1 or stuck(h, b, i) != "": return false
+	var x := leaf(h, b, i); h.tree[k] = int(h.tree[k]) - 1; h.sp += 1
+	if int(h.tree[k]) <= 0: h.tree.erase(k); if x[0] == "s": h.bar.erase(x[1])
+	return true
+static var twc := {}
+static func skt(s: String, tw: int) -> Dictionary: # an ability, the way you have grown it
+	if tw <= 0 or not D.TW.has(s): return D.SK[s]
+	var c := s + str(tw); if twc.has(c): return twc[c]
+	var k: Dictionary = (D.SK[s] as Dictionary).duplicate(); var m: Dictionary = D.TW[s][clampi(tw, 1, 2) - 1][3]
+	for q: String in m:
+		if q.begins_with("x_"): var t := q.substr(2); k[t] = k.get(t, 1.0) * m[q]
+		elif q.begins_with("a_"): var t := q.substr(2); k[t] = k.get(t, 0) + m[q]
+		else: k[q] = m[q]
+	twc[c] = k; return k
+static var skat := {}
+static func home_of(s: String) -> Array: # whose it is, and where it grows: [hero, limb, place]
+	if skat.is_empty(): for c in D.TREE: for b in 3: for i in 10: if D.TREE[c][b].x[i][0] == "s": skat[D.TREE[c][b].x[i][1]] = [c, b, i]
+	return skat.get(s, [])
+static func spot(h: Dictionary, s: String) -> Array: # the same, counted from your own trunk
+	var o := home_of(s); return [] if o.is_empty() or not D.RING.has(h.get("cls", "")) else [(D.RING.find(o[0]) - D.RING.find(h.cls) + 4) % 4 * 24 + int(o[1]), int(o[2])]
+static func twist(h: Dictionary, s: String) -> int: # 0 as it was, 1 or 2 for the road you took
+	var o := spot(h, s); if o.is_empty(): return 0
+	var q: int = {0: 10, 3: 12, 7: 14}[o[1]]; return 1 if rank(h, o[0], q) > 0 else 2 if rank(h, o[0], q + 1) > 0 else 0
+static func sk(h: Dictionary, s: String) -> Dictionary: return skt(s, twist(h, s))
+static func limb(h: Dictionary, s: String) -> int: var o := spot(h, s); return -1 if o.is_empty() else o[0]
+static func branch(h: Dictionary, b: int) -> Dictionary: return D.TREE[cls_at(h, b)][b % 24]
 static func rkm(r: int) -> float: return 0.58 + 0.23 * (r - 1) # a first rank is a promise, a fifth is a storm
 static func rkn(k: Dictionary, r: int) -> int: var n: int = k.get("n_", 1); return n if n < 3 or r >= 3 else maxi(2, ceili(n * (0.5 if r < 2 else 0.75)))
 static func aff_line(k: String, cls: String) -> String: # the words for a stat, with your own paths by name
 	return "+%s to " + str(D.TREE[cls][int(k[1])].n) + " abilities" if k in ["b0", "b1", "b2"] and D.TREE.has(cls) else D.AFF[k][0]
 static func path_bonus(h: Dictionary, s: Dictionary, sk: String) -> int: # gear that favours one path
-	for b in 3: for x in D.TREE[h.cls][b].x: if x[0] == "s" and x[1] == sk: return int(s["b%d" % b])
-	return 0
+	var b := limb(h, sk); return int(s["b%d" % b]) if b >= 0 and b < 3 else 0
 static func grant_wait(s: Dictionary, sk: String) -> float: return maxf(6.0, D.SK[sk].cd * 1.15) * s.cd
-static func skill_rank(h: Dictionary, s: String) -> int:
-	for b in 3:
-		for i in 9:
-			var x: Array = D.TREE[h.cls][b].x[i]
-			if x[0] == "s" and x[1] == s: return rank(h, b, i)
-	return 0
-static func skill_branch(h: Dictionary, s: String) -> Dictionary:
-	for b in 3: for x in D.TREE[h.cls][b].x: if x[0] == "s" and x[1] == s: return D.TREE[h.cls][b]
-	return {}
+static func skill_rank(h: Dictionary, s: String) -> int: var o := spot(h, s); return 0 if o.is_empty() else rank(h, o[0], o[1])
+static func skill_branch(h: Dictionary, s: String) -> Dictionary: var o := home_of(s); return {} if o.is_empty() else D.TREE[o[0]][o[1]]
 static func respec_cost(h: Dictionary) -> int: return 40 * int(h.l) * int(h.l)
 static func respec(h: Dictionary) -> void:
 	for k in h.tree: h.sp += int(h.tree[k])
@@ -417,13 +508,21 @@ static func stats(h: Dictionary) -> Dictionary:
 		if k != "weapon": arm += it.b
 		for a in it.a: s[a[0]] += a[1]
 		if it.has("g"): gr.append([it.g, 1 + int(it.l / 10.0), it.k])
-	s["keys"] = {}; blood(s, h); s.dmg += 2.0 * int(h.get("par", 0)); s.life += 1.0 * int(h.get("par", 0))
-	for b in 3:
-		for i in 9:
-			var r := rank(h, b, i); if r == 0: continue
-			var x: Array = D.TREE[h.cls][b].x[i]
-			if x[0] == "p": s[x[2]] += x[3] * r
-			elif x[0] == "k": s.keys[x[1]] = 1
+	s["keys"] = {}; blood(s, h)
+	for tk in h.tree:
+		var r: int = int(h.tree[tk]); if r < 1: continue
+		var at := at_key(tk); var x := leaf(h, at[0], at[1])
+		match x[0]:
+			"p": s[x[2]] += x[3] * r
+			"c": s[x[2]] += x[3]
+			"k": s.keys[x[1]] = 1
+			"o": s.keys["o_" + x[1]] = 1
+			"n":
+				if s.keys.has("n_" + x[1]): s.dmg += 8.0; s.life += 4.0 # two hearts of one kind
+				s.keys["n_" + x[1]] = 1
+			"h": s.dmg += 2.0 * r; s.life += 1.0 * r
+	if s.keys.has("o_hands"): s.atk += 80.0; s.abl -= 40.0
+	if s.keys.has("o_words"): s.atk -= 50.0; s.abl += 45.0
 	var w: String = h.eq.weapon.w if not (h.eq.get("weapon", {}) as Dictionary).is_empty() else c.w[0]; var ml := wl(h, w); var wb: float = h.eq.weapon.b if not (h.eq.get("weapon", {}) as Dictionary).is_empty() else 3.0
 	match w:
 		"s", "c", "b": s.as += 0.5 * (ml - 1)
@@ -435,7 +534,10 @@ static func stats(h: Dictionary) -> Dictionary:
 	s["wd"] = (wb + s.flat) * (1.0 + s.dmg / 100.0) * (1.0 + 0.03 * (ml - 1)) * (1.0 + 0.012 * (h.l - 1))
 	s["maxhp"] = (c.hp + c.hpl * (h.l - 1) * pow(1.045, h.l - 1) + s.hp) * (1.0 + s.life / 100.0)
 	s["armor"] = (s.arm + arm); s["mit"] = clampf(s.armor / (s.armor + 60.0 + 14.0 * h.l * pow(1.04, h.l)), 0.0, 0.75)
-	s["critc"] = clampf(0.05 + s.crit / 100.0, 0.0, 0.85); s["critm"] = 1.6 + s.critd / 100.0
-	s["rate"] = D.WPN[w].rate * (1.0 + s.as / 100.0); s["spd"] = c.spd * (1.0 + minf(s.ms, 60.0) / 100.0); s["cd"] = 1.0 / (1.0 + s.cdr / 100.0); s["ar"] = sqrt(1.0 + s.area / 100.0)
+	if s.keys.has("o_glass"): s.maxhp *= 0.5; s.wd *= 1.5
+	if s.keys.has("o_dry"): s.reg += 0.03 * s.maxhp
+	if s.keys.has("o_blunt"): s.wd *= 1.35
+	s["critc"] = 0.0 if s.keys.has("o_blunt") else clampf(0.05 + s.crit / 100.0, 0.0, 0.85); s["critm"] = 1.6 + s.critd / 100.0
+	s["rate"] = D.WPN[w].rate * (1.0 + s.as / 100.0); s["spd"] = c.spd * (1.0 + minf(s.ms, 60.0) / 100.0); s["cd"] = (0.5 if s.keys.has("o_paid") else 1.0) / (1.0 + s.cdr / 100.0); s["ar"] = sqrt(1.0 + s.area / 100.0)
 	return s
 static func dps(h: Dictionary) -> float: var s := stats(h); return s.wd * D.WPN[s.w].m * s.rate * (1.0 + s.critc * (s.critm - 1.0))

@@ -11,10 +11,109 @@ func _ready() -> void:
 func shot(n: String) -> void:
 	if DisplayServer.get_name() == "headless": return
 	await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png(out + n + ".png"); print("shot ", n)
+func grow(h: Dictionary) -> void: # spend every point the way a person with a plan would: one limb, two, or all three
+	var mode8: String = m.arg.get("build", "two"); var b0 := int(m.arg.get("br", "0")); var tw := int(m.arg.get("tw", "0")); var l: Array = []; var o: Array = {"pure": [b0], "far": [b0], "two": [b0, (b0 + 1) % 3 if b0 != 1 else 2], "wide": [b0, (b0 + 1) % 3, (b0 + 2) % 3]}[mode8]
+	if mode8 == "far": # out along the right arm and into the next hero's side
+		for e in [[2, 0, 3], [2, 1, 1], [2, 6, 1], [2, 7, 3], [2, 8, 1], [2, 14, 1], [18, 0, 1], [18, 1, 1], [18, 3, 1], [30, 3, 1], [30, 1, 1], [30, 0, 1], [24, 4, 1], [24, 3, 3], [24, 12, 1], [24, 5, 1], [24, 2, 1], [24, 1, 1], [24, 0, 3], [24, 10, 1]]: l.append(e)
+		o = [b0]; mode8 = "pure"
+	var steps := [[0, 3], [10 + tw, 1], [1, 2], [2, 1], [3, 3], [12 + tw, 1], [4, 1], [5, 1], [6, 1], [7, 3], [14 + tw, 1], [8, 1], [9, 1], [1, 3], [2, 3], [0, 5], [3, 5], [4, 3], [6, 3], [7, 5], [8, 3]]
+	if mode8 == "pure": for e in steps: l.append([b0, e[0], e[1]])
+	else: for e in steps: for b in o: l.append([b, e[0], e[1]])
+	var ws: Array = []; for q in 18: if int(D.WAT[q][0]) in o: ws.append(q)
+	for e in l.duplicate(): # a wheel now and then, whichever is in reach
+		if l.find(e) % 3 == 2 and ws.size(): var q: int = ws.pop_front(); var k := l.find(e); for z in [3, 1, 0]: l.insert(k + 1, [4 + q, z, 1])
+	for q in 6: if m.arg.get("pact", "") == D.PACTS[q]: l.push_front([22, q, 1])
+	l.append([3, 0, 1]); l.append([3, 1, 1]); for b in 3: for e in steps: l.append([(b0 + b) % 3, e[0], e[1]])
+	while h.sp > 0:
+		var ok := false; for e in l: if P.rank(h, e[0], e[1]) < e[2] and P.learn(h, e[0], e[1]): ok = true; break
+		if not ok: for q in 18: for z in [0, 1, 3, 2]: if not ok and P.rank(h, 4 + q, z) < 1 and P.learn(h, 4 + q, z): ok = true
+		if not ok: ok = P.learn(h, 23, 0)
+		if not ok: break
+func tips_test() -> void: # every power at the tips: alone against the same crowd, then all at once
+	set_process(false); await get_tree().create_timer(0.3).timeout; var bad := 0
+	for cls in D.CLS:
+		P.d.heroes.clear(); P.create(cls, "Tip"); m.start_game(); m.arg["br"] = "0"; w.set_process(false); gear(30); w.H.l = 30; w.robot = true; w.auto_on = true; w.H.open = 4; var ks: Array = [""]
+		for b in 3: ks.append(D.TREE[cls][b].x[5][1]); ks.append(D.TREE[cls][b].x[9][1])
+		ks.append_array(D.MEET[cls]); ks.append("all"); if m.arg.has("wheels"): ks = [""]; for q in D.WHEELS[cls]: ks.append("n_" + q)
+		if m.arg.has("wheels"): for q in D.PACTS: ks.append("o_" + q)
+		if m.arg.has("only") and cls != m.arg.only: continue
+		var line := ""; var base := 0.0
+		for k in ks:
+			var tot := 0.0; var took := 0.0
+			for rep in 3:
+				w.R.seed = 77 + rep; w.H.area = 2; m.go_area(2); for q in 6: w.H.tree.erase("22_%d" % q)
+				if k.begins_with("o_"): w.H.tree["22_%d" % D.PACTS.find(k.substr(2))] = 1
+				w.refresh(); w.troph = 0; w.shl = 0.0; var at: Vector2 = w.L.hub; for tr in 400: at = Vector2(w.R.randf_range(20, 108), w.R.randf_range(20, 108)); if at.distance_to(w.L.hub) > 24 and w.L.clear(at, 2.0): break
+				w.mobs.clear(); w.pets.clear(); w.zones.clear(); w.orbit.clear(); for q in w.L.packs: q.t = 9999.0
+				w.me.p = at; w.me.hp = w.S.maxhp; for q in D.KEY: w.S.keys.erase(q)
+				for q in D.WHEEL: w.S.keys.erase("n_" + q)
+				if k == "all": for q in ks: if q != "" and q != "all": w.S.keys[q] = 1
+				elif k != "": w.S.keys[k] = 1
+				w.fury = 0.0
+				if w.S.keys.has("pack"): w.add_pet("wolf", 3, 1e9, 0.7, true)
+				var made := 0; var sum := 0.0; w.R.seed = 991 + rep
+				for f in 900:
+					if w.mobs.size() < 14 and made < 400: var mb: Object = w.spawn([0, 1, 2, 5][made % 4], at + Vector2.from_angle(made * 2.4) * 5.0, int(m.arg.get("ml", "52"))); if mb: mb.awake = true; mb.set_meta("h0", mb.mhp); made += 1; sum += mb.mhp
+					if f % 45 == 20: w.stick = Vector2.from_angle(f * 0.4) * float(f % 90 < 45); if f % 90 == 20: w.roll()
+					var h0: float = w.me.hp; if w.fury >= 1.0: w.unleash()
+					w.sim(1.0 / 30.0); w.T += 1.0 / 30.0; if f % 6 == 0: w.effects(0.2)
+					took += maxf(0.0, h0 - w.me.hp); w.me.hp = maxf(w.me.hp, w.S.maxhp * 0.7) if k != "phoenix" or f != 450 else 1.0
+				for q in w.mobs.values(): sum -= maxf(0.0, q.hp)
+				tot += sum
+			if k == "": base = tot
+			line += " %s %d%%%s" % [k if k != "" else "bare", int(100.0 * tot / maxf(base, 1.0)), "/%d" % int(took / w.S.maxhp * 100.0) if k in ["", "holdfast", "rot"] else ""]
+		print("TIPS ", cls, line); await get_tree().process_frame
+	print("TIPS OK" if bad == 0 else "TIPS BAD"); get_tree().quit()
+func climb_test() -> void: # the tree, worked by fingers alone
+	set_process(false); await get_tree().create_timer(0.4).timeout; P.create("sorcerer", "Climber"); m.start_game(); w.H.l = 12; w.H.sp = 8; P.d.gold = 9000; w.packs_off = true; await get_tree().create_timer(0.5).timeout; var bad := 0
+	var poke := func(p: Vector2) -> void: touch(1, p, true); await get_tree().create_timer(0.06).timeout; touch(1, p, false); await get_tree().create_timer(0.9).timeout
+	var say8 := func(n: String, ok: bool) -> void: print("CLIMB ", n, " ", "ok" if ok else "BAD"); set_meta("bad8", int(get_meta("bad8", 0)) + int(not ok))
+	ui.open("tree"); await get_tree().create_timer(1.0).timeout; var z0: float = ui.tz
+	await poke.call(ui.ts(ui.ta(0, 0))); say8.call("the first tap comes closer", ui.node[0] < 0 and ui.tz > z0 * 1.5)
+	await poke.call(ui.ts(ui.ta(0, 0))); say8.call("the next one picks it", ui.node == [0, 0])
+	var cr := Rect2(ui.V.x - 250 - maxf(8.0, ui.safe), 52, 250, ui.V.y - 60); var learn := Vector2(cr.get_center().x, cr.end.y - 38)
+	for k in 3: await poke.call(learn)
+	say8.call("learn three ranks", P.rank(w.H, 0, 0) == 3 and w.H.bar.has("lances"))
+	await poke.call(ui.ts(ui.ta(0, 10))); await poke.call(learn); say8.call("take a road", P.twist(w.H, "lances") == 1)
+	await poke.call(ui.ts(ui.ta(0, 11))); await poke.call(learn); say8.call("the other road is shut", P.rank(w.H, 0, 11) == 0 and P.twist(w.H, "lances") == 1)
+	await poke.call(ui.ts(ui.ta(0, 0))); await poke.call(learn - Vector2(0, 45)); say8.call("cannot pull out what holds a road up", P.rank(w.H, 0, 0) == 3)
+	await poke.call(ui.ts(ui.ta(0, 10))); var g0: int = P.d.gold; await poke.call(learn - Vector2(0, 45)); say8.call("take a point back", P.rank(w.H, 0, 10) == 0 and P.d.gold < g0)
+	var c0: Vector2 = ui.tc; touch(2, Vector2(200, 300), true); await get_tree().process_frame; await get_tree().process_frame
+	for i in 12: var e := InputEventScreenDrag.new(); e.index = 2; e.position = Vector2(200 + i * 14, 300 - i * 6) * ui.u; e.relative = Vector2(14, -6) * ui.u; Input.parse_input_event(e); await get_tree().process_frame; await get_tree().process_frame
+	touch(2, Vector2(354, 234), false); await get_tree().create_timer(0.5).timeout; say8.call("drag moves the tree", ui.tc.distance_to(c0) > 60.0)
+	var zz: float = ui.gz; touch(3, Vector2(200, 200), true); touch(4, Vector2(500, 200), true); await get_tree().process_frame; await get_tree().process_frame
+	for i in 12:
+		for q in 2: var e := InputEventScreenDrag.new(); e.index = 3 + q; e.position = Vector2(200 + i * 9 if q == 0 else 500 - i * 9, 200) * ui.u; Input.parse_input_event(e)
+		await get_tree().process_frame; await get_tree().process_frame
+	touch(3, Vector2(299, 200), false); touch(4, Vector2(401, 200), false); await get_tree().create_timer(0.4).timeout; say8.call("two fingers squeeze it smaller", ui.gz < zz * 0.8)
+	ui.node = [1, 0]; ui.gz = 1.0; await get_tree().create_timer(0.6).timeout; await poke.call(Vector2(maxf(14.0, ui.safe) + 58, ui.V.y - 28)); say8.call("whole tree", ui.gz < 0.7 and ui.node[0] < 0)
+	await poke.call(Vector2(ui.V.x - 28 - maxf(0.0, ui.safe - 6.0), 27)); say8.call("close", ui.scr == "")
+	w.H.tv = 2; w.H.sp = 0; w.H.tree = {"0_0": 5, "1_3": 2}; w.H.bar = ["lances", "nova"]; P.fix(w.H); say8.call("an old hero gets every point back", int(w.H.sp) == 7 and w.H.tree.is_empty() and w.H.bar.is_empty() and w.H.has("ash"))
+	w.H.sp = 40; w.H.tree = {}; w.H.bar = []; for q in [[0, 0], [0, 1], [4, 0], [4, 1], [4, 3]]: P.learn(w.H, q[0], q[1])
+	w.refresh(); say8.call("a wheel grows and its heart works", w.S.keys.has("n_" + D.WHEELS.sorcerer[0]) and P.stuck(w.H, 4, 1) != "" and P.stuck(w.H, 0, 1) != "" and P.stuck(w.H, 4, 3) == "")
+	var d0: float = w.S.wd; for q in 5: P.learn(w.H, 23, 0)
+	w.refresh(); say8.call("the heartwood has no end", P.rank(w.H, 23, 0) == 5 and w.S.wd > d0 and P.why_not(w.H, 23, 0) == "")
+	w.H.l = 60; w.H.sp = 0; P.gain_xp(w.H, P.need_of(w.H) + 1.0); say8.call("past sixty every level is a point", int(w.H.sp) == 1 and int(w.H.par) == 1)
+	w.H.par = 0; w.H.l = 12; w.H.tree = {}; w.H.bar = []; w.H.sp = 60; m.arg["build"] = "far"; grow(w.H); w.refresh(); var nb: String = P.cls_at(w.H, 24)
+	say8.call("grows across into the %s and learns there" % nb, P.rank(w.H, 24, 3) == 3 and P.skill_rank(w.H, D.TREE[nb][0].x[3][1]) == 3 and P.twist(w.H, D.TREE[nb][0].x[3][1]) == 1)
+	say8.call("the bridge holds up what is beyond it", P.stuck(w.H, 18, 3) != "" and P.stuck(w.H, 24, 5) == "")
+	w.packs_off = false; w.H.bar = [D.TREE[nb][0].x[3][1]]; w.me.cds.clear(); w.paused = false; for q in 6: w.spawn(0, w.me.p + Vector2(2, 0.2 * q), 12)
+	w.cast(w.H.bar[0]); say8.call("and uses it", w.me.cds.has(w.H.bar[0]))
+	print("CLIMB ", "OK" if int(get_meta("bad8", 0)) == 0 else "FAILED"); get_tree().quit()
+func ash_test() -> void: # the tree: empty, half grown, whole, and up close
+	set_process(false); var c: String = m.arg.get("cls", "sorcerer"); P.create(c, "Brand"); m.start_game(); w.H.found = 9; w.H.cast = 9; w.packs_off = true; gear(int(m.arg.get("lv", "26"))); await get_tree().create_timer(0.6).timeout
+	var look := func(n: String, nd: Array, z: float, s: float) -> void: ui.node = nd; if nd[0] >= 0: ui.gz = z; ui.gc_ = ui.ta(nd[0], nd[1]) + Vector2(0, 8)
+	var h: Dictionary = w.H; var keep: Dictionary = h.tree.duplicate(); h.tree = {}; h.sp = 1; h.bar = []; ui.open("tree"); await get_tree().create_timer(1.2).timeout; await shot("ash_0")
+	h.tree = keep; h.sp = 3; for s in ["harvest"]: pass
+	await get_tree().create_timer(0.6).timeout; await shot("ash_1")
+	for q in [[[0, 0], "s"], [[0, 12], "t"], [[1, 3], "s2"], [[0, 5], "k"], [[3, 0], "m"], [[4, 3], "n"], [[4, 1], "c"], [[22, 0], "o"], [[23, 0], "h"]]: look.call(q[1], q[0], 1.0, 0.8); await get_tree().create_timer(1.1).timeout; await shot("ash_" + q[1])
+	h.sp = 60; h.l = 60; m.arg["build"] = "two"; h.tree = {}; h.bar = []; grow(h); w.refresh(); ui.node = [-1, -1]; ui.gz = 0.0; ui.tz = 0.0; await get_tree().create_timer(1.2).timeout; await shot("ash_2")
+	h.tree = {}; h.bar = []; h.sp = 70; m.arg["build"] = "far"; grow(h); w.refresh(); ui.node = [-1, -1]; ui.gz = 0.21; ui.gc_ = Vector2(ui.FOOT.x + 1150, ui.gc_.y); await get_tree().create_timer(1.4).timeout; await shot("ash_far")
+	ui.gz = 0.62; ui.gc_ = Vector2(ui.FOOT.x + 1150, 700); await get_tree().create_timer(1.4).timeout; await shot("ash_cross"); print("ASH END"); get_tree().quit()
 func gear(l: int) -> void:
 	var h := P.cur(); h.l = l; h.sp = l + 1; h.xp = D.need(l) * 0.6
 	for k in D.SLOTS: h.eq[k] = P.relic(l) if k == "relic" else P.roll(l, 2 if k != "weapon" else 3, h.cls, k, D.CLS[h.cls].w[int(m.arg.get("wi", "0"))] if k == "weapon" else "")
-	for b in [int(m.arg.get("br", "0")), 1, 2]: for r in 5: for i in 9: P.learn(h, b, i)
+	grow(h)
 	for i in 14: h.bag.append(P.roll(l, [0, 1, 1, 2, 3, 4][i % 6], h.cls if i % 5 else ""))
 	P.d.gold = 48210; h.wl = {D.CLS[h.cls].w[0]: [7, 40.0], D.CLS[h.cls].w[1]: [3, 12.0]}; w.refresh(); w.me.hp = w.S.maxhp
 func _process(dt: float) -> void:
@@ -51,6 +150,9 @@ func _process(dt: float) -> void:
 		"war": war()
 		"reset": reset_test()
 		"pages": pages()
+		"ash": ash_test()
+		"tips": tips_test()
+		"climb": climb_test()
 		"deep": deep()
 		"reach": reach_()
 		"duns": duns()
@@ -159,7 +261,7 @@ func ci() -> void: # every class, every screen, every ability, a dungeon and its
 		w.H.tasks["0"] = {"0": 9999, "1": 9999, "2": 9999, "3": 9999, "4": 9999}; m.go_dungeon(1); await get_tree().create_timer(0.2).timeout; w.me.p = w.L.boss_at + Vector2(-2, 2)
 		for br in 3:
 			for x in D.TREE[cls][br].x:
-				if x[0] == "s": w.me.hp = w.S.maxhp; w.cast_at(x[1], 5, w.me.p, w.me.p + Vector2(1.5, -1), 0.4); n += 1; await get_tree().create_timer(0.12).timeout
+				if x[0] == "s": for tw in 3: w.me.hp = w.S.maxhp; w.cast_at(x[1], [5, 3, 5][tw], w.me.p, w.me.p + Vector2(1.5, -1), 0.4, -1, true, tw); n += 1; await get_tree().create_timer(0.10).timeout
 		w.fury = 1.0; w.unleash()
 		for k in 90:
 			w.me.hp = w.S.maxhp; w.sim(1.0 / 30.0); w.effects(1.0 / 30.0)
@@ -191,14 +293,14 @@ func moves() -> void: # film every blow: --only=harvest,skull  or all
 		await get_tree().create_timer(0.1).timeout; w.me.hp = w.S.maxhp * 5; w.me.inv = 99.0; var tg: Vector2 = at + Vector2(far * 0.62, -far * 0.30); var tw := Time.get_ticks_msec(); w.me.cd = 99.0
 		if q[1].begins_with("w_"): w.swing(tg, 0.4); w.later.append([0.17, func(): var t2 = w.target(9.0); w.basic(t2)])
 		elif q[1].begins_with("ult_"): w.fury = 1.0; w.unleash()
-		else: w.swing(tg, 0.34); w.cast_at(q[1], 3, w.me.p, tg, 1.0)
+		else: w.swing(tg, 0.34); w.cast_at(q[1], 3, w.me.p, tg, 1.0, -1, true, int(m.arg.get("tw", "0")))
 		var im: Array = []; var n := 8 if not q[1].begins_with("ult_") else 10; var step_: float = {"w": 0.06, "z": 0.3}.get("w" if q[1].begins_with("w_") else "z" if D.SK.has(q[1]) and D.SK[q[1]].a in ["zone", "whirl", "orbit", "summon"] else "", 0.11 if n == 8 else 0.24)
 		for i in n:
 			var goal_t: float = (i + 1) * step_; var acc := 0.0
 			while acc < step_: await get_tree().process_frame; acc += minf(get_process_delta_time(), 0.05)
 			await RenderingServer.frame_post_draw; var g := get_viewport().get_texture().get_image(); var c := Vector2i(g.get_width() / 2, g.get_height() / 2); im.append(g.get_region(Rect2i(c.x - 340, c.y - 330, 900, 580)))
 		var o := Image.create(900 * (n / 2), 1160, false, im[0].get_format()); for i in n: o.blit_rect(im[i], Rect2i(0, 0, 900, 580), Vector2i((i % (n / 2)) * 900, (i / (n / 2)) * 580))
-		o.save_png(out + "mv_" + q[1] + ".png"); print("MOVE ", q[1], " left ", w.mobs.size(), " kills ", w.kills)
+		o.save_png(out + "mv_" + q[1] + ("_" + m.arg.tw if m.arg.has("tw") else "") + ".png"); print("MOVE ", q[1], " left ", w.mobs.size(), " kills ", w.kills)
 	get_tree().quit()
 func perf(dt: float) -> void:
 	if step == 0: step = 1; P.create(m.arg.get("cls", "sorcerer"), "Bot"); m.start_game(); gear(20); w.H.eq.weapon.l = 20; t = 0.0
@@ -226,10 +328,7 @@ func stall() -> void:
 func fin(s: String) -> void: print("HUGS ", hugs); print("END %s at %.0f min, level %d, area %d, kills %d, deaths %d, gold %d" % [s, sim / 60.0, w.H.l, w.H.area, w.H.kills, deaths, P.d.gold]); step = 9; get_tree().quit()
 func brain() -> void:
 	var H: Dictionary = w.H; var a := int(H.area)
-	while H.sp > 0:
-		var ok := false; var o := [int(m.arg.get("br", "0")), 1, 2]
-		for b in o: for i in 9: if not ok and P.learn(H, b, i): ok = true
-		if not ok: break
+	grow(H)
 	if sim - dressed > 25.0:
 		dressed = sim; if fmod(sim, 180.0) < 25.0: # a person with gold in his pocket visits the old woman
 			for t_ in 6:
@@ -612,6 +711,8 @@ func clip() -> void: # a real minute of play, at real speed, for the eye and the
 	P.create(c, "Torvald"); m.start_game(); w.H.open = 4; w.H.area = a; gear(lv); m.go_area(a)
 	if dn: w.H["q"] = 0; for st in D.QUEST[a].size(): if D.QUEST[a][st][0] == "boss": w.H["q"] = st
 	if dn: w.H.tasks[str(a)] = {"0": 9999, "1": 9999, "2": 9999, "3": 9999, "4": 9999}; m.go_dungeon(1)
+	if m.arg.has("nobar"): w.H.bar = []
+	if m.arg.has("wi"): var wk: String = D.CLS[c].w[int(m.arg.wi)]; w.H.eq["weapon"] = P.roll(lv, 2, c, "weapon", wk); w.refresh()
 	if m.arg.has("deep"): # the endgame: an old hand, fed on godblood, a long way down
 		var dp_ := int(m.arg.deep); w.H.wl = {D.CLS[c].w[int(m.arg.get("wi", "0"))]: [int(m.arg.get("ml", "20")), 0.0]}; w.H.ab = dp_ - 1; w.H.q = 9; var gi := 0
 		for k in ["weapon", "helm", "armor"]: w.H.eq[k]["gb"] = {"g": [4, 7, 5][gi], "v": 8, "p": 0}; gi += 1
@@ -843,10 +944,10 @@ func lord_test() -> void: # every lord is made to run into his own furniture, ta
 
 func pages() -> void: # a few screens, still
 	set_process(false); P.create("warrior", "Brand"); m.start_game(); w.H.found = 9; w.H.cast = 9; gear(24); w.packs_off = true; w.H.area = 2; m.go_area(2); await get_tree().create_timer(1.0).timeout
-	for q in ["party", "filter", "bag", "tasks"]:
+	for q in ["party", "filter", "bag", "tasks", "tree"]:
 		ui.open(q); P.d.opt["fi"] = 1 if q == "filter" else 0
 		ui.queue_redraw(); await get_tree().create_timer(0.5).timeout; await shot("page_" + q)
-	ui.open(""); w.streak = 120; w.streak_t = 3.2; w.streaked.emit("Widowmaker"); await get_tree().create_timer(0.3).timeout; await shot("page_streak")
+	ui.open(""); w.fury = 1.0; w.me.hp = w.S.maxhp * 0.55; w.streak = 120; w.streak_t = 3.2; w.streaked.emit("Widowmaker"); await get_tree().create_timer(0.3).timeout; await shot("page_streak")
 	P.d.heroes = []; P.d.cur = -1; P.d["again"] = 1; m.to_title(); await get_tree().create_timer(1.0).timeout; await shot("page_title"); print("PAGES END"); get_tree().quit()
 func reset_test() -> void: # everyone starts again, once, and nothing is thrown away
 	set_process(false); P.persist = true; for q in ["grimholt.json", "grimholt.json.bak", "grimholt_before_%d.json" % P.GEN]: DirAccess.open("user://").remove(q)

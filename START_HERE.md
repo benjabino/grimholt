@@ -34,7 +34,7 @@ What is holding the score down, and what was already tried, is in `WHY_NOT_99.md
 | Command | Takes | Tells you |
 | --- | --- | --- |
 | `bash tools/qa/parse.sh` | 10 to 60 s | Every script still reads. Run after every edit |
-| `bash tools/qa/run.sh --test=ci` | 1 to 2 min | All 36 abilities work |
+| `bash tools/qa/run.sh --test=ci` | 1 to 2 min | All 36 abilities and their 72 splits work |
 | `bash tools/qa/check.sh` | 8 to 15 min | Everything: abilities, buttons, portal, loot, reach, parties |
 | `bash tools/qa/run.sh --test=war --cls=warrior --d=1,10,20` | 2 min | Kills a minute, deaths and lost life in the endless dungeons |
 | `bash tools/qa/run.sh --test=reset` | 10 s | A new save generation wipes once and keeps a copy |
@@ -52,6 +52,30 @@ What is holding the score down, and what was already tried, is in `WHY_NOT_99.md
 | `tools/qa/critic_brief.txt` | | The exact brief the critic scores from |
 
 Scripts write to `/tmp/grimholt` unless `OUT` says otherwise (`export OUT=...`).
+
+## The ability tree (the ash)
+
+One tree for everybody: four trunks in a ring (warrior, rogue, archer, sorcerer), 129 places on each side. Every hero starts at their own trunk and can grow across into the next one. All of it is data:
+
+| What | Where |
+| --- | --- |
+| What sits on each limb | `TREE` in `data.gd`. Places 0 to 9: ability, 2 passives, ability, passive, keystone, then the second branch: passive, ability, passive, keystone |
+| How each ability splits | `TW` in `data.gd`. `x_` multiplies a number, `a_` adds to it, anything else replaces it |
+| Powers where two limbs touch | `MEET` in `data.gd` |
+| The rings: three small bonuses and a large one | `WHEEL` (what they are) and `WHEELS` (which ones each side has) in `data.gd` |
+| The bargains at the edges | `PACT` in `data.gd` |
+| The endless one in the trunk | `HEART` in `data.gd`, 2% damage and 1% life a rank in `stats` in `prog.gd` |
+| Where things sit and what grows from what | `ASH`, `PAR`, `WAT`, `OAT`, `CROSS`, `NEED` in `data.gd` |
+| The rules | `leaf`, `beside`, `why_not`, `learn`, `stuck`, `unlearn`, `skt` in `prog.gd`. In a node's `b`, 24 more is the next hero's side |
+| What the large bonuses do in a fight | `tips` and every `S.keys.has(...)` in `world.gd` |
+| The weave (25% for using another limb than last time) | `weave` in `world.gd`, `WEAVE` in `data.gd` |
+| The picture | `python3 tools/ash.py` after moving anything in `ASH`. Icons: `python3 tools/icons2.py` |
+
+Tests: `--test=climb` works it with fingers alone, `--test=ash` takes pictures, `--test=tips` (add `--wheels=1`) tries every power against the same crowd, `--test=moves --tw=1` films every split. The robots spend points by `--build=pure`, `two`, `wide` or `far`.
+
+## Nothing without a job
+
+Every stat, object and mark in the game does something for the player. Keep it that way. A few that are easy to miss: the floor of a room says what is in it (rune ring: champions, gold tiles or rug: treasure, blood: a big pack), a boss floor lights up before his biggest attack, guarded stones give a minute of power when broken, and the third blow of the held attack is the heavy one.
 
 ## Do
 - Hold one button to attack. Abilities are tapped. Anything that fires by itself shows a small timer.

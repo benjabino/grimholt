@@ -301,6 +301,7 @@ func hollows(sd: int, done_: Dictionary) -> void: # small dark places nobody tol
 			var kp := mkpack(q + Vector2(1.8, 1.8), true); while kp.mobs.size() < 11: kp.mobs.append(kp.mobs[g.randi() % kp.mobs.size()])
 			kp["siege"] = 1; packs.append(kp)
 	chunk.clear(); done()
+var marks: Array = [] # what lies on the floor: [x, y, which]
 static func dig(i: int, which: int, seed_: int, t := 0, dp := 0, ds := 0, th := -1, hl := 1) -> Level: # a dungeon you can walk to the end of. once in a thousand times the first try has no way through
 	var l: Level = null
 	for k in 6:
@@ -405,6 +406,15 @@ func dungeon(i: int, which: int, seed_: int, t := 0, dp := 0, ds := 0) -> Level:
 			elif cave: prop(q.x, q.y, "rock2", 1)
 		if k >= main: objs.append({"k": "chest", "x": c.x, "y": c.y, "n": "chest", "good": 1}); packs.append(mkpack(c + Vector2(1, 1), true))
 		elif k > 0 and not boss: packs.append(mkpack(c, k % 3 == 2)); if r.size.x * r.size.y > (125 if deep == 0 else 60): packs.append(mkpack(c + Vector2(2, -2), false))
+	var mg := RandomNumberGenerator.new(); mg.seed = seed_ + 505; var mk: Array = [2, 5, 0, 6] if cave else [0, 2, 6]; var mi := mg.randi() % mk.size() # the ones that only say where you are
+	for k in range(1, rooms.size()): # no two rooms in a row have the same floor
+		if k == main - 1 and theme < 0: continue
+		var mc := Vector2((rooms[k] as Rect2i).get_center()) + Vector2(0.5, 0.5); var many := 0; var champ := false
+		for pk in packs: if Vector2(pk.x, pk.y).distance_to(mc) < 4.5: many += pk.mobs.size(); champ = champ or pk.elite
+		var say_ := (7 if def.st == 0 else 4) if k >= main else 1 if champ else 3 if many >= (6 if deep == 0 else 26) else -1 # and the ones that say what is in here with you
+		if say_ >= 0: marks.append([mc.x + mg.randf_range(-0.6, 0.6), mc.y + mg.randf_range(-0.6, 0.6), say_])
+		elif mg.randf() < 0.8: marks.append([mc.x + mg.randf_range(-2.0, 2.0), mc.y + mg.randf_range(-2.0, 2.0), mk[mi % mk.size()]])
+		mi += 1
 	objs.append({"k": "exit", "x": start.x - 3.0, "y": start.y + 1.0, "n": "gate"})
 	if theme >= 0: # no lord here, only whoever got in first, and what he is sitting on
 		var kp := mkpack(boss_at, true); while kp.mobs.size() < 6: kp.mobs.append(kp.mobs[0])

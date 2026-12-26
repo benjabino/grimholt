@@ -2,8 +2,8 @@ class_name Snd extends Node
 ## Sounds: many takes of each, placed left and right of you and far or near; the air of the place; and music that knows when you fight.
 var bank := {}; var flat: Array = []; var near: Array = []; var last := {}; var took := {}; var R := RandomNumberGenerator.new(); var px := Vector2(1912, 880); var z := 2.0
 var mus: Array = []; var drm: Array = []; var air: Array = []; var fire: AudioStreamPlayer; var cur := ""; var on := 0; var acur := ""; var aon := 0; var heat := 0.0; var recent: Array = []; var busy_: Array = []; var hearth := 0.0; var verb: AudioEffectReverb; var calm := 0.0
-const DRY := ["level", "quest", "ult", "drop3", "drop4", "tick", "page", "close", "flip", "sell", "take", "equip", "dice", "learn", "wlevel", "anvil", "denied", "heart"]
-var clock := 0.0; var duck := 0.0; var big_t := -999; var quiet := 0.0 # the room holds its breath before the worst of it
+const DRY := ["level", "quest", "ult", "drop3", "drop4", "tick", "page", "close", "flip", "sell", "take", "equip", "dice", "learn", "grow", "wlevel", "anvil", "denied", "heart"]
+var clock := 0.0; var duck := 0.0; var crowd := 0.0; var big_t := -999; var quiet := 0.0 # the room holds its breath before the worst of it
 const SMALL := ["hit", "hbone", "hchit", "hghost", "swing", "slash", "go_s", "go_a", "go_d", "go_c"]
 const GREAT := ["crit", "kill", "heavy", "bigkill", "thunder"]
 const BIG := ["heavy", "crit", "chop", "kill", "boom", "thunder", "blade", "hit_a", "hit_s"]
@@ -47,7 +47,7 @@ func play(n: String, db := 0.0, pitch := 0.0, off = null) -> void: # off: how fa
 	if n in SMALL:
 		if t - big_t < 110: return # the little ones hold their breath
 		db -= 4.0
-	elif n in GREAT: db += 3.0 # the ear should know which blow mattered
+	elif n in GREAT: db += 3.0 + (3.5 * crowd if ago > 380 else 0.0) # the ear should know which blow mattered
 	last[n] = t; var i := R.randi() % l.size(); if l.size() > 1 and i == int(took.get(n, -1)): i = (i + 1) % l.size()
 	took[n] = i; var dry: bool = DRY.has(n); var pool: Array = flat if dry else near; var b = pool[0]
 	for a in pool: if not a.playing: b = a; break
@@ -68,10 +68,12 @@ func levels() -> void: pass
 func _process(dt: float) -> void:
 	clock += dt * 1000.0
 	quiet = maxf(0.0, quiet - dt); duck = maxf(0.0, duck - dt)
+	while busy_.size() and int(clock) - int(busy_[0]) > 600: busy_.pop_front()
+	crowd = move_toward(crowd, clampf((busy_.size() - 5) / 9.0, 0.0, 1.0), dt * 2.5); var sb := AudioServer.get_bus_index("Sfx"); AudioServer.set_bus_volume_db(sb, -5.0 * crowd) # in a crowd everything steps back, so that one thing can step forward
 	for n in ["Music", "Air"]: var bi := AudioServer.get_bus_index(n); AudioServer.set_bus_volume_db(bi, move_toward(AudioServer.get_bus_volume_db(bi), -24.0 if quiet > 0.0 else -5.0 if duck > 0.0 else 0.0, dt * (320.0 if quiet > 0.0 else 160.0 if duck > 0.0 else 60.0 if AudioServer.get_bus_volume_db(bi) < -6.0 else 14.0)))
 	var mv := linear_to_db(maxf(0.0005, float(P.d.opt.mus))); var sv := linear_to_db(maxf(0.0005, float(P.d.opt.snd)))
 	for i in 2:
-		var o: bool = i == on and cur != ""; mus[i].volume_db = move_toward(mus[i].volume_db, mv - (0.5 if cur.begins_with("boss") else 2.0 - 1.0 * heat) if o else -60.0, dt * (40.0 if o else 16.0)); if not o and mus[i].playing and mus[i].volume_db <= -59.0: mus[i].stop()
+		var o: bool = i == on and cur != ""; mus[i].volume_db = move_toward(mus[i].volume_db, mv + (1.0 if cur.begins_with("boss") else -1.5 + 1.0 * heat) if o else -60.0, dt * (40.0 if o else 16.0)); if not o and mus[i].playing and mus[i].volume_db <= -59.0: mus[i].stop()
 		var g: float = mv - 7.5 - 28.0 * (1.0 - heat) if o and heat > 0.02 else -60.0; drm[i].volume_db = move_toward(drm[i].volume_db, g, dt * (60.0 if o else 24.0)); if not o and drm[i].playing and drm[i].volume_db <= -59.0: drm[i].stop()
 		var q: bool = i == aon and acur != ""; air[i].volume_db = move_toward(air[i].volume_db, sv - 6.0 if q else -60.0, dt * (34.0 if q else 18.0)); if not q and air[i].playing and air[i].volume_db <= -59.0: air[i].stop()
 	fire.volume_db = move_toward(fire.volume_db, sv - 8.0 - 34.0 * (1.0 - hearth) if hearth > 0.01 else -60.0, dt * 45.0)

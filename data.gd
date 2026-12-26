@@ -19,7 +19,6 @@ const WPN := {
 	"c": {"n": "Claw", "c": "rogue", "r": 1.9, "rate": 1.95, "m": 1.0, "arc": 1.9, "el": 6, "gain": "+3% damage, +0.5% attack speed"},
 	"b": {"n": "Bow", "c": "archer", "r": 8.5, "rate": 1.55, "m": 1.26, "arc": 0.0, "el": 0, "gain": "+3% damage, +0.5% attack speed"},
 	"x": {"n": "Crossbow", "c": "archer", "r": 9.0, "rate": 0.95, "m": 2.1, "arc": 0.0, "el": 0, "gain": "+3% damage, +2% critical damage"}}
-const SHEET := {"s": "s", "a": "a", "t": "t", "n": "n", "d": "d", "c": "c", "b": "b", "x": "x"}
 const WC := {"s": "w", "a": "w", "t": "s", "n": "s", "d": "r", "c": "r", "b": "a", "x": "a"} # whose hands
 const BC := {"s": "s", "a": "s", "t": "t", "n": "n", "d": "d", "c": "d", "b": "b", "x": "x"} # which way they stand
 const TINT := [Color(1, 1, 1), Color(1.08, 0.98, 0.88), Color(0.92, 0.97, 1.08), Color(0.97, 1.05, 0.92), Color(1.07, 0.93, 0.93), Color(1.24, 1.05, 0.72), Color(0.78, 0.92, 1.22), Color(0.94, 0.50, 0.46), Color(0.80, 1.16, 0.80), Color(0.68, 0.68, 0.78), Color(0.66, 0.54, 0.80), Color(1.16, 1.12, 1.02)]
@@ -90,27 +89,161 @@ const KEY := {
 	"dance": ["Knife Dance", "Every few steps you throw a ring of knives without slowing down."],
 	"skyfall": ["Skyfall", "Every sixth shot calls a rain of arrows on its target."],
 	"demol": ["Demolisher", "Kills set off a powder blast."],
-	"pack": ["Pack Bond", "One more wolf always runs with you, and never leaves."]}
+	"pack": ["Pack Bond", "One more wolf always runs with you, and never leaves."],
+	"reaper": ["Reaper's Turn", "Your heavy third blow also cuts everything around you for 120% damage."],
+	"holdfast": ["Hold Fast", "Stand still for half a second and you take 40% less damage until you move."],
+	"thunderhead": ["Thunderhead", "Every ability you use also drops three bolts on whoever is near."],
+	"phoenix": ["Ash Bird", "The blow that would kill you becomes a great fire and leaves you with 40% life. Once a minute."],
+	"thinice": ["Thin Ice", "Frozen enemies take 40% more damage from everything you do."],
+	"opengrave": ["Open Grave", "Every twelfth kill calls up a ghost that fights beside you for 10 seconds."],
+	"gone": ["Gone", "For two seconds after a roll, your next hit does triple damage."],
+	"rot": ["Rot", "Poisoned enemies take 20% more damage from you, and hit you 30% softer."],
+	"neverstill": ["Never Still", "Every second on the move adds 5% damage, up to 40%. Standing still loses it."],
+	"longshot": ["Long Shot", "The further away they are, the harder you hit them, up to 50% more."],
+	"minefield": ["Parting Gift", "Every roll leaves a mine where you stood."],
+	"kinship": ["Blood Kin", "Each companion at your side adds 8% damage, up to five of them."],
+	"redoath": ["Red Oath", "Every wound makes you 12% stronger for six seconds, up to five wounds."],
+	"answer": ["The Sky Answers", "Whoever strikes you is struck by lightning."],
+	"meltwater": ["Meltwater", "Fire on a frozen or chilled enemy bursts into steam for 120% damage around it."],
+	"blackcurse": ["Black Thaw", "When something frozen dies, a curse leaps from it to four others."],
+	"helkiss": ["Kiss of Hel", "Critical hits poison. The poisoned are critically hit 15% more often."],
+	"greensteel": ["Green Steel", "The poisoned dead burst into knives."],
+	"firearrow": ["Pitch and Flame", "Every second shot of your held attack bursts into fire."],
+	"hounds": ["Powder Hounds", "When a companion's time is up it goes off like a keg, for 400% damage."]}
 ## branches: s = ability, p = passive [name, stat, per rank], k = keystone
 const TREE := {
 	"warrior": [
-		{"n": "Berserker", "w": "a", "el": 1, "x": [["s", "harvest"], ["p", "Butcher's Grip", "dmg", 6], ["p", "Bloodrush", "as", 4], ["s", "skull"], ["p", "Deep Wounds", "critd", 14], ["k", "frenzy"], ["p", "Red Thirst", "ls", 0.6], ["s", "ragna"], ["p", "Carnage", "area", 6]]},
-		{"n": "Jarlsguard", "w": "s", "el": 7, "x": [["s", "sunder"], ["p", "Oathsteel", "dmg", 6], ["p", "Iron Hide", "arm", 10], ["s", "shieldw"], ["p", "Oxheart", "life", 6], ["k", "unbroken"], ["p", "Old Tactics", "cdr", 4], ["s", "einher"], ["p", "Warlord", "dmg", 8]]},
-		{"n": "Thunderborn", "w": "sa", "el": 4, "x": [["s", "verdict"], ["p", "Conductor", "e4", 9], ["p", "Quick Hands", "as", 4], ["s", "fissure"], ["p", "Keen Eye", "crit", 2], ["k", "static"], ["p", "Stormcaller", "cdr", 4], ["s", "stride"], ["p", "Overcharge", "e4", 12]]}],
+		{"n": "Berserker", "w": "a", "el": 1, "x": [["s", "harvest"], ["p", "Butcher's Grip", "dmg", 10], ["p", "Bloodrush", "as", 7], ["s", "skull"], ["p", "Deep Wounds", "critd", 23], ["k", "frenzy"], ["p", "Red Thirst", "ls", 1.0], ["s", "ragna"], ["p", "Carnage", "area", 10], ["k", "reaper"]]},
+		{"n": "Jarlsguard", "w": "s", "el": 7, "x": [["s", "sunder"], ["p", "Oathsteel", "dmg", 10], ["p", "Iron Hide", "arm", 17], ["s", "shieldw"], ["p", "Oxheart", "life", 10], ["k", "unbroken"], ["p", "Old Tactics", "cdr", 7], ["s", "einher"], ["p", "Warlord", "dmg", 13], ["k", "holdfast"]]},
+		{"n": "Thunderborn", "w": "sa", "el": 4, "x": [["s", "verdict"], ["p", "Conductor", "e4", 15], ["p", "Quick Hands", "as", 7], ["s", "fissure"], ["p", "Keen Eye", "crit", 3.5], ["k", "static"], ["p", "Stormcaller", "cdr", 7], ["s", "stride"], ["p", "Overcharge", "e4", 20], ["k", "thunderhead"]]}],
 	"sorcerer": [
-		{"n": "Pyre", "w": "t", "el": 2, "x": [["s", "lances"], ["p", "Ember Tongue", "e2", 9], ["p", "Bellows", "area", 6], ["s", "cinder"], ["p", "White Heat", "critd", 14], ["k", "kindle"], ["p", "Ashen Skin", "life", 6], ["s", "muspel"], ["p", "Inferno", "e2", 12]]},
-		{"n": "Rime", "w": "tn", "el": 3, "x": [["s", "shards"], ["p", "Cold Blood", "e3", 9], ["p", "Frost Ward", "arm", 10], ["s", "nova"], ["p", "Brittle", "crit", 2], ["k", "shatter"], ["p", "Long Night", "cdr", 4], ["s", "fimbul"], ["p", "Absolute Cold", "e3", 12]]},
-		{"n": "Seidr", "w": "n", "el": 5, "x": [["s", "hex"], ["p", "Whispers", "e5", 9], ["p", "Fluent Tongue", "as", 4], ["s", "maelst"], ["p", "Bargain", "cdr", 4], ["k", "echo"], ["p", "Soul Tithe", "ls", 0.6], ["s", "serpent"], ["p", "Unmaking", "e5", 12]]}],
+		{"n": "Pyre", "w": "t", "el": 2, "x": [["s", "lances"], ["p", "Ember Tongue", "e2", 15], ["p", "Bellows", "area", 10], ["s", "cinder"], ["p", "White Heat", "critd", 23], ["k", "kindle"], ["p", "Ashen Skin", "life", 10], ["s", "muspel"], ["p", "Inferno", "e2", 20], ["k", "phoenix"]]},
+		{"n": "Rime", "w": "tn", "el": 3, "x": [["s", "shards"], ["p", "Cold Blood", "e3", 15], ["p", "Frost Ward", "arm", 17], ["s", "nova"], ["p", "Brittle", "crit", 3.5], ["k", "shatter"], ["p", "Long Night", "cdr", 7], ["s", "fimbul"], ["p", "Absolute Cold", "e3", 20], ["k", "thinice"]]},
+		{"n": "Seidr", "w": "n", "el": 5, "x": [["s", "hex"], ["p", "Whispers", "e5", 15], ["p", "Fluent Tongue", "as", 7], ["s", "maelst"], ["p", "Bargain", "cdr", 7], ["k", "echo"], ["p", "Soul Tithe", "ls", 1.0], ["s", "serpent"], ["p", "Unmaking", "e5", 20], ["k", "opengrave"]]}],
 	"rogue": [
-		{"n": "Nightblade", "w": "d", "el": 5, "x": [["s", "shadow"], ["p", "Dark Edge", "e5", 9], ["p", "Killer's Eye", "crit", 2], ["s", "mark"], ["p", "Vital Points", "critd", 14], ["k", "firstb"], ["p", "Smoke", "ms", 2], ["s", "twin"], ["p", "Eclipse", "e5", 12]]},
-		{"n": "Venomfang", "w": "c", "el": 6, "x": [["s", "viper"], ["p", "Toxins", "e6", 9], ["p", "Quick Claws", "as", 4], ["s", "miasma"], ["p", "Thick Blood", "life", 6], ["k", "contag"], ["p", "Spread", "area", 6], ["s", "plague"], ["p", "Black Bile", "e6", 12]]},
-		{"n": "Bladedancer", "w": "dc", "el": 0, "x": [["s", "knives"], ["p", "Honed", "dmg", 6], ["p", "Light Feet", "ms", 2], ["s", "vortex"], ["p", "Flurry", "as", 4], ["k", "dance"], ["p", "Bleed Dry", "ls", 0.6], ["s", "cuts"], ["p", "Edge of Edges", "dmg", 8]]}],
+		{"n": "Nightblade", "w": "d", "el": 5, "x": [["s", "shadow"], ["p", "Dark Edge", "e5", 15], ["p", "Killer's Eye", "crit", 3.5], ["s", "mark"], ["p", "Vital Points", "critd", 23], ["k", "firstb"], ["p", "Smoke", "ms", 3.5], ["s", "twin"], ["p", "Eclipse", "e5", 20], ["k", "gone"]]},
+		{"n": "Venomfang", "w": "c", "el": 6, "x": [["s", "viper"], ["p", "Toxins", "e6", 15], ["p", "Quick Claws", "as", 7], ["s", "miasma"], ["p", "Thick Blood", "life", 10], ["k", "contag"], ["p", "Spread", "area", 10], ["s", "plague"], ["p", "Black Bile", "e6", 20], ["k", "rot"]]},
+		{"n": "Bladedancer", "w": "dc", "el": 0, "x": [["s", "knives"], ["p", "Honed", "dmg", 10], ["p", "Light Feet", "ms", 3.5], ["s", "vortex"], ["p", "Flurry", "as", 7], ["k", "dance"], ["p", "Bleed Dry", "ls", 1.0], ["s", "cuts"], ["p", "Edge of Edges", "dmg", 13], ["k", "neverstill"]]}],
 	"archer": [
-		{"n": "Stormbow", "w": "b", "el": 0, "x": [["s", "split"], ["p", "Strong Draw", "dmg", 6], ["p", "Rapid Nock", "as", 4], ["s", "arain"], ["p", "Hawk Eye", "crit", 2], ["k", "skyfall"], ["p", "Second Quiver", "cdr", 4], ["s", "valk"], ["p", "Valkyrie's Gift", "dmg", 8]]},
-		{"n": "Siegebolt", "w": "x", "el": 2, "x": [["s", "bomb"], ["p", "Black Powder", "e2", 9], ["p", "Wide Blast", "area", 6], ["s", "impale"], ["p", "Heavy Heads", "critd", 14], ["k", "demol"], ["p", "Dug In", "arm", 10], ["s", "mines"], ["p", "Grand Siege", "e2", 12]]},
-		{"n": "Wildcaller", "w": "bx", "el": 3, "x": [["s", "raven"], ["p", "Old Songs", "dmg", 6], ["p", "Thick Pelt", "life", 6], ["s", "snare"], ["p", "Fleet", "ms", 2], ["k", "pack"], ["p", "Moon Hunger", "ls", 0.6], ["s", "fenrir"], ["p", "Alpha", "dmg", 8]]}]}
-const NEED := [0, 1, 3, 6, 9, 13, 16, 20, 25]
-const RMAX := {"s": 5, "p": 5, "k": 1}
+		{"n": "Stormbow", "w": "b", "el": 0, "x": [["s", "split"], ["p", "Strong Draw", "dmg", 10], ["p", "Rapid Nock", "as", 7], ["s", "arain"], ["p", "Hawk Eye", "crit", 3.5], ["k", "skyfall"], ["p", "Second Quiver", "cdr", 7], ["s", "valk"], ["p", "Valkyrie's Gift", "dmg", 13], ["k", "longshot"]]},
+		{"n": "Siegebolt", "w": "x", "el": 2, "x": [["s", "bomb"], ["p", "Black Powder", "e2", 15], ["p", "Wide Blast", "area", 10], ["s", "impale"], ["p", "Heavy Heads", "critd", 23], ["k", "demol"], ["p", "Dug In", "arm", 17], ["s", "mines"], ["p", "Grand Siege", "e2", 20], ["k", "minefield"]]},
+		{"n": "Wildcaller", "w": "bx", "el": 3, "x": [["s", "raven"], ["p", "Old Songs", "dmg", 10], ["p", "Thick Pelt", "life", 10], ["s", "snare"], ["p", "Fleet", "ms", 3.5], ["k", "pack"], ["p", "Moon Hunger", "ls", 1.0], ["s", "fenrir"], ["p", "Alpha", "dmg", 13], ["k", "kinship"]]}]}
+## the ash. one tree, three limbs, and every limb splits in two. where each thing sits: x from the trunk, y up from the ground
+## 0 to 2 the limbs, 3 where they touch, 4 to 21 the wheels, 22 the bargains out at the edge, 23 the heartwood
+const ASHZ := [2440, 1230] # the picture, and the foot of the trunk in it
+const FOOT := [1220, 1150]
+const ASH := [
+	[[-262,227],[-435,277],[-608,327],[-780,390],[-915,497],[-975,639],[-502,405],[-518,540],[-488,674],[-578,809],[-315,162],[-237,147],[-745,305],[-820,311],[-603,545],[-601,600]],
+	[[0,305],[0,433],[-93,547],[-150,667],[-138,795],[-90,923],[93,547],[150,667],[138,795],[90,923],[-80,330],[80,330],[-232,637],[-236,692],[232,637],[236,692]],
+	[[262,227],[435,277],[502,405],[518,540],[488,674],[578,809],[608,327],[780,390],[915,497],[975,639],[237,147],[315,162],[603,545],[601,600],[745,305],[820,311]],
+	[[-318,822],[318,822]],
+	[[-480,198],[-473,139],[-537,181],[-531,121]],
+	[[-669,421],[-724,445],[-656,479],[-711,504]],
+	[[-987,422],[-1016,370],[-1044,440],[-1074,388]],
+	[[-840,584],[-847,643],[-783,601],[-789,661]],
+	[[-672,715],[-731,705],[-693,771],[-753,762]],
+	[[-397,468],[-371,522],[-339,454],[-313,508]],
+	[[-157,483],[-214,465],[-186,535],[-244,517]],
+	[[157,483],[186,535],[214,465],[244,517]],
+	[[-220,893],[-278,907],[-218,953],[-276,968]],
+	[[220,893],[218,953],[278,907],[276,968]],
+	[[0,609],[-38,655],[38,655],[0,702]],
+	[[0,774],[-38,820],[38,820],[0,867]],
+	[[480,198],[537,181],[473,139],[531,121]],
+	[[669,421],[656,479],[724,445],[711,504]],
+	[[987,422],[1044,440],[1016,370],[1074,388]],
+	[[840,584],[783,601],[847,643],[789,661]],
+	[[672,715],[693,771],[731,705],[753,762]],
+	[[397,468],[339,454],[371,522],[313,508]],
+	[[-1075,770],[-668,935],[-122,1040],[122,1040],[668,935],[1075,770]],
+	[[0,58]]]
+const WAT := [[0, 1], [0, 2], [0, 4], [0, 4], [0, 8], [0, 6], [1, 1], [1, 1], [1, 4], [1, 8], [1, 2], [1, 4], [2, 1], [2, 6], [2, 8], [2, 8], [2, 4], [2, 2]] # which limb and which place a wheel grows from
+const OAT := [[0, 5], [0, 9], [1, 5], [1, 9], [2, 5], [2, 9]] # and the bargains
+const SPAN := 2300 # one great ash, four trunks. so far from one to the next, and past the last you are back at the first
+const RING := ["warrior", "rogue", "archer", "sorcerer"]
+const CROSS := [[6, 3], [18, 3]] # where one hero's side reaches the next one's: the left end of a tree, and the right end
+const PAR := [-1, 0, 1, 2, 3, 4, 1, 6, 7, 8, 0, 0, 3, 3, 7, 7] # what each one grows from
+const NEED := [0, 1, 3, 6, 10, 15, 4, 8, 13, 18, 0, 0, 0, 0, 0, 0] # and how much the whole tree must have been fed first
+const NMEET := 20
+const MEET := {"warrior": ["redoath", "answer"], "sorcerer": ["meltwater", "blackcurse"], "rogue": ["helkiss", "greensteel"], "archer": ["firearrow", "hounds"]} # what only grows where two limbs touch
+const RMAX := {"s": 5, "p": 3, "k": 1, "t": 1, "c": 1, "n": 1, "o": 1, "h": 99999}
+## the wheels: three small things and one large one. any hero can use any of them. [name, small ones, the large one, what it does, colour]
+const WHEEL := {
+	"e0": ["Whetstone", [["dmg", 10], ["critd", 15], ["dmg", 10]], "Cold Steel", "Every steel hit opens them up: 3% more from everything you do, up to eight times.", 0],
+	"e1": ["Slaughter", [["e1", 14], ["ls", 0.8], ["e1", 14]], "Open Vein", "Blood does 40% more to anything below half life.", 1],
+	"e2": ["Tinder", [["e2", 14], ["ail", 14], ["e2", 14]], "Burnt Out", "Fire finishes ordinary enemies at once when they fall below 20% life.", 2],
+	"e3": ["Hoarfrost", [["e3", 14], ["ail", 14], ["e3", 14]], "Deep Cold", "One ice hit in six freezes them solid.", 3],
+	"e4": ["Stormcloud", [["e4", 14], ["as", 5], ["e4", 14]], "Overload", "Every tenth storm hit brings down a bolt for 300% damage.", 4],
+	"e5": ["Hollow Ground", [["e5", 14], ["cdr", 5], ["e5", 14]], "Hollowing", "Every void hit makes the next one on them 6% stronger, up to eight times.", 5],
+	"e6": ["Bad Blood", [["e6", 14], ["ail", 14], ["e6", 14]], "Slow Death", "Poison does 60% more, and jumps to a neighbour when they die.", 6],
+	"e7": ["First Light", [["e7", 14], ["res", 6], ["e7", 14]], "Hallowed", "Every radiant hit lays a little shield over you, up to 20% of your life.", 7],
+	"stone": ["Cairn", [["arm", 18], ["life", 5], ["res", 6]], "Stone Skin", "Go 4 seconds without being hit and the next blow does nothing to you.", 0],
+	"wind": ["Open Moor", [["ms", 4], ["as", 5], ["ms", 4]], "Following Wind", "Every kill makes you 2% faster in all things for 5 seconds, up to 20%.", 4],
+	"eye": ["Hawk's Perch", [["crit", 3], ["critd", 15], ["crit", 3]], "Second Sight", "Every critical hit takes a tenth of a second off all your waits.", 7],
+	"butcher": ["Chopping Block", [["atk", 12], ["as", 5], ["atk", 12]], "Heavy Hand", "The third blow of your held attack hits 60% harder and holds them still.", 1],
+	"verse": ["Old Verses", [["abl", 12], ["cdr", 5], ["abl", 12]], "Fifth Verse", "Every fifth ability is ready again at once.", 5],
+	"burst": ["Bloat", [["area", 8], ["abl", 10], ["area", 8]], "Bursting Point", "One kill in five goes off for 15% of its life, and what that kills can go off too.", 2],
+	"kennel": ["Kennel", [["pet", 18], ["life", 5], ["pet", 18]], "One More Hunt", "Every kill keeps all your companions with you a second longer.", 3],
+	"over": ["Red Cup", [["ls", 0.8], ["life", 5], ["ls", 0.8]], "Overflow", "Healing past full becomes a shield, up to 20% of your life.", 1],
+	"wall": ["Last Stand", [["low", 20], ["arm", 18], ["low", 20]], "Back to the Wall", "Below half life you take 25% less damage and run 15% faster.", 1],
+	"trophy": ["Trophy Hall", [["bossd", 16], ["critd", 15], ["bossd", 16]], "Trophies", "Every champion or boss you kill gives you 5% damage for a minute, up to five.", 7],
+	"passing": ["Quick Feet", [["ms", 4], ["cdr", 5], ["res", 6]], "In Passing", "Every roll also throws your first ability, at half strength.", 4],
+	"hoard": ["Hoard", [["mf", 12], ["gf", 18], ["mf", 12]], "Nose for Gold", "Champions always drop one more thing.", 7],
+	"cup": ["Mead Hall", [["life", 5], ["reg", 3], ["life", 5]], "Strong Mead", "Drinking makes you 30% stronger for 6 seconds.", 2],
+	"twice": ["War Drum", [["abl", 10], ["critd", 15], ["abl", 10]], "Twice Unleashed", "Fury fills 40% faster, and letting it go makes every ability ready.", 5],
+	"tight": ["Loom", [["cdr", 5], ["abl", 10], ["cdr", 5]], "Tight Weave", "Weaving hits 40% harder instead of 25%, and gives back a third of the wait.", 7]}
+const WHEELS := {
+	"warrior": ["e1", "butcher", "wall", "over", "trophy", "wind", "e7", "stone", "kennel", "twice", "cup", "tight", "e4", "verse", "eye", "burst", "passing", "hoard"],
+	"sorcerer": ["e2", "burst", "butcher", "twice", "verse", "cup", "e3", "stone", "over", "trophy", "tight", "eye", "e5", "wall", "kennel", "passing", "hoard", "wind"],
+	"rogue": ["e5", "eye", "trophy", "passing", "twice", "burst", "e6", "over", "kennel", "cup", "tight", "stone", "e0", "wind", "butcher", "wall", "verse", "hoard"],
+	"archer": ["e0", "eye", "wind", "butcher", "verse", "trophy", "e2", "burst", "stone", "twice", "tight", "cup", "e3", "kennel", "over", "wall", "passing", "hoard"]}
+## the bargains: a great deal of one thing, for good
+const PACT := {
+	"hands": ["Hands Over Words", "Your held attack does 80% more. Your abilities do 40% less."], "glass": ["Glass Blade", "You do 50% more damage. You have half your life."], "blunt": ["Blunt Truth", "You never land a critical hit. Everything you do hits 35% harder."],
+	"paid": ["Paid in Blood", "Your abilities come back twice as fast. Each one costs 5% of your life."], "words": ["Words Over Hands", "Your abilities do 45% more. Your held attack does half."], "dry": ["Dry Horn", "You can never drink again. You heal 3% of your life every second."]}
+const PACTS := ["hands", "glass", "blunt", "paid", "words", "dry"]
+const NPACT := 25
+const HEART := ["Heartwood", "2% more damage and 1% more life, every time. There is no end to it."]
+const WEAVE := 1.25 # an ability from another limb than the last one
+const GRIP := 1.12 # the weapon a limb likes best
+## every ability splits. you take one road and the other one closes: [name, sign, words, what changes]. x_ times, a_ plus, the rest is simply so
+const TW := {
+	"harvest": [["Wide Harvest", "wide", "Spins 40% wider and drags them in.", {"x_r": 1.4, "pull": 1, "x_m": 0.85}], ["Long Harvest", "long", "Spins almost twice as long. In a crowd every turn heals you 1%.", {"x_dur": 1.9, "x_m": 0.8, "leech": 0.01}]],
+	"skull": [["Headtaker", "heavy", "A narrow cut that hits 60% harder.", {"x_m": 1.6, "arc": 1.3}], ["Full Circle", "wide", "Cuts all the way around you and is ready sooner.", {"arc": 6.4, "x_cd": 0.7, "x_m": 0.8}]],
+	"ragna": [["Fallen Star", "after", "Leaves the ground burning where you land.", {"x_m": 0.9, "then": ["cinder", 0.8, 2, 0.45, 1]}], ["Hammerfall", "quick", "Twice as often, with a lighter blow.", {"x_cd": 0.5, "x_m": 0.7, "x_r": 0.85}]],
+	"sunder": [["Three Waves", "many", "A fan of waves instead of one.", {"n_": 3, "fix": 1, "spread": 0.75, "x_m": 0.55}], ["Thunderwave", "quick", "The wave is lightning and comes back much sooner.", {"el": 4, "x_cd": 0.55, "x_m": 0.8}]],
+	"shieldw": [["Shield Wall", "guard", "Two more shields, close in. You take 25% less damage while they circle.", {"a_n_": 2, "x_r": 0.8, "guard": 0.25}], ["Thrown Wide", "wide", "They circle far out, faster and harder.", {"x_r": 1.7, "fast": 1, "x_m": 1.25}]],
+	"einher": [["Longship Crew", "many", "Five rise instead of two. Each is weaker.", {"n_": 5, "fix": 1, "x_m": 0.55}], ["The Champion", "one", "One rises. He hits like three and stays half again as long.", {"n_": 1, "x_m": 3.0, "x_dur": 1.5}]],
+	"verdict": [["Storm Court", "many", "Nine lighter bolts.", {"n_": 9, "fix": 1, "x_m": 0.6}], ["Last Word", "one", "One bolt with the weight of four.", {"n_": 1, "x_m": 4.2, "x_r": 1.6}]],
+	"fissure": [["Crow's Foot", "many", "Three rifts in a fan.", {"fan": 3, "x_m": 0.6}], ["Deep Rift", "heavy", "One rift, twice as wide and harder.", {"x_r": 1.9, "x_m": 1.3, "x_cd": 1.1}]],
+	"stride": [["Nine Strides", "many", "Strikes nine foes, each a little lighter.", {"n_": 9, "fix": 1, "x_m": 0.62}], ["Short Step", "quick", "Strikes two, and is ready in half the time.", {"n_": 2, "fix": 1, "x_cd": 0.45}]],
+	"lances": [["Pyre Spear", "one", "One great spear. The blast is twice as wide.", {"n_": 1, "x_m": 2.9, "x_boom": 2.0}], ["Cinder Swarm", "many", "Nine small flames that find their own way.", {"n_": 9, "fix": 1, "spread": 1.5, "x_boom": 0.6, "x_m": 0.45, "home": 1, "x_sp": 0.8}]],
+	"cinder": [["Walking Fire", "walk", "The fire goes where you go, and lasts longer.", {"follow": 1, "x_dur": 1.5}], ["Kiln", "tight", "Smaller, twice as hot, and pulls them in.", {"x_r": 0.75, "x_m": 2.0, "pull": 1}]],
+	"muspel": [["Cinderfall", "many", "Fourteen small ones all over the field.", {"n_": 14, "fix": 1, "x_r": 0.7, "x_m": 0.46}], ["The Red Moon", "one", "One. It covers half the screen.", {"n_": 1, "x_r": 2.1, "x_m": 3.8}]],
+	"shards": [["Ring of Ice", "wide", "Thrown in every direction at once.", {"n_": 18, "fix": 1, "spread": 6.28}], ["The Long Icicle", "pierce", "One spike that freezes everything it goes through.", {"n_": 1, "pierce": 99, "x_m": 4.4, "freeze": 1.5, "slow": 0.0}]],
+	"nova": [["Deep Frost", "long", "Holds them nearly twice as long.", {"freeze": 3.2, "x_cd": 1.1}], ["Cold Snap", "quick", "Smaller, and ready in half the time.", {"x_cd": 0.5, "x_r": 0.8, "freeze": 1.0}]],
+	"fimbul": [["Whiteout", "wide", "Half again as wide.", {"x_r": 1.5, "x_m": 0.85}], ["Heart of Winter", "tight", "Close around you, and twice as cold.", {"x_r": 0.7, "x_m": 2.0}]],
+	"hex": [["Long Curse", "many", "Leaps to fifteen instead of seven.", {"n_": 15, "fix": 1, "x_m": 0.72}], ["Heavy Curse", "heavy", "Leaps to three, and hits more than twice as hard.", {"n_": 3, "fix": 1, "x_m": 2.3}]],
+	"maelst": [["Twin Maws", "many", "Two holes open instead of one.", {"zn": 2, "x_r": 0.85, "x_m": 0.8}], ["Hungry Dark", "wide", "Reaches 45% further.", {"x_r": 1.45}]],
+	"serpent": [["Coiled Close", "guard", "Tight around you. You take 25% less damage while it lasts.", {"x_r": 0.6, "x_m": 1.25, "guard": 0.25}], ["Wide Coils", "wide", "Three more coils, a little further out.", {"a_n_": 3, "x_r": 1.2}]],
+	"shadow": [["Nine Throats", "many", "Nine cuts, each lighter.", {"n_": 9, "fix": 1, "x_m": 0.52}], ["One Throat", "quick", "One cut, twice as deep, in half the time.", {"n_": 1, "x_m": 2.0, "x_cd": 0.5}]],
+	"mark": [["Black List", "many", "Marks nine of them.", {"n_": 9, "fix": 1, "x_m": 0.5}], ["Death Warrant", "one", "Marks one. It takes the whole room with it.", {"n_": 1, "x_m": 3.4, "x_r": 1.6}]],
+	"twin": [["Court of Shades", "many", "Five shades, each weaker.", {"n_": 5, "fix": 1, "x_m": 0.55}], ["Living Shadow", "long", "One shade that stays three times as long.", {"n_": 1, "x_m": 1.5, "x_dur": 3.0}]],
+	"viper": [["Constrictor", "tight", "Nine quick strikes into one spot.", {"n_": 9, "arc": 1.3, "x_m": 0.62}], ["Coil", "wide", "Strikes all the way around you.", {"arc": 6.4, "x_m": 0.85}]],
+	"miasma": [["Plague Walker", "walk", "The fog goes where you go.", {"follow": 1, "x_r": 0.9}], ["Bog", "cold", "Much wider, and it slows them.", {"x_r": 1.45, "slow": 1.0, "x_m": 0.85}]],
+	"plague": [["Long Rot", "long", "Half the blow, and three times the poison.", {"x_m": 0.5, "poison": 6.0}], ["Quick Death", "quick", "Smaller, and ready in half the time.", {"x_cd": 0.5, "x_r": 0.8, "x_m": 0.85}]],
+	"knives": [["Second Handful", "after", "Another ring follows the first.", {"x_m": 0.85, "then": ["knives", 0.7, 0, 0.3, 0]}], ["Straight Ahead", "pierce", "All of them forward, through four enemies each.", {"spread": 0.7, "pierce": 3}]],
+	"vortex": [["Outer Ring", "wide", "Four more blades, much further out.", {"a_n_": 4, "x_r": 1.65}], ["Grinder", "tight", "Close in, and hits 80% harder.", {"x_r": 0.8, "x_m": 1.8}]],
+	"cuts": [["Ten Thousand", "many", "Twice as many cuts.", {"n_": 20, "fix": 1, "x_m": 0.62}], ["Single Cut", "one", "One line across the whole room.", {"n_": 1, "x_m": 6.0, "x_r": 2.4}]],
+	"split": [["Wide Volley", "many", "Twelve arrows across a wide arc.", {"n_": 12, "fix": 1, "spread": 1.5, "x_m": 0.72}], ["Down the Line", "pierce", "Three arrows, close together, through everything.", {"n_": 3, "fix": 1, "spread": 0.08, "pierce": 99, "x_m": 1.9}]],
+	"arain": [["Long Rain", "long", "Falls more than twice as long.", {"x_dur": 2.3, "x_m": 0.75}], ["Black Sky", "wide", "Covers 60% more ground.", {"x_r": 1.6}]],
+	"valk": [["Three Sisters", "many", "Three spears in a fan.", {"n_": 3, "fix": 1, "spread": 0.55, "x_m": 0.48}], ["Swift Sister", "quick", "Ready in half the time.", {"x_cd": 0.5, "x_m": 0.72}]],
+	"bomb": [["Cluster Bolt", "many", "Six smaller bolts at once.", {"n_": 6, "fix": 1, "spread": 1.0, "x_boom": 0.6, "x_m": 0.42}], ["Siege Charge", "heavy", "A far bigger blast. Takes longer to load.", {"x_boom": 1.8, "x_m": 1.7, "x_cd": 1.35}]],
+	"impale": [["Field of Stakes", "many", "Three rows in a fan.", {"fan": 3, "x_m": 0.55}], ["Kingstake", "heavy", "Shorter, twice as wide, and hits 70% harder.", {"x_len": 0.65, "x_r": 2.0, "x_m": 1.7}]],
+	"mines": [["Powder Trail", "many", "Thirteen small ones.", {"n_": 13, "fix": 1, "x_m": 0.5}], ["Cellar Charge", "one", "One keg. Stand back.", {"n_": 1, "x_m": 4.0, "x_r": 2.2}]],
+	"fenrir": [["The Long Pack", "many", "Six wolves, each weaker.", {"n_": 6, "fix": 1, "x_m": 0.62}], ["Garm", "one", "One hound. He bites like four and stays half again as long.", {"n_": 1, "x_m": 4.0, "x_dur": 1.5}]],
+	"raven": [["The Murder", "many", "Fifteen ravens.", {"n_": 15, "fix": 1, "x_m": 0.6}], ["Thought and Memory", "pierce", "Two ravens. Each goes through nine enemies.", {"n_": 2, "fix": 1, "pierce": 8, "x_m": 3.0}]],
+	"snare": [["Strangleroot", "long", "Holds them twice as long.", {"freeze": 3.0, "x_cd": 1.1}], ["Bramble Step", "quick", "Smaller, and ready in half the time.", {"x_cd": 0.5, "x_r": 0.8, "freeze": 0.9}]]}
 ## stat: [text, per-level growth weight, base, colour group]
 const AFF := {
 	"dmg": ["+%s%% damage", 8, 1.1], "flat": ["+%s weapon damage", 2, 1.0], "as": ["+%s%% attack speed", 4, 0.28], "crit": ["+%s%% critical chance", 2, 0.12], "critd": ["+%s%% critical damage", 12, 0.9],
@@ -118,7 +251,7 @@ const AFF := {
 	"ms": ["+%s%% movement speed", 3, 0.16], "mf": ["+%s%% magic find", 7, 0.85], "gf": ["+%s%% gold found", 12, 1.4], "cdr": ["+%s%% faster abilities", 3, 0.22], "area": ["+%s%% ability area", 4, 0.3], "sk": ["+%s to all abilities", 1, 0.0],
 	"e1": ["+%s%% blood damage", 9, 1.2], "e2": ["+%s%% fire damage", 9, 1.2], "e3": ["+%s%% ice damage", 9, 1.2], "e4": ["+%s%% storm damage", 9, 1.2], "e5": ["+%s%% void damage", 9, 1.2], "e6": ["+%s%% venom damage", 9, 1.2], "e7": ["+%s%% radiant damage", 9, 1.2], "thorn": ["Attackers take %s damage", 5, 2.6], "xp": ["+%s%% experience", 3, 0.2],
 	"atk": ["+%s%% damage with held attacks", 10, 1.35], "abl": ["+%s%% ability damage", 10, 1.35], "bossd": ["+%s%% damage to champions and bosses", 12, 1.6], "full": ["+%s%% damage while above 80%% life", 12, 1.5], "low": ["+%s%% damage while below half life", 18, 2.2],
-	"crowd": ["+%s%% damage for each enemy close to you", 2, 0.22], "ail": ["+%s%% damage to burning, chilled or poisoned", 12, 1.5], "b0": ["+%s to first path abilities", 1, 0.0], "b1": ["+%s to second path abilities", 1, 0.0], "b2": ["+%s to third path abilities", 1, 0.0]}
+	"crowd": ["+%s%% damage for each enemy close to you", 2, 0.22], "ail": ["+%s%% damage to burning, chilled or poisoned", 12, 1.5], "pet": ["+%s%% damage from companions", 6, 0.0], "b0": ["+%s to first path abilities", 1, 0.0], "b1": ["+%s to second path abilities", 1, 0.0], "b2": ["+%s to third path abilities", 1, 0.0]}
 const SHORT := {"res": "%s%% resistances", "ls": "%s%% life per kill", "reg": "%s life a second", "ms": "%s%% speed", "mf": "%s%% magic find", "gf": "%s%% gold found", "cdr": "%s%% faster abilities", "area": "%s%% ability area", "sk": "%s all abilities", "thorn": "%s thorns", "xp": "%s%% experience",
 	"e1": "%s%% blood damage", "e2": "%s%% fire damage", "e3": "%s%% ice damage", "e4": "%s%% storm damage", "e5": "%s%% void damage", "e6": "%s%% venom damage", "e7": "%s%% radiant damage", "atk": "%s%% held attacks", "abl": "%s%% ability damage", "bossd": "%s%% boss damage", "full": "%s%% damage at high life", "low": "%s%% damage at low life", "crowd": "%s%% damage per close enemy", "ail": "%s%% damage to the burning, chilled or poisoned"} # what fits under a name on the ground
 const WHOLE := ["sk", "b0", "b1", "b2"] # counted in ranks, not in parts
@@ -183,10 +316,10 @@ const SKY := [ # real daylight, a different one over every country. day: how far
 	{"m": 3, "day": [1.12, 1.21, 1.27], "z": [Color(0.67, 0.69, 0.74), Color(0.60, 0.63, 0.67), Color(0.59, 0.58, 0.62)], "sun": [Color(0.44, 0.88, 0.69), Color(0.48, 0.76, 0.93), Color(0.70, 0.56, 0.84)], "air": "snow"},
 	{"m": 4, "day": [1.76, 1.74, 1.74], "z": [Color(0.66, 0.67, 0.74), Color(0.62, 0.68, 0.76), Color(0.68, 0.63, 0.70)], "sun": [Color(1.11, 0.64, 0.37), Color(0.99, 0.73, 0.52), Color(1.15, 0.61, 0.34)], "air": "ember"}]
 const TASKS := [ # what kind, which one, how many, its name, what they say about it
-	[["kill", 0, 12, "Lay the draugr down", "They get up. Put them back."], ["ev", 3, 2, "The pedlars' road", "They carry salt and gossip. We need both."], ["burst", 5, 3, "Two birds, one axe", "My father could drop five with one swing. So he said."], ["elite", 0, 4, "Break the pack leaders", "Kill the champions. The rest scatter."], ["shrine", 0, 5, "Quiet the stones", "The runestones hum at night. Break the hum."], ["hollow", 0, 2, "Under the hill", "Two of the hidden places. Go down, come back up."], ["pot", 0, 15, "Leave them nothing", "Every urn on the moor is somebody's dinner. Not theirs."], ["bounty", 0, 1, "Bounty: Ulfgrim Bonechewer", "He has my brother's axe. And some of my brother."]],
-	[["kill", 5, 15, "Burn out the nests", "Spiders. Boots on."], ["ev", 0, 3, "Songs for the stones", "They only sing if someone stays to listen."], ["streak", 40, 2, "Do not stop", "The wood counts. Make it lose count."], ["elite", 0, 6, "Cut off the heads", "The champions of the wood, one by one."], ["shrine", 0, 6, "Topple the rune circle", "Mind the last one."], ["hollow", 0, 3, "What sleeps in the roots", "Three hidden places. Wake whatever is in them."], ["dodge", 0, 15, "Light on your feet", "She strikes where you were. Be somewhere else."], ["bounty", 1, 1, "Bounty: Brynhollow the Patient", "She waits by the hollow tree. Do not make her wait."]],
-	[["kill", 6, 15, "Unhaunt the pass", "Wights. They were climbers once."], ["ev", 2, 3, "Old quarrels", "Open graves, up on the slope. Each one wants a fight before it will close."], ["burst", 8, 5, "Avalanche", "Eight at once. The mountain does it before breakfast."], ["elite", 0, 8, "The banners on the slope", "Champions hold the high ground. Take it."], ["shrine", 0, 7, "Wake the beacons", "Rime stones, dark too long."], ["hollow", 0, 3, "Lost sledges", "The drivers went to ground. Find the holes they crawled into."], ["sober", 0, 4, "Cold water only", "Four champions, one after another, and not a sip between them."], ["bounty", 2, 1, "Bounty: Kettil Ninefingers", "He sold the pass. Get the price back."]],
-	[["kill", 7, 18, "Ash vermin", "They breed in the vents."], ["ev", 1, 3, "Cursed iron", "Chests that bite. Open them anyway."], ["burst", 12, 4, "Kindling", "Twelve at once. The fire keeps score, and so do I."], ["elite", 0, 8, "The sworn", "Champions who swore to the fire."], ["shrine", 0, 7, "Crack the fire-runes", "They hold the gate shut."], ["pillar", 0, 1, "Let him break his own house", "When a lord charges, stand where he will hit something solid."], ["hollow", 0, 4, "Down the throat", "Four vents, and something living in every one."], ["bounty", 3, 1, "Bounty: Svart Kin-Eater", "The last of the old jarls. Be quick, he will not be."]]]
+	[["kill", 0, 12, "Lay the draugr down", "They get up. Put them back."], ["ev", 3, 2, "The pedlars' road", "They carry salt and gossip. We need both."], ["burst", 5, 3, "Two birds, one axe", "My father could drop five with one swing. So he said."], ["quick", 0, 4, "Before they know it", "Eight seconds. After that they start shouting for their cousins."], ["shrine", 0, 5, "Quiet the stones", "The runestones hum at night. Break the hum."], ["hollow", 0, 2, "Under the hill", "Two of the hidden places. Go down, come back up."], ["pot", 0, 15, "Leave them nothing", "Every urn on the moor is somebody's dinner. Not theirs."], ["bounty", 0, 1, "Bounty: Ulfgrim Bonechewer", "He has my brother's axe. And some of my brother."]],
+	[["kill", 5, 15, "Burn out the nests", "Spiders. Boots on."], ["ev", 0, 3, "Songs for the stones", "They only sing if someone stays to listen."], ["streak", 40, 2, "Do not stop", "The wood counts. Make it lose count."], ["quick", 0, 6, "No time to scream", "The wood carries sound. Do not let it."], ["shrine", 0, 6, "Topple the rune circle", "Mind the last one."], ["hollow", 0, 3, "What sleeps in the roots", "Three hidden places. Wake whatever is in them."], ["dodge", 0, 15, "Light on your feet", "She strikes where you were. Be somewhere else."], ["bounty", 1, 1, "Bounty: Brynhollow the Patient", "She waits by the hollow tree. Do not make her wait."]],
+	[["kill", 6, 15, "Unhaunt the pass", "Wights. They were climbers once."], ["ev", 2, 3, "Old quarrels", "Open graves, up on the slope. Each one wants a fight before it will close."], ["burst", 8, 5, "Avalanche", "Eight at once. The mountain does it before breakfast."], ["quick", 0, 8, "Faster than the cold", "Whoever stands still up here stays."], ["shrine", 0, 7, "Wake the beacons", "Rime stones, dark too long."], ["hollow", 0, 3, "Lost sledges", "The drivers went to ground. Find the holes they crawled into."], ["sober", 0, 4, "Cold water only", "Four champions, one after another, and not a sip between them."], ["bounty", 2, 1, "Bounty: Kettil Ninefingers", "He sold the pass. Get the price back."]],
+	[["kill", 7, 18, "Ash vermin", "They breed in the vents."], ["ev", 1, 3, "Cursed iron", "Chests that bite. Open them anyway."], ["burst", 12, 4, "Kindling", "Twelve at once. The fire keeps score, and so do I."], ["quick", 0, 10, "Outrun the fire", "It is already moving. So should you be."], ["shrine", 0, 7, "Crack the fire-runes", "They hold the gate shut."], ["pillar", 0, 1, "Let him break his own house", "When a lord charges, stand where he will hit something solid."], ["hollow", 0, 4, "Down the throat", "Four vents, and something living in every one."], ["bounty", 3, 1, "Bounty: Svart Kin-Eater", "The last of the old jarls. Be quick, he will not be."]]]
 const TASK2 := [{1: 32, 2: 9, 6: 2}, {1: 28, 2: 24, 6: 3}, {1: 30, 2: 30, 6: 4}, {1: 30, 2: 24, 5: 5}] # what these places on the board asked for before, for heroes who had begun them
 ## the road through it: [what kind of step, which one, what to do in plain words, what is said when it is done, and why it mattered]
 const QUEST := [
@@ -220,10 +353,11 @@ static func deep_mods(d: int, s: int) -> Array: # the same depth on the same nig
 	while o.size() < n: var q: String = k[rg.randi() % k.size()]; if not o.has(q): o.append(q)
 	return o
 static func deep_find(d: int, mods: Array) -> float: return d * 2.0 + mods.size() * 14.0
-const DROPN := {2: "Pelt", 5: "Silk", 4: "Heart"}
 static func hp_at(l: int) -> float: return (11.0 * pow(1.162, l - 1) + 4.2 * l) * (lerpf(1.15, 2.0, clampf((l - 1) / 9.0, 0.0, 1.0)) if l < 10 else lerpf(2.0, 1.8, (l - 10) / 6.0) if l < 16 else lerpf(1.8, 2.7, (l - 16) / 9.0) if l < 25 else lerpf(2.7, 2.2, clampf((l - 25) / 12.0, 0.0, 1.0)))
 static func mass(l: int) -> float: # early on every one of them is a fight. later they come in crowds, and a crowd is made of small pieces
 	return lerpf(1.0, 0.52, clampf((l - 7) / 26.0, 0.0, 1.0)) if l <= 33 else lerpf(0.52, 0.36, clampf((l - 33) / 12.0, 0.0, 1.0))
+const BOON := [["Might", "25% more damage"], ["Haste", "15% faster"], ["Plenty", "60% more magic find"], ["Mending", "your wounds close"]] # what a standing stone lets go of when it breaks, for a minute. the rune on it says which
+const FLOOR := {1: "A rune ring on the floor: champions hold this room", 3: "A blood trail: a big pack is near", 4: "A stolen rug: somebody keeps his treasure here", 7: "Gold underfoot: there is treasure in here"} # floors mean something. said once each
 const RUSH := [[200, 0.35], [100, 0.27], [50, 0.20], [25, 0.14], [10, 0.08]] # kills without stopping, and how much quicker they make you
 static func rush(n: int) -> float:
 	for e in RUSH: if n >= int(e[0]): return e[1]
