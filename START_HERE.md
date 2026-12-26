@@ -49,7 +49,8 @@ What is holding the score down, and what was already tried, is in `WHY_NOT_99.md
 | `python3 tools/qa/film.py a 8 20 1` | 5 s | 20 frames in a row round the hero, for judging movement |
 | `bash tools/qa/shots.sh warrior 0` | 4 min | Stills of town, fights, a dungeon, the boss and every menu |
 | `python3 tools/qa/loud.py a` then `soundpic.py a 8 .2 12` | 10 s | Loudness and a picture of the sound |
-| `tools/qa/critic_brief.txt` | | The exact brief the critic scores from |
+| `bash tools/qa/critic_pack.sh` | 25 min | Plays, films and photographs everything the critic looks at, into one folder with its brief |
+| `tools/qa/critic_brief.txt` | | The exact brief the critic scores from. Keep its “True facts” paragraph up to date |
 
 Scripts write to `/tmp/grimholt` unless `OUT` says otherwise (`export OUT=...`).
 
