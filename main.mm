@@ -5,6 +5,7 @@
 #endif
 #import <objc/runtime.h>
 #import <AudioToolbox/AudioToolbox.h>
+#define VLOG(...) do { fprintf(stderr, "%s\n", [[NSString stringWithFormat:__VA_ARGS__] UTF8String]); fflush(stderr); } while (0)
 static int g_start, g_conf, g_sent; static double g_ph; static GrimVox *g_v; static int g_game; static float g_peak;
 #ifdef OLD
 @interface GrimVox (T) @end
@@ -19,7 +20,7 @@ static void game() {
 	AudioComponentDescription d = {kAudioUnitType_Output, kAudioUnitSubType_RemoteIO, kAudioUnitManufacturer_Apple, 0, 0}; AudioUnit u; AudioComponentInstanceNew(AudioComponentFindNext(NULL, &d), &u);
 	AudioStreamBasicDescription f = {44100, kAudioFormatLinearPCM, kAudioFormatFlagIsSignedInteger | kAudioFormatFlagIsPacked, 4, 1, 4, 2, 16, 0}; AudioUnitSetProperty(u, kAudioUnitProperty_StreamFormat, kAudioUnitScope_Input, 0, &f, sizeof f);
 	AURenderCallbackStruct c = {tone, NULL}; AudioUnitSetProperty(u, kAudioUnitProperty_SetRenderCallback, kAudioUnitScope_Input, 0, &c, sizeof c);
-	NSLog(@"VT game sound init %d start %d", (int)AudioUnitInitialize(u), (int)AudioOutputUnitStart(u));
+	VLOG(@"VT game sound init %d start %d", (int)AudioUnitInitialize(u), (int)AudioOutputUnitStart(u));
 }
 @interface D : UIResponder <UIApplicationDelegate> @property(nonatomic, strong) UIWindow *window; @end
 @implementation D
@@ -27,7 +28,7 @@ static void game() {
 	self.window = [[UIWindow alloc] initWithFrame:UIScreen.mainScreen.bounds]; self.window.rootViewController = [UIViewController new]; [self.window makeKeyAndVisible];
 	game();
 	[NSNotificationCenter.defaultCenter addObserverForName:AVAudioEngineConfigurationChangeNotification object:nil queue:nil usingBlock:^(NSNotification *n) { g_conf++; }];
-	[NSNotificationCenter.defaultCenter addObserverForName:AVAudioSessionRouteChangeNotification object:nil queue:nil usingBlock:^(NSNotification *n) { NSLog(@"VT route change %@", n.userInfo[AVAudioSessionRouteChangeReasonKey]); }];
+	[NSNotificationCenter.defaultCenter addObserverForName:AVAudioSessionRouteChangeNotification object:nil queue:nil usingBlock:^(NSNotification *n) { VLOG(@"VT route change %@", n.userInfo[AVAudioSessionRouteChangeReasonKey]); }];
 #ifdef OLD
 	method_exchangeImplementations(class_getInstanceMethod(GrimVox.class, @selector(start)), class_getInstanceMethod(GrimVox.class, @selector(t_start)));
 #endif
@@ -41,7 +42,7 @@ static void game() {
 #endif
 	});
 	__block int k = 0; [NSTimer scheduledTimerWithTimeInterval:0.15 repeats:YES block:^(NSTimer *t) { [g_v tell]; if (++k % 10) return; AVAudioSession *s = AVAudioSession.sharedInstance;
-		NSLog(@"VT %4.1fs starts %d conf %d sent %d game %d rate %.0f in %@ out %@ mode %@ | %s", k * 0.15, g_start, g_conf, g_sent, g_game, s.sampleRate, s.currentRoute.inputs.firstObject.portType, s.currentRoute.outputs.firstObject.portType, s.mode, getenv("GH_GC_VOX") ?: ""); if (k > 150) { NSLog(@"VT END"); exit(0); } }];
+		VLOG(@"VT %4.1fs starts %d conf %d sent %d game %d rate %.0f in %@ out %@ mode %@ | %s", k * 0.15, g_start, g_conf, g_sent, g_game, s.sampleRate, s.currentRoute.inputs.firstObject.portType, s.currentRoute.outputs.firstObject.portType, s.mode, getenv("GH_GC_VOX") ?: ""); if (k > 150) { VLOG(@"VT END"); exit(0); } }];
 	return YES; }
 @end
 int main(int c, char **v) { @autoreleasepool { return UIApplicationMain(c, v, nil, @"D"); } }

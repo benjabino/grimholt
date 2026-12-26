@@ -24,8 +24,10 @@ jobs:
             xcrun -sdk iphonesimulator clang++ -arch arm64 -mios-simulator-version-min=16.0 -std=c++17 -fobjc-arc -fmodules -fcxx-modules -Wno-deprecated-declarations -D$w main.mm -o VT.app/VT || exit 1
             codesign -s - -f VT.app
             xcrun simctl install $id VT.app; xcrun simctl privacy $id grant microphone com.bengames1.voicetest
-            (for q in 1 2 3 4 5 6; do say "Hello Spencer can you hear me now I am standing by the fire"; done) &
-            echo "=== $w"; (xcrun simctl launch --console-pty $id com.bengames1.voicetest 2>&1 & p=$!; sleep 30; kill $p 2>/dev/null) | grep -a "VT\|rror" | cut -c1-420 || true
-            xcrun simctl terminate $id com.bengames1.voicetest || true; wait %1 2>/dev/null || true
+            echo "=== $w"; rm -f $PWD/$w.txt
+            xcrun simctl launch --stdout=$PWD/$w.txt --stderr=$PWD/$w.txt $id com.bengames1.voicetest
+            for q in 1 2 3 4 5 6 7; do perl -e "alarm 6; exec @ARGV" say "Hello Spencer can you hear me now I am standing by the fire" || sleep 4; done
+            grep -a "VT\|rror" $w.txt | cut -c1-420 | head -60 || true
+            xcrun simctl terminate $id com.bengames1.voicetest || true
           done
           ls ~/Library/Logs/DiagnosticReports 2>/dev/null | head
