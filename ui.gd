@@ -340,7 +340,7 @@ func hud() -> void:
 		if on: draw_arc(c * u, 26.0 * u * sc, 0, TAU, 48, Color(col.r, col.g, col.b, ha * 0.8), 1.6 * u)
 		if on and w.can_weave(s): # another path than the last one: two threads run round it
 			for q in 2: var a8 := t * 3.2 + q * PI; draw_arc(c * u, 28.5 * u * sc, a8, a8 + 1.5, 16, Color(1.0, 0.90, 0.58, ha), 2.4 * u, true)
-		else:
+		elif not on:
 			var f := cd / full; draw_arc(c * u, 26.0 * u, 0, TAU, 48, Color(0, 0, 0, 0.45 * ha), 2.0 * u); draw_arc(c * u, 26.0 * u, -PI / 2, -PI / 2 + TAU * (1.0 - f), 48, Color(col.r, col.g, col.b, ha), 2.2 * u); tx(c + Vector2(0, 7), str(int(ceilf(cd))) if cd >= 1.0 else "%.1f" % maxf(cd, 0.1), 19, Color(1, 1, 1, ha), 1, fb)
 		if rdy.get(s, 0.0) > 0.0: rdy[s] -= dt; var z: float = 1.0 - rdy[s] / 0.45; draw_arc(c * u, (26.0 + 10.0 * z) * u, 0, TAU, 48, Color(col.r, col.g, col.b, 1.0 - z), 2.0 * u)
 		if i == 0 and int(H.get("cast", 0)) < 2 and on and H.bar.size() < 3: tx(c + Vector2(0, -34 - absf(sin(t * 4.0)) * 3.0), "Tap", 14, Color("ffe8b0"), 1, fs)
@@ -573,7 +573,8 @@ func look_at_it() -> void: # stand by a thing and it tells you everything: take 
 		else: var bs := brief(q); tx(Vector2(r.position.x + 26, y), bs.left(1).to_upper() + bs.substr(1), 12, gc, 0, null, 200)
 		y += 15
 	var bw := (r.size.x - 15.0) / 2.0 if own else r.size.x - 12.0; var b1 := Rect2(r.position.x + 6, r.end.y - 36, bw, 32); var b2 := Rect2(b1.end.x + 4, b1.position.y, bw, 32); eqr = b1
-	if own and btn(b1, "Wear", true, "btng", 15.0):
+	var worse_: bool = own and not cur.is_empty() and rows.size() > 0 and rows.all(func(q): return q[3] < 0) # nothing about it is better: do not push it on anyone
+	if own and btn(b1, "Wear", true, "btn" if worse_ else "btng", 15.0):
 		var o = peek; if w.take(it): w.loot.erase(o); toast = {}; equip(it); peek = null; w.buzz(18)
 		return
 	if btn(b2 if own else b1, "Take", true, "btn", 15.0): peek["want"] = true; w.sfx("tick", -6)
@@ -611,7 +612,7 @@ func card(r: Rect2, it: Dictionary, cmp := true) -> float:
 			if e[1] != "": tx(Vector2(r.position.x + 23, y), e[0], T1, INK); tx(Vector2(r.end.x - 8, y), ("%s to %s  (%s%d%%)" % [e[1], e[2], "+" if e[3] > 0 else "", roundi(e[3])]) if e[1] != e[2] else "%s%.1f%%" % ["+" if e[3] > 0 else "", e[3]], T1, gc, 2, null, r.size.x - 84)
 			else: var q: String = e[0]; q = (q.replace("+", "-") if q.contains("+") else q if q.begins_with("Loses") or q.begins_with("Weakens") else "Loses: " + q.left(1).to_lower() + q.substr(1)) if e[3] < 0 else q; tx(Vector2(r.position.x + 23, y), q, T1, gc, 0, null, r.size.x - 32)
 			y += lh
-		if (v.rows as Array).size() > rows.size(): tx(Vector2(x, y), "and %d smaller changes" % ((v.rows as Array).size() - rows.size()), 11 * B, DIM, 1); y += lh
+		if (v.rows as Array).size() > rows.size(): tx(Vector2(x, y), "and %d smaller change%s" % [(v.rows as Array).size() - rows.size(), "" if (v.rows as Array).size() - rows.size() == 1 else "s"], 11 * B, DIM, 1); y += lh
 	return y
 func bigim(it: Dictionary, c: Vector2, s: float, turned := false, col := Color.WHITE) -> void:
 	var e = A.get(P.big(it)); if e == null: im(P.icon(it), c, s * 1.6, col); return
@@ -1227,7 +1228,8 @@ func s_tree() -> void:
 			if far_ > 0.0: var hp8 := ts(FOOT + Vector2(0, -1120).rotated(k * PI * 0.5)); soft(Rect2(hp8 - Vector2(80, 26), Vector2(160, 44)), 0.8 * far_); tx(hp8, cn, 21.0, Color(GOLD if k == 0 else INK, far_), 1, ft)
 	# the head of the page
 	if near_ > 0.0: for q in 14: box(Rect2(0, q * 5.0, V.x, 5.0), Color(0.02, 0.025, 0.04, 0.86 * near_ * pow(1.0 - q / 14.0, 1.3)))
-	var x0 := maxf(14.0, safe); if near_ < 1.0: tx(Vector2(x0, 31), "Abilities", 21, Color(GOLD, 1.0 - near_), 0, ft)
+	var x0 := maxf(14.0, safe); if near_ < 1.0 and tz > 0.32: soft(Rect2(-40, -30, x0 + 220, 104), 0.95 * (1.0 - near_))
+	if near_ < 1.0: tx(Vector2(x0, 31), "Abilities", 21, Color(GOLD, 1.0 - near_), 0, ft)
 	if near_ > 0.0: soft(Rect2(-30, -20, x0 + 190, 84), 0.9 * near_)
 	var n8: int = int(H.sp); tx(Vector2(x0, 51), "%d point%s to spend" % [n8, "" if n8 == 1 else "s"] if n8 else "Next point at level %d" % (int(H.l) + 1) if int(H.l) < 60 else "%d points spent" % P.fed(H), 14, Color("ffd040") if n8 else DIM, 0, fs)
 	if none and (H.tree.is_empty() or gz <= zf * 1.05 and gz > zf * 0.95): tx(Vector2(V.x * 0.5, V.y - 9), "Three paths, three ways to fight. Tap one that glows." if H.tree.is_empty() else "Use an ability from another path than your last one and it hits 25% harder.", 13.0, INK, 1)

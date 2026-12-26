@@ -2,7 +2,9 @@
 
 December 25, 2026
 
-**Update, 6:45 PM the same day.** The newest score is **78%**, the best so far. The one before was 73. All models are frozen, so every "draw" item below is off the table.
+**Update, 9:10 PM the same day.** The newest score is **73%**. The best is still 78, from earlier the same evening. Characters fell from 76 to 70 and Sound from 71 to 65 although neither was touched, so about five points either way is the critic's own mood, not the game. Scores: Depth 88, Items 80, World 78, Monsters 77, Lighting 76, Hit feedback 75, Menus 74, Effects 73, Originality 72, Characters 70, Pacing 70, Movement 66, Sound 65, Music 64. What it wants most: clear up the endless fights so the hero and the warnings are never buried, smoother walk cycles (models are frozen), recorded sound for the most-heard hits, and hand-built story dungeons in place of a level requirement. Bugs it found, fixed right after: ready abilities showed "0.1" as if still cooling down, two lines on the party screen overlapped, and "Wear" was highlighted on gear that was worse in every way.
+
+**6:45 PM.** The score was **78%**, the best so far. The one before was 73. All models are frozen, so every "draw" item below is off the table.
 
 What changed before that score:
 

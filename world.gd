@@ -317,7 +317,7 @@ func can_weave(s: String) -> bool: return weave_b >= 0 and T - weave_t < 6.0 and
 func weave(s: String) -> float: # something else than last time
 	var w8 := can_weave(s); var was := weave_b; weave_b = P.limb(H, s); weave_t = T
 	if not w8 or weave_b < 0: return 1.0
-	woven = 0.5; var a_: int = P.branch(H, was).el; var b_: int = P.branch(H, weave_b).el; fx(8, a_, me.p, 96, 48, 0.34, 0, 0.7, 0); fx(8, b_, me.p, 62, 31, 0.42, 0, 0.9, 0); sfx("weave", -9.0); if int(H.get("wv", 0)) < 4 and T - wv_say > 3.0: wv_say = T; H["wv"] = int(H.get("wv", 0)) + 1; say(me.p, "Woven: %d%% harder" % (40 if S.keys.has("n_tight") else 25), Color("ffe29a"), 0)
+	woven = 0.5; var a_: int = P.branch(H, was).el; var b_: int = P.branch(H, weave_b).el; fx(8, a_, me.p, 96, 48, 0.34, 0, 0.7, 0); fx(8, b_, me.p, 62, 31, 0.42, 0, 0.9, 0); sfx("weave", -9.0); if int(H.get("wv", 0)) < 4 and T - wv_say > 3.0: wv_say = T; H["wv"] = int(H.get("wv", 0)) + 1; feed.emit("Woven: %d%% harder" % (40 if S.keys.has("n_tight") else 25), Color("ffe29a"))
 	return 1.4 if S.keys.has("n_tight") else D.WEAVE
 func thunder(n: int) -> void:
 	var l: Array = mobs.values().filter(func(m): return m.p.distance_to(me.p) < 7.5 and m.hp > 0.0); l.sort_custom(func(a, b): return a.p.distance_squared_to(me.p) < b.p.distance_squared_to(me.p))
@@ -896,7 +896,7 @@ func qwatch(dt: float) -> void:
 	else: qmiss = 0.0
 	if L.deep > 0: qdone("end")
 	for q in L.marks:
-		if D.FLOOR.has(int(q[2])) and not (H.get("fl", {}) as Dictionary).has(str(int(q[2]))) and Vector2(q[0], q[1]).distance_to(me.p) < 5.5: var fl_: Dictionary = H.get("fl", {}); fl_[str(int(q[2]))] = 1; H["fl"] = fl_; feed.emit(D.FLOOR[int(q[2])], Color("e8d090")); break
+		if D.FLOOR.has(int(q[2])) and not bosses_alive.values().any(func(b): return b.awake) and not (H.get("fl", {}) as Dictionary).has(str(int(q[2]))) and Vector2(q[0], q[1]).distance_to(me.p) < 5.5: var fl_: Dictionary = H.get("fl", {}); fl_[str(int(q[2]))] = 1; H["fl"] = fl_; feed.emit(D.FLOOR[int(q[2])], Color("e8d090")); break
 func tasks(what: String, e: Dictionary) -> void:
 	if what == "kill" and e.get("qs", false): qdone("slay")
 	if what == "hollow": qdone("hollow")
@@ -1561,7 +1561,7 @@ func apply(k: String, e: Dictionary) -> void:
 		"whole": feed.emit("%s has healed" % (D.BOSSES[clampi(int(e.b), 0, 4)].n as String).get_slice(",", 0), Color("ff9a70"))
 		"stun":
 			if not mobs.has(int(e.id)): return
-			var sm: Mob = mobs[int(e.id)]; sm.stun = e.d; sm.stun0 = e.d; sm.an = "w"; sm.ft = 0.0; sm.mv = false; stop = maxf(stop, 0.07); slowmo = maxf(slowmo, 0.22); add_shake(8); sfx("bigkill", -3.0, sm.p); sfx("b%da" % sm.boss, -4.0, sm.p, 1.12); dust(sm.p, 16); ring(sm.p, 240, 5.0); sparks(sm.p, 7, 26, 5.0, sm.d().h * 0.5); buzz(50); say(sm.p, "Stunned himself" if e.has("own") else "Staggered", Color("ffd860"), 1, sm.d().h + 20.0)
+			var sm: Mob = mobs[int(e.id)]; sm.stun = e.d; sm.stun0 = e.d; sm.an = "w"; sm.ft = 0.0; sm.mv = false; stop = maxf(stop, 0.07); slowmo = maxf(slowmo, 0.22); add_shake(8); sfx("bigkill", -3.0, sm.p); sfx("b%da" % sm.boss, -4.0, sm.p, 1.12); dust(sm.p, 16); ring(sm.p, 240, 5.0); sparks(sm.p, 7, 26, 5.0, sm.d().h * 0.5); buzz(50); say(sm.p, "Stunned himself" if e.has("own") else "Staggered", Color("ffd860"), 1, sm.d().h * 0.55)
 		"set": # the ground itself joins in
 			set_t = T
 			if snd: snd.quiet = 0.46
